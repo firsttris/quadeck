@@ -138,7 +138,7 @@ export function WidgetCatalog({ open, entries, onClose, onAdd }: { open: boolean
                 <b className="text-[14px]">{widgetName(e.kind)}</b>
                 {meta.multi && <span className="rounded-[4px] border border-accent-2/40 px-1 font-mono text-[10px] font-semibold text-accent-2">{m.widgets_catalog_multi()}</span>}
               </div>
-              <p className="m-0 grow text-[12.5px] text-[#aab3bf]">{widgetDesc(e.kind)}</p>
+              <p className="m-0 grow text-[12.5px] text-subtle">{widgetDesc(e.kind)}</p>
               <div className="flex items-center justify-between gap-2 text-[11.5px] text-muted">
                 <span className={e.count ? 'text-accent' : undefined}>
                   {e.unavailable ?? (taken ? m.widgets_catalog_onDashboard() : e.count ? m.widgets_catalog_onDashboardN({ n: e.count }) : '')}
@@ -212,7 +212,7 @@ export function NoteWidget({ widget, editing, onEdit }: { widget: WidgetInstance
         )}
       </div>
       {text ? (
-        <p className="m-0 text-[13px] break-words whitespace-pre-wrap text-[#c9d1d9]">
+        <p className="m-0 text-[13px] break-words whitespace-pre-wrap text-fg-2">
           <Linked text={text} />
         </p>
       ) : (
@@ -397,7 +397,7 @@ export function WidgetSettingsDialog({
               <Glyph name="plus" size={13} /> {m.widgets_links_add()}
             </button>
           )}
-          {badLink >= 0 && <p className="m-0 text-[12px] text-[#e3b341]">{m.widgets_links_invalid({ n: badLink + 1 })}</p>}
+          {badLink >= 0 && <p className="m-0 text-[12px] text-warn-fg">{m.widgets_links_invalid({ n: badLink + 1 })}</p>}
         </div>
       )}
       <div className="flex justify-end gap-2">

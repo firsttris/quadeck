@@ -93,7 +93,7 @@ function SystemPage() {
           {m.system_page_boot()}
         </Link>
       </div>
-      {overview.error && <p className="m-0 text-[13px] text-[#e3b341]">{overview.error}</p>}
+      {overview.error && <p className="m-0 text-[13px] text-warn-fg">{overview.error}</p>}
       {o?.rebootRequired && tab !== 'boot' && (
         <section className="panel alertcard flex flex-wrap items-center gap-3 px-[18px] py-3" aria-label={m.system_page_rebootNeeded()}>
           <Glyph name="restart" />
@@ -168,12 +168,12 @@ function Updates({ overview: o, onOverviewChanged }: { overview: Overview | null
             <span className="ml-auto text-[12px] text-muted">{m.system_updates_readFirst()}</span>
           </div>
           {news.slice(0, 4).map((n) => (
-            <a key={n.link} href={n.link} target="_blank" rel="noreferrer" className="flex items-center gap-3 border-t border-line px-[18px] py-[9px] hover:bg-[rgba(255,255,255,.03)]">
-              <span className={`grow text-[13px] ${unread.includes(n) ? 'font-medium text-fg' : 'text-[#c9d1d9]'}`}>{n.title}</span>
+            <a key={n.link} href={n.link} target="_blank" rel="noreferrer" className="flex items-center gap-3 border-t border-line px-[18px] py-[9px] hover:bg-white/3">
+              <span className={`grow text-[13px] ${unread.includes(n) ? 'font-medium text-fg' : 'text-fg-2'}`}>{n.title}</span>
               <span className="font-mono text-[12px] text-subtle">{new Date(n.date).toLocaleDateString(localeOf())}</span>
             </a>
           ))}
-          {o?.news?.error && <p className="m-0 border-t border-line px-[18px] py-2 text-[12px] text-[#e3b341]">{o.news.error}</p>}
+          {o?.news?.error && <p className="m-0 border-t border-line px-[18px] py-2 text-[12px] text-warn-fg">{o.news.error}</p>}
         </section>
       )}
 
@@ -226,7 +226,7 @@ function Updates({ overview: o, onOverviewChanged }: { overview: Overview | null
           )}
         </div>
         {images.data?.error || images.error ? (
-          <p className="m-0 border-t border-line px-[18px] py-3 text-[13px] text-[#e3b341]">{images.data?.error ?? images.error}</p>
+          <p className="m-0 border-t border-line px-[18px] py-3 text-[13px] text-warn-fg">{images.data?.error ?? images.error}</p>
         ) : !images.data ? (
           <p className="m-0 border-t border-line px-[18px] py-3 text-[13px] text-muted">{m.system_updates_checking()}</p>
         ) : images.data.items.length === 0 ? (
@@ -374,7 +374,7 @@ function PackageCachePanel({ canAct }: { canAct: boolean }) {
           </button>
         )}
       </div>
-      {cache.error && <p className="m-0 px-[18px] pb-3 text-[13px] text-[#e3b341]">{cache.error}</p>}
+      {cache.error && <p className="m-0 px-[18px] pb-3 text-[13px] text-warn-fg">{cache.error}</p>}
       {!cache.data && !cache.error && <p className="m-0 px-[18px] pb-3 text-[13px] text-muted">{m.system_cache_counting()}</p>}
       {entries.map((c) => (
         <div key={c.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-line px-[18px] py-[9px] text-[13px]" data-testid="cache-row">
@@ -389,7 +389,7 @@ function PackageCachePanel({ canAct }: { canAct: boolean }) {
         </div>
       ))}
       <Modal open={open} onClose={() => setOpen(false)} title={m.system_cache_confirmTitle()}>
-        <div className="flex flex-col gap-3 text-[13px] text-[#c9d1d9]">
+        <div className="flex flex-col gap-3 text-[13px] text-fg-2">
           {entries.map((c) => (
             <label key={c.id} className="flex items-start gap-2.5">
               <input
@@ -405,7 +405,7 @@ function PackageCachePanel({ canAct }: { canAct: boolean }) {
               </span>
             </label>
           ))}
-          {picked.has('packages') && entries.some((c) => c.id === 'packages' && c.keep !== 'two') && <p className="m-0 text-[12px] text-[#e3b341]">{m.system_cache_noRollback()}</p>}
+          {picked.has('packages') && entries.some((c) => c.id === 'packages' && c.keep !== 'two') && <p className="m-0 text-[12px] text-warn-fg">{m.system_cache_noRollback()}</p>}
           <p className="m-0 text-[12px] text-muted">{m.system_cache_atMost({ size: bytes(freedAtMost) })}</p>
         </div>
         <div className="flex justify-end gap-2">
@@ -439,7 +439,7 @@ function UpdateTable({ title, items, error, empty, note, action }: { title: stri
         {action && <span className="ml-auto">{action}</span>}
       </div>
       {error ? (
-        <p className="m-0 border-t border-line px-[18px] py-3 text-[13px] text-[#e3b341]">{error}</p>
+        <p className="m-0 border-t border-line px-[18px] py-3 text-[13px] text-warn-fg">{error}</p>
       ) : !items ? (
         <p className="m-0 border-t border-line px-[18px] py-3 text-[13px] text-muted">{m.system_updates_checking()}</p>
       ) : items.length === 0 ? (
@@ -559,7 +559,7 @@ function Packages({ overview: o }: { overview: Overview | null }) {
           </select>
         </label>
       </div>
-      {list.error && <p className="m-0 text-[13px] text-[#e3b341]">{list.error}</p>}
+      {list.error && <p className="m-0 text-[13px] text-warn-fg">{list.error}</p>}
       {selected.size > 0 && (
         <div className="panel flex flex-wrap items-center gap-3 px-[18px] py-2.5 text-[13px]" role="region" aria-label={m.system_packages_selection()}>
           <span>{m.system_packages_selected({ n: selected.size })}</span>
@@ -706,14 +706,14 @@ function PackageDialog({ name, canRemove, onOpen, onRemove, onClose }: { name: s
   return (
     <Modal open={!!name} onClose={onClose} title={name ?? ''} wide>
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+        <p role="alert" className="m-0 text-[13px] text-bad-fg">
           {error}
         </p>
       )}
       {!d && !error && <p className="m-0 text-muted">{m.common_loading()}</p>}
       {d && (
         <>
-          {d.description && <p className="m-0 text-[#c9d1d9]">{d.description}</p>}
+          {d.description && <p className="m-0 text-fg-2">{d.description}</p>}
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px]">
             <dt className="text-muted">{m.system_packages_version()}</dt>
             <dd className="m-0 font-mono">{d.version}</dd>
@@ -785,23 +785,23 @@ function RemoveDialog({ names, onClose, onStarted }: { names: string[] | null; o
     >
       {!preview && !error && <p className="m-0 text-muted">{m.system_packages_previewing()}</p>}
       {(error || preview?.error) && (
-        <pre role="alert" className="joblog !min-h-0 text-[#ff8a80]">
+        <pre role="alert" className="joblog !min-h-0 text-bad-fg">
           {error || preview?.error}
         </pre>
       )}
       {preview && !preview.error && (
         <>
-          <p className="m-0 text-[13px] text-[#c9d1d9]">{m.system_packages_removesN({ n: preview.packages.length })}</p>
+          <p className="m-0 text-[13px] text-fg-2">{m.system_packages_removesN({ n: preview.packages.length })}</p>
           <ul className="m-0 flex max-h-[240px] list-none flex-col overflow-y-auto rounded-lg border border-edge p-0" aria-label={m.system_packages_toBeRemoved()}>
             {preview.packages.map((p) => (
               <li key={p.name} className="flex justify-between gap-3 border-b border-line px-3 py-1.5 font-mono text-[12px] last:border-b-0">
-                <span className={preview.blocked.includes(p.name) ? 'text-[#ff8a80]' : ''}>{p.name}</span>
+                <span className={preview.blocked.includes(p.name) ? 'text-bad-fg' : ''}>{p.name}</span>
                 <span className="text-muted">{p.version}</span>
               </li>
             ))}
           </ul>
           {preview.blocked.length > 0 && (
-            <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+            <p role="alert" className="m-0 text-[13px] text-bad-fg">
               {m.system_packages_blocked({ names: preview.blocked.join(', ') })}
             </p>
           )}

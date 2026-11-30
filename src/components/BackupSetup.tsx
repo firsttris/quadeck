@@ -219,11 +219,7 @@ export function BackupSetup({ state, tab: first = 'what', onClose, onSaved }: { 
                 {plan.paths.map((p) => {
                   const problem = folderProblem(p)
                   return (
-                    <li
-                      key={p}
-                      className={`flex flex-col gap-0.5 rounded-lg border bg-sunken px-2.5 py-1.5 text-[13px] ${problem ? 'border-[#f85149]/60' : 'border-edge'}`}
-                      data-testid="backup-folder"
-                    >
+                    <li key={p} className={`flex flex-col gap-0.5 rounded-lg border bg-sunken px-2.5 py-1.5 text-[13px] ${problem ? 'border-bad-edge' : 'border-edge'}`} data-testid="backup-folder">
                       <span className="flex items-center gap-2">
                         <span className="min-w-0 grow truncate font-mono" title={p}>
                           {label(p)}
@@ -239,11 +235,11 @@ export function BackupSetup({ state, tab: first = 'what', onClose, onSaved }: { 
                         </button>
                       </span>
                       {problem ? (
-                        <span role="alert" className="text-[12px] text-[#ff8a80]">
+                        <span role="alert" className="text-[12px] text-bad-fg">
                           {problem}
                         </span>
                       ) : (
-                        holdsRepo(p, plan.repo) && <span className="text-[12px] text-[#e3b341]">{m.backup_setup_holdsRepo()}</span>
+                        holdsRepo(p, plan.repo) && <span className="text-[12px] text-warn-fg">{m.backup_setup_holdsRepo()}</span>
                       )}
                     </li>
                   )
@@ -378,7 +374,7 @@ export function BackupSetup({ state, tab: first = 'what', onClose, onSaved }: { 
         </div>
       )}
       {error && (
-        <p role="alert" className="m-0 text-[13px] whitespace-pre-wrap text-[#ff8a80]">
+        <p role="alert" className="m-0 text-[13px] whitespace-pre-wrap text-bad-fg">
           {error}
         </p>
       )}

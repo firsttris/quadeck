@@ -72,7 +72,7 @@ export function ReverseProxy() {
 
   return (
     <section className="flex flex-col gap-[18px]" aria-label={m.proxy_title()}>
-      {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+      {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!state && !error && <p className="m-0 text-muted">{m.proxy_loading()}</p>}
       {state && (
         <div className="panel flex flex-col gap-3 p-[18px]">
@@ -112,7 +112,7 @@ export function ReverseProxy() {
             </p>
           )}
           {state.problem && (
-            <div role="alert" className="flex flex-col gap-2 rounded-[10px] border border-[rgba(210,153,34,.5)] bg-[rgba(210,153,34,.08)] p-3 text-[13px] text-[#e3b341]">
+            <div role="alert" className="flex flex-col gap-2 rounded-[10px] border border-warn-edge bg-warn-soft p-3 text-[13px] text-warn-fg">
               <span>{state.problem}</span>
               {!readonly && src?.how !== 'env' && (
                 <span className="flex flex-wrap gap-2">
@@ -216,7 +216,7 @@ export function ReverseProxy() {
       )}
       {text && (
         <Modal open wide title={m.proxy_text_title()} onClose={() => setText(null)}>
-          {text.note && <p className="m-0 text-[13px] text-[#e3b341]">{text.note}</p>}
+          {text.note && <p className="m-0 text-[13px] text-warn-fg">{text.note}</p>}
           <TextView text={text.content} onChange={(v) => setText({ ...text, content: v, jump: null })} jump={text.jump} label={m.proxy_text_title()} height={420} />
           <div className="flex justify-end gap-2">
             <button type="button" className="btn" onClick={() => setText(null)}>
@@ -233,7 +233,7 @@ export function ReverseProxy() {
           <p className="m-0 text-[13px] text-muted">{m.proxy_block_hint()}</p>
           <TextView text={block.text} onChange={(v) => setBlock({ ...block, text: v, error: undefined })} jump={null} label={m.proxy_block_title({ address: block.address })} height={260} />
           {block.error && (
-            <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+            <p role="alert" className="m-0 text-[13px] text-bad-fg">
               {block.error}
             </p>
           )}
@@ -487,7 +487,7 @@ function SiteDialog({ init, onClose, onNext }: { init: SiteInit; onClose: () => 
         </details>
 
         {error && (
-          <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+          <p role="alert" className="m-0 text-[13px] text-bad-fg">
             {error}
           </p>
         )}
@@ -553,9 +553,9 @@ function ConfirmChange({
     <Modal open wide title={pending.title} onClose={onClose}>
       <DiffView before={state.content ?? ''} after={pending.after} />
       <p className="m-0 text-[13px] text-muted">{m.proxy_confirm_steps({ path: state.source?.path ?? '' })}</p>
-      {!state.running && <p className="m-0 text-[13px] text-[#e3b341]">{m.proxy_confirm_stopped()}</p>}
+      {!state.running && <p className="m-0 text-[13px] text-warn-fg">{m.proxy_confirm_stopped()}</p>}
       {error && (
-        <p role="alert" className="m-0 whitespace-pre-wrap text-[13px] text-[#ff8a80]">
+        <p role="alert" className="m-0 whitespace-pre-wrap text-[13px] text-bad-fg">
           {error}
         </p>
       )}

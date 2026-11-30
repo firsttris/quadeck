@@ -64,12 +64,12 @@ export function PodmanSecretsCard() {
           </button>
         )}
       </div>
-      {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+      {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!s && !error && <p className="m-0 text-muted">{m.secrets_loading()}</p>}
 
       {s && s.plain.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-[10px] border border-[#5a4316] bg-[#d29922]/[0.06] p-3" data-testid="secrets-plain">
-          <span className="text-[13px] font-medium text-[#e3b341]">{m.secrets_plainTitle({ n: s.plain.length })}</span>
+        <div className="flex flex-col gap-2 rounded-[10px] border border-warn-edge bg-warn/[0.06] p-3" data-testid="secrets-plain">
+          <span className="text-[13px] font-medium text-warn-fg">{m.secrets_plainTitle({ n: s.plain.length })}</span>
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
             {s.plain.map((p) => (
               <li key={`${p.file}:${p.key}`} className="flex flex-wrap items-center gap-2 text-[13px]">
@@ -215,7 +215,7 @@ function ValueDialog({
         <label className="flex flex-col gap-1.5 text-[13px]">
           {m.secrets_name()}
           <input className="field font-mono" value={name} maxLength={63} placeholder="immich-db-password" onChange={(e) => setName(e.target.value)} autoComplete="off" />
-          {name && !validName && <span className="text-[12px] text-[#e3b341]">{m.secrets_nameHelp()}</span>}
+          {name && !validName && <span className="text-[12px] text-warn-fg">{m.secrets_nameHelp()}</span>}
         </label>
       )}
       <label className="flex flex-col gap-1.5 text-[13px]">
@@ -228,7 +228,7 @@ function ValueDialog({
         </span>
         <span className="text-[12px] text-muted">{m.secrets_valueHelp()}</span>
       </label>
-      {note && <p className="m-0 text-[12px] text-[#e3b341]">{note}</p>}
+      {note && <p className="m-0 text-[12px] text-warn-fg">{note}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" className="btn" disabled={busy} onClick={onClose}>
           {m.common_cancel()}
@@ -264,11 +264,11 @@ function MoveDialog({ plain, onClose, onSubmit }: { plain: PlainSecret; onClose:
       <label className="flex flex-col gap-1.5 text-[13px]">
         {m.secrets_name()}
         <input className="field font-mono" value={name} maxLength={63} onChange={(e) => setName(e.target.value)} />
-        {!valid && <span className="text-[12px] text-[#e3b341]">{m.secrets_nameHelp()}</span>}
+        {!valid && <span className="text-[12px] text-warn-fg">{m.secrets_nameHelp()}</span>}
       </label>
       <pre className="m-0 overflow-x-auto rounded-[8px] border border-line bg-bg p-3 font-mono text-[12px] leading-[19px]" role="group" aria-label={m.secrets_change()}>
-        <span className="block text-[#f85149]">- Environment=… {plain.key}=•••••• …</span>
-        <span className="block text-[#3fb950]">
+        <span className="block text-bad">- Environment=… {plain.key}=•••••• …</span>
+        <span className="block text-ok-fg">
           + Secret={name},type=env,target={plain.key}
         </span>
       </pre>

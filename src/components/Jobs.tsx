@@ -215,7 +215,7 @@ export function JobDialog({ id, onClose, onEnd }: { id: string | null; onClose: 
         {job?.status === 'running' && <div className="text-muted">…</div>}
       </pre>
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+        <p role="alert" className="m-0 text-[13px] text-bad-fg">
           {error}
         </p>
       )}
@@ -269,10 +269,10 @@ function JobHint({ job, lines, diagnosis: d, onClose }: { job: JobState; lines: 
     <section
       aria-label={m.shell_jobs_hint_label()}
       data-testid="job-hint"
-      className={`flex flex-col gap-2 rounded-[10px] border px-3.5 py-3 ${known ? 'border-[#5b2a2a] bg-[rgba(248,81,73,0.07)]' : 'border-edge bg-panel-2'}`}
+      className={`flex flex-col gap-2 rounded-[10px] border px-3.5 py-3 ${known ? 'border-bad-edge bg-bad-soft' : 'border-edge bg-panel-2'}`}
     >
-      <h3 className={`m-0 text-[14px] font-semibold ${known ? 'text-[#ff7b72]' : ''}`}>{text.title}</h3>
-      <p className="m-0 text-[13px] text-[#c9d1d9]">
+      <h3 className={`m-0 text-[14px] font-semibold ${known ? 'text-bad-fg' : ''}`}>{text.title}</h3>
+      <p className="m-0 text-[13px] text-fg-2">
         {text.body}
         {d.unchanged && <b> {m.shell_jobs_hint_unchanged()}</b>}
       </p>

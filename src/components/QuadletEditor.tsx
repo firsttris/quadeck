@@ -26,7 +26,7 @@ export function DiffView({ before, after }: { before: string; after: string }) {
           </div>
         ) : (
           // biome-ignore lint/suspicious/noArrayIndexKey: diff lines, in order
-          <div key={i} className={l.op === '+' ? 'bg-[rgba(63,185,80,.12)] text-[#7ee2a8]' : l.op === '-' ? 'bg-[rgba(248,81,73,.12)] text-[#ff8a80]' : 'text-muted'}>
+          <div key={i} className={l.op === '+' ? 'bg-ok-soft text-ok-fg' : l.op === '-' ? 'bg-bad-soft text-bad-fg' : 'text-muted'}>
             {l.op} {l.text || ' '}
           </div>
         ),
@@ -41,7 +41,7 @@ export function Diagnostics({ items, onLine }: { items: Diagnostic[]; onLine?: (
     <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px]" aria-label={m.quadlets_editor_hints()}>
       {items.map((d, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: derived from the text on every render, in order
-        <li key={i} className={`flex items-start gap-2 ${d.severity === 'error' ? 'text-[#ff8a80]' : 'text-[#e3b341]'}`}>
+        <li key={i} className={`flex items-start gap-2 ${d.severity === 'error' ? 'text-bad-fg' : 'text-warn-fg'}`}>
           <span className="font-mono text-[11px] uppercase">{d.severity === 'error' ? m.quadlets_editor_error() : m.quadlets_editor_hint()}</span>
           {d.line && onLine ? (
             <button type="button" className="font-mono underline" onClick={() => onLine(d.line!)}>
@@ -50,7 +50,7 @@ export function Diagnostics({ items, onLine }: { items: Diagnostic[]; onLine?: (
           ) : d.line ? (
             <span className="font-mono">{m.quadlets_editor_line({ n: d.line })}</span>
           ) : null}
-          <span className="text-[#c9d1d9]">{d.message}</span>
+          <span className="text-fg-2">{d.message}</span>
         </li>
       ))}
     </ul>
@@ -175,7 +175,7 @@ export function TextView({
         aria-label={label ?? fileLabel}
         spellCheck={false}
         readOnly={readOnly}
-        className="grow resize-none bg-transparent px-3 py-2.5 text-[#c9d1d9] outline-none"
+        className="grow resize-none bg-transparent px-3 py-2.5 text-fg-2 outline-none"
         style={{ whiteSpace: 'pre', overflowWrap: 'normal', height }}
         value={text}
         onChange={(e) => onChange(e.target.value)}
@@ -296,7 +296,7 @@ export function QuadletEditor({ name, initial, isNew, history, readonly, onSaved
           setTimeout(() => setJump(l), 0)
         }}
       />
-      {server?.ok && <p className="m-0 text-[13px] text-[#7ee2a8]">{m.quadlets_editor_checked({ unit: quadletUnit(name) })}</p>}
+      {server?.ok && <p className="m-0 text-[13px] text-ok-fg">{m.quadlets_editor_checked({ unit: quadletUnit(name) })}</p>}
       {server?.generated && (
         <div>
           <button type="button" className="btn sm" aria-expanded={showGenerated} onClick={() => setShowGenerated((s) => !s)}>
@@ -441,7 +441,7 @@ export function RemoveQuadletDialog({ open, name, onClose, onRemoved }: { open: 
                 {v.file && ` (${m.quadlets_remove_volumeFile({ file: v.file })})`}
               </span>
             ))}
-            {volumes && <span className="mt-1 block text-[#ff8a80]">{m.quadlets_remove_volumesWarn()}</span>}
+            {volumes && <span className="mt-1 block text-bad-fg">{m.quadlets_remove_volumesWarn()}</span>}
           </span>
         </label>
       )}

@@ -101,7 +101,7 @@ export function RowMenu({ label, items }: { label: string; items: MenuItem[] }) 
                   type="button"
                   {...(it.checked === undefined ? { role: 'menuitem' } : { role: 'menuitemcheckbox', 'aria-checked': it.checked })}
                   disabled={it.disabled}
-                  className={`flex w-full items-center gap-2 px-3 py-[7px] text-left text-[13px] outline-none hover:bg-[rgba(255,255,255,.05)] focus-visible:bg-accent/12 disabled:opacity-40 ${it.danger ? 'text-[#ff8a80]' : 'text-fg'}`}
+                  className={`flex w-full items-center gap-2 px-3 py-[7px] text-left text-[13px] outline-none hover:bg-white/5 focus-visible:bg-accent/12 disabled:opacity-40 ${it.danger ? 'text-bad-fg' : 'text-fg'}`}
                   onClick={() => {
                     setOpen(false)
                     it.onSelect()

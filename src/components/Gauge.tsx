@@ -3,7 +3,7 @@ const C = 2 * Math.PI * 34
 /** Ring gauge with glow; turns yellow above 70 % and red above 85 %, glides to new values. */
 export function Gauge({ id, label, value, sub, p, bare }: { id: string; label: string; value: string; sub: string; p: number; bare?: boolean }) {
   const clamped = Math.max(0, Math.min(1, p || 0))
-  const color = clamped > 0.85 ? '#f85149' : clamped > 0.7 ? '#d29922' : 'var(--color-accent)'
+  const color = clamped > 0.85 ? 'var(--color-bad)' : clamped > 0.7 ? 'var(--color-warn)' : 'var(--color-accent)'
   return (
     // Narrow cards (container query on the card): smaller ring and text, stacked when very narrow.
     <div
@@ -35,7 +35,7 @@ export function Gauge({ id, label, value, sub, p, bare }: { id: string; label: s
           transform="rotate(-90 42 42)"
           filter={`url(#glow-${id})`}
         />
-        <text x="42" y="47" fill="#e6e8eb" style={{ textAnchor: 'middle', fontFamily: 'IBM Plex Sans Condensed, sans-serif', fontSize: 17, fontWeight: 600 }}>
+        <text x="42" y="47" fill="var(--color-fg)" style={{ textAnchor: 'middle', fontFamily: 'IBM Plex Sans Condensed, sans-serif', fontSize: 17, fontWeight: 600 }}>
           {Math.round(clamped * 100)}%
         </text>
       </svg>

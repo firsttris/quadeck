@@ -116,7 +116,7 @@ export function BackupBrowser({ state, snapshot, dir, onNavigate }: { state: Bac
             ))}
           </nav>
           {error && (
-            <p role="alert" className="m-0 px-4 py-3 text-[13px] text-[#ff8a80]">
+            <p role="alert" className="m-0 px-4 py-3 text-[13px] text-bad-fg">
               {error}
             </p>
           )}
@@ -168,7 +168,7 @@ export function BackupBrowser({ state, snapshot, dir, onNavigate }: { state: Bac
                       </td>
                       <td>
                         {e.now && e.now !== 'same' ? (
-                          <span className={`chip ${e.now === 'missing' ? 'text-[#ff8a80]' : ''}`}>{nowLabel(e.now)}</span>
+                          <span className={`chip ${e.now === 'missing' ? 'text-bad-fg' : ''}`}>{nowLabel(e.now)}</span>
                         ) : e.now ? (
                           <span className="text-[12px] text-muted">{nowLabel(e.now)}</span>
                         ) : null}
@@ -215,7 +215,7 @@ export function BackupBrowser({ state, snapshot, dir, onNavigate }: { state: Bac
                   <input type="radio" name="where" className="mt-0.5" checked={where === 'inplace'} onChange={() => setWhere('inplace')} />
                   <span>
                     {m.backup_restore_inPlace()}
-                    <span className="block text-[12px] text-[#e3b341]">{stop.length ? m.backup_restore_inPlaceStop({ units: stop.join(', ') }) : m.backup_restore_inPlaceWarn()}</span>
+                    <span className="block text-[12px] text-warn-fg">{stop.length ? m.backup_restore_inPlaceStop({ units: stop.join(', ') }) : m.backup_restore_inPlaceWarn()}</span>
                   </span>
                 </label>
                 <BusyButton

@@ -41,9 +41,9 @@ function SshPage() {
   return (
     <>
       <PageHeader title="SSH" subtitle={m.ssh_subtitle()} />
-      {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+      {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {state?.error && (
-        <p role="alert" className="m-0 text-[13px] text-[#e3b341]">
+        <p role="alert" className="m-0 text-[13px] text-warn-fg">
           {state.error}
         </p>
       )}
@@ -210,7 +210,7 @@ function Hardening({ state, onPreview }: { state: SshState; onPreview: (p: SshPe
             />
             {m.ssh_hardening_allowPassword()}
           </label>
-          {!form.passwordAuthentication && !withKeys.length && <p className="m-0 text-[12px] text-[#ff8a80]">{m.ssh_hardening_noKeys()}</p>}
+          {!form.passwordAuthentication && !withKeys.length && <p className="m-0 text-[12px] text-bad-fg">{m.ssh_hardening_noKeys()}</p>}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-[12px] font-medium text-muted">
               {m.ssh_hardening_root()}
@@ -225,7 +225,7 @@ function Hardening({ state, onPreview }: { state: SshState; onPreview: (p: SshPe
               <input className="field font-mono" value={users} onChange={(ev) => setUsers(ev.target.value)} placeholder="tristan" />
             </label>
           </div>
-          {errors.length > 0 && <p className="m-0 text-[13px] text-[#ff8a80]">{errors.join(' · ')}</p>}
+          {errors.length > 0 && <p className="m-0 text-[13px] text-bad-fg">{errors.join(' · ')}</p>}
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] text-subtle">
               {m.ssh_hardening_as()} <span className="font-mono">{state.dropIn}</span>
@@ -234,7 +234,7 @@ function Hardening({ state, onPreview }: { state: SshState; onPreview: (p: SshPe
               {m.ssh_hardening_apply()}
             </button>
           </div>
-          {!state.dropInActive && <p className="m-0 text-[12px] text-[#e3b341]">{m.ssh_hardening_noInclude()}</p>}
+          {!state.dropInActive && <p className="m-0 text-[12px] text-warn-fg">{m.ssh_hardening_noInclude()}</p>}
         </form>
       )}
     </section>
@@ -283,7 +283,7 @@ function Logins({ state }: { state: SshState }) {
               </span>
             </div>
           ))}
-          {state.effective.passwordAuthentication && <p className="m-0 mt-1 text-[12px] text-[#e3b341]">{m.ssh_logins_failedHint()}</p>}
+          {state.effective.passwordAuthentication && <p className="m-0 mt-1 text-[12px] text-warn-fg">{m.ssh_logins_failedHint()}</p>}
         </div>
       )}
     </section>
@@ -300,7 +300,7 @@ function NewDevice({ state }: { state: SshState }) {
   return (
     <section className="panel flex flex-col gap-2 p-[18px]" aria-label={m.ssh_newDevice_title()}>
       <h2 className="h2">{m.ssh_newDevice_title()}</h2>
-      <ol className="m-0 flex list-decimal flex-col gap-2 pl-5 text-[13px] text-[#c9d1d9]">
+      <ol className="m-0 flex list-decimal flex-col gap-2 pl-5 text-[13px] text-fg-2">
         <li>
           {m.ssh_newDevice_step1()}
           <pre className="joblog mt-1 !min-h-0">

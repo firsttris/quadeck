@@ -1,0 +1,21 @@
+import { Link, type LinkProps } from '@tanstack/react-router'
+
+export type PageTab = { key: string; label: string; count?: number; link: LinkProps }
+
+/**
+ * The parts of one page (underlined, below the title). Each part has its own address, so these are
+ * links with aria-current, not a tab widget: Ctrl+click and the back button work as on any link.
+ * Filters within a list are .seg chips (FilterChips), never this.
+ */
+export function PageTabs({ label, tabs, current }: { label: string; tabs: PageTab[]; current: string }) {
+  return (
+    <nav aria-label={label} className="tabbar">
+      {tabs.map((t) => (
+        <Link key={t.key} {...t.link} className="tab" aria-current={t.key === current ? 'page' : undefined}>
+          {t.label}
+          {t.count !== undefined && <span className="tab-count">{t.count}</span>}
+        </Link>
+      ))}
+    </nav>
+  )
+}

@@ -29,7 +29,7 @@ export function AuthCard({ title, subtitle, children }: { title: string; subtitl
 /** The error under a login form; a new key per attempt plays the shake again. */
 export function AuthError({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="auth-shake m-0 text-[13px] text-[#ff8a80]">
+    <p role="alert" className="auth-shake m-0 text-[13px] text-bad-fg">
       {children}
     </p>
   )

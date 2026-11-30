@@ -192,7 +192,7 @@ export function ServiceDialog({ service, groups, onClose }: { service: Service |
           </div>
         )}
         {error && (
-          <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+          <p role="alert" className="m-0 text-[13px] text-bad-fg">
             {error}
           </p>
         )}

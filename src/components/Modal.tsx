@@ -43,7 +43,7 @@ export function ConfirmDialog(props: { open: boolean; title: string; body: React
   const [busy, setBusy] = useState(false)
   return (
     <Modal open={props.open} onClose={props.onClose} title={props.title} busy={busy}>
-      <div className="text-[#c9d1d9]">{props.body}</div>
+      <div className="text-fg-2">{props.body}</div>
       <div className="flex justify-end gap-2">
         {/* A destructive action never has the focus: a stray Enter cancels instead of deleting. */}
         <button type="button" className="btn" disabled={busy} onClick={props.onClose} autoFocus={!!props.danger}>

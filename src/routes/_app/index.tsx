@@ -385,7 +385,7 @@ function AlertCard({ unit, snapshot }: { unit: Unit; snapshot: Snapshot }) {
           {m.overview_alert_failed({ name: unit.name, when: relative(unit.since) })}
         </span>
       </div>
-      <p className="m-0 text-[#c9d1d9]">
+      <p className="m-0 text-fg-2">
         {reason ?? m.overview_alert_stateFailed()}
         {unit.description && unit.description !== unit.name ? ` · ${unit.description}` : ''}
       </p>
@@ -427,7 +427,7 @@ function Storage({ disks, smart }: { disks: Disk[]; smart: Snapshot['smart'] }) 
       {disks.length === 0 && <p className="m-0 text-[13px] text-muted">{m.overview_storage_empty()}</p>}
       {disks.map((d) => {
         const p = d.size ? d.used / d.size : 0
-        const c = p >= 0.9 ? '#f85149' : p >= 0.8 ? '#d29922' : 'var(--color-accent)'
+        const c = p >= 0.9 ? 'var(--color-bad)' : p >= 0.8 ? 'var(--color-warn)' : 'var(--color-accent)'
         return (
           <div key={d.path} className="flex flex-col gap-1.5" data-testid="disk">
             <div className="flex items-center gap-2">

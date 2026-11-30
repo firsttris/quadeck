@@ -119,7 +119,7 @@ export function BootEntryEditor({ init, onClose, onSaved }: { init: EntryEditorI
         <DiffView before={init.file?.content ?? ''} after={content.endsWith('\n') ? content : `${content}\n`} />
         <p className="m-0 text-[13px] text-muted">{m.boot_editor_confirmText()}</p>
         {error && (
-          <p role="alert" className="m-0 whitespace-pre-wrap text-[13px] text-[#ff8a80]">
+          <p role="alert" className="m-0 whitespace-pre-wrap text-[13px] text-bad-fg">
             {error}
           </p>
         )}
@@ -136,12 +136,12 @@ export function BootEntryEditor({ init, onClose, onSaved }: { init: EntryEditorI
 
   return (
     <Modal open wide title={init.title} onClose={onClose}>
-      {note && <p className="m-0 text-[13px] text-[#e3b341]">{note}</p>}
+      {note && <p className="m-0 text-[13px] text-warn-fg">{note}</p>}
       {init.kind === 'create' && (
         <label className="flex flex-col gap-1 text-[13px]" htmlFor={nameId}>
           <span className="text-muted">{m.boot_editor_fileName()}</span>
           <input id={nameId} className="field font-mono" value={name} spellCheck={false} onChange={(e) => setName(e.target.value.trim())} aria-invalid={!nameOk} />
-          <span className={`text-[12px] ${nameOk ? 'text-muted' : 'text-[#ff8a80]'}`}>{nameOk ? m.boot_editor_fileHint({ dir: init.dir }) : m.boot_error_invalidFileName()}</span>
+          <span className={`text-[12px] ${nameOk ? 'text-muted' : 'text-bad-fg'}`}>{nameOk ? m.boot_editor_fileHint({ dir: init.dir }) : m.boot_error_invalidFileName()}</span>
         </label>
       )}
       <div className="flex justify-end gap-1.5" role="group" aria-label={m.boot_form_view()}>
@@ -155,15 +155,15 @@ export function BootEntryEditor({ init, onClose, onSaved }: { init: EntryEditorI
       {mode === 'form' ? <EntryFormView text={content} files={files} onChange={edit} /> : <TextView text={content} onChange={edit} jump={jump} label={m.boot_editor_content()} height={240} />}
       <div className="flex flex-col gap-1 text-[13px]" role="status" aria-label={m.boot_editor_problems()}>
         {checkError ? (
-          <p className="m-0 text-[#ff8a80]">{checkError}</p>
+          <p className="m-0 text-bad-fg">{checkError}</p>
         ) : problems === null ? (
           <p className="m-0 text-muted">{m.boot_editor_checking()}</p>
         ) : problems.length === 0 ? (
-          <p className="m-0 text-[#7ee2a8]">{m.boot_editor_noProblems()}</p>
+          <p className="m-0 text-ok-fg">{m.boot_editor_noProblems()}</p>
         ) : (
           problems.map((p, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: derived from the text on every render, in order
-            <p key={i} className={`m-0 ${p.level === 'error' ? 'text-[#ff8a80]' : 'text-[#e3b341]'}`} data-testid="entry-problem">
+            <p key={i} className={`m-0 ${p.level === 'error' ? 'text-bad-fg' : 'text-warn-fg'}`} data-testid="entry-problem">
               {p.line ? (
                 <button
                   type="button"
@@ -198,7 +198,7 @@ export function BootEntryEditor({ init, onClose, onSaved }: { init: EntryEditorI
         </details>
       )}
       {error && (
-        <p role="alert" className="m-0 whitespace-pre-wrap text-[13px] text-[#ff8a80]">
+        <p role="alert" className="m-0 whitespace-pre-wrap text-[13px] text-bad-fg">
           {error}
         </p>
       )}
@@ -252,11 +252,11 @@ export function RenameEntry({ id, onClose, onDone }: { id: string; onClose: () =
         <label className="flex flex-col gap-1 text-[13px]" htmlFor={inputId}>
           <span className="text-muted">{m.boot_editor_fileName()}</span>
           <input id={inputId} className="field font-mono" value={name} spellCheck={false} autoFocus onChange={(e) => setName(e.target.value.trim())} aria-invalid={!ok} />
-          {!ok && <span className="text-[12px] text-[#ff8a80]">{m.boot_error_invalidFileName()}</span>}
+          {!ok && <span className="text-[12px] text-bad-fg">{m.boot_error_invalidFileName()}</span>}
         </label>
         <p className="m-0 text-[13px] text-muted">{m.boot_editor_renameHint()}</p>
         {error && (
-          <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+          <p role="alert" className="m-0 text-[13px] text-bad-fg">
             {error}
           </p>
         )}

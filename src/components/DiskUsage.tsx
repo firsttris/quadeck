@@ -19,7 +19,7 @@ function Spark({ values, bad }: { values: number[]; bad: boolean }) {
   const points = values.map((v, i) => `${((i / (values.length - 1)) * 70).toFixed(1)},${(16 - ((v - lo) / span) * 14).toFixed(1)}`).join(' ')
   return (
     <svg width="70" height="18" viewBox="0 0 70 18" aria-hidden="true" className="flex-none">
-      <polyline points={points} fill="none" stroke={bad ? '#f85149' : 'var(--color-accent)'} strokeWidth="1.5" />
+      <polyline points={points} fill="none" stroke={bad ? 'var(--color-bad)' : 'var(--color-accent)'} strokeWidth="1.5" />
     </svg>
   )
 }
@@ -38,7 +38,7 @@ export function TrendLine({ trend, bad }: { trend?: FsTrend; bad: boolean }) {
   const month = perMonth(trend)
   const pace = month > 0 ? m.disks_usage_grows({ size: diskSize(month) }) : m.disks_usage_shrinks({ size: diskSize(-month) })
   return (
-    <span className={`flex items-center gap-2 text-[12px] ${bad ? 'text-[#ff7b72]' : 'text-subtle'}`} data-testid="usage-trend">
+    <span className={`flex items-center gap-2 text-[12px] ${bad ? 'text-bad-fg' : 'text-subtle'}`} data-testid="usage-trend">
       <Spark values={trend.spark} bad={bad} />
       <span>
         {pace}
@@ -77,10 +77,10 @@ export function DiskUsage({ name, filesystems }: { name: string; filesystems: Di
                 <span className="text-muted">· {f.fstype}</span>
                 {others.length > 0 && <span className="text-muted"> · {m.disks_usage_shared({ disks: others.join(', ') })}</span>}
               </span>
-              <span className={bad ? 'text-[#ff7b72]' : undefined}>{m.disks_usage_of({ used: diskSize(f.used), size: diskSize(f.size), pct: pct(used) })}</span>
+              <span className={bad ? 'text-bad-fg' : undefined}>{m.disks_usage_of({ used: diskSize(f.used), size: diskSize(f.size), pct: pct(used) })}</span>
             </div>
             <div className="h-2 overflow-hidden rounded-[5px] bg-raised" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(used * 100)} aria-label={f.mount}>
-              <div className={`h-full rounded-[5px] ${bad ? 'bg-[#f85149]' : used >= WARN ? 'bg-[#d29922]' : 'bg-accent'}`} style={{ width: `${Math.min(100, used * 100)}%` }} />
+              <div className={`h-full rounded-[5px] ${bad ? 'bg-bad' : used >= WARN ? 'bg-warn' : 'bg-accent'}`} style={{ width: `${Math.min(100, used * 100)}%` }} />
             </div>
             <TrendLine trend={f.trend} bad={bad} />
             {used >= WARN && f.mount !== '/' && (

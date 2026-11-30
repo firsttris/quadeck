@@ -1,7 +1,8 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { JournalBrowser, type SystemFilters } from '~/components/JournalBrowser'
 import { PageHeader } from '~/components/PageHeader'
+import { PageTabs } from '~/components/PageTabs'
 import { pickMsg } from '~/i18n'
 import { clock } from '~/lib/format'
 import { useLiveState } from '~/lib/live'
@@ -59,14 +60,14 @@ function Journal() {
   return (
     <>
       <PageHeader title="Journal" subtitle={system ? m.journal_sys_subtitle() : m.journal_subtitle({ unit: search.unit ?? '', hasUnit: String(!!search.unit) })} />
-      <nav aria-label={m.journal_tabs()} className="flex gap-1.5">
-        <Link to="/journal" search={{ unit: search.unit, prio: search.prio }} className={`seg ${system ? '' : 'on'}`} aria-current={system ? undefined : 'page'}>
-          {m.journal_tab_live()}
-        </Link>
-        <Link to="/journal" search={{ view: 'system' }} className={`seg ${system ? 'on' : ''}`} aria-current={system ? 'page' : undefined}>
-          {m.journal_tab_system()}
-        </Link>
-      </nav>
+      <PageTabs
+        label={m.journal_tabs()}
+        current={system ? 'system' : 'live'}
+        tabs={[
+          { key: 'live', label: m.journal_tab_live(), link: { to: '/journal', search: { unit: search.unit, prio: search.prio } } },
+          { key: 'system', label: m.journal_tab_system(), link: { to: '/journal', search: { view: 'system' } } },
+        ]}
+      />
       {system ? (
         <JournalBrowser
           filters={{ q: search.q, since: search.since, boot: search.boot === undefined ? undefined : String(search.boot), scope: search.scope, level: search.level, src: search.src }}

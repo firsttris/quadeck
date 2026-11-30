@@ -69,7 +69,7 @@ export function UnpackDialog({ archive, here, other, onClose }: { archive: strin
   const blocked = !p || extractBlocked(p, overwrite) || !!nameError || loading
   const ok = (good: boolean, text: string) => (
     <li className="flex items-start gap-2">
-      <span className={good ? 'text-[#3fb950]' : 'text-[#f85149]'} aria-hidden="true">
+      <span className={good ? 'text-ok-fg' : 'text-bad'} aria-hidden="true">
         {good ? '✓' : '✗'}
       </span>
       <span>{text}</span>
@@ -92,7 +92,7 @@ export function UnpackDialog({ archive, here, other, onClose }: { archive: strin
         <label className="flex flex-col gap-1 text-[12px] font-medium text-muted">
           {m.files_unpack_folderName()}
           <input className="field" value={name} onChange={(e) => setName(e.target.value)} disabled={work.busy !== null} />
-          {nameError && <span className="text-[13px] text-[#ff8a80]">{nameError}</span>}
+          {nameError && <span className="text-[13px] text-bad-fg">{nameError}</span>}
         </label>
       )}
       <p className="m-0 font-mono text-[12px] text-subtle" data-testid="unpack-target">
@@ -100,7 +100,7 @@ export function UnpackDialog({ archive, here, other, onClose }: { archive: strin
         {p?.create ? ` ${m.files_unpack_created()}` : ''}
       </p>
 
-      {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+      {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!p && !error && (
         <p className="m-0 flex items-center gap-2 text-[13px] text-muted">
           <Spinner /> {m.files_unpack_reading()}
@@ -125,8 +125,8 @@ export function UnpackDialog({ archive, here, other, onClose }: { archive: strin
             ))}
           </div>
           {p.problems.length > 0 ? (
-            <div className="flex flex-col gap-1.5 rounded-[10px] border border-[#5b2a2a] bg-[#f85149]/[0.06] p-3 text-[13px]" role="alert" data-testid="unpack-problems">
-              <b className="text-[#f85149]">{m.files_unpack_refused()}</b>
+            <div className="flex flex-col gap-1.5 rounded-[10px] border border-bad-edge bg-bad/[0.06] p-3 text-[13px]" role="alert" data-testid="unpack-problems">
+              <b className="text-bad">{m.files_unpack_refused()}</b>
               <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {p.problems.map((x) => (
                   <li key={x.path}>
@@ -223,7 +223,7 @@ export function PackDialog({ dir, paths, onClose }: { dir: string; paths: string
           </select>
         </label>
       </div>
-      {nameError ? <p className="m-0 text-[13px] text-[#ff8a80]">{nameError}</p> : <p className="m-0 font-mono text-[12px] text-subtle">→ {joinPath(dir, file)}</p>}
+      {nameError ? <p className="m-0 text-[13px] text-bad-fg">{nameError}</p> : <p className="m-0 font-mono text-[12px] text-subtle">→ {joinPath(dir, file)}</p>}
       <ul className="m-0 max-h-32 list-none overflow-y-auto rounded-[8px] border border-edge p-2 font-mono text-[12px] text-subtle" aria-label={m.files_unpack_content()}>
         {paths.map((p) => (
           <li key={p}>{baseName(p)}</li>

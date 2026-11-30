@@ -70,7 +70,7 @@ export function ContainerUsageView({ open }: { open?: string }) {
           </button>
         )}
       </div>
-      {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+      {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       <div className="relative overflow-x-auto">
         <table className="tbl">
           <thead>
@@ -154,7 +154,7 @@ export function ContainerUsageView({ open }: { open?: string }) {
                     label={m.usage_chartCpu({ name: current.name })}
                     series={[
                       { label: m.usage_avg(), color: 'var(--color-accent)', points: current.cpu },
-                      { label: m.usage_peak(), color: '#e3b341', points: current.cpuPeak },
+                      { label: m.usage_peak(), color: 'var(--color-warn-fg)', points: current.cpuPeak },
                     ]}
                     span={USAGE_RANGES[range]}
                     now={data.now}

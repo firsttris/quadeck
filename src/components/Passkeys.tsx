@@ -37,7 +37,7 @@ export function PasskeysDialog({ open, onClose }: { open: boolean; onClose: () =
     <>
       <Modal open={open} onClose={onClose} title={m.passkeys_title()} busy={busy}>
         <p className="m-0 text-[13px] text-muted">{m.passkeys_intro()}</p>
-        {!supported && <p className="m-0 text-[13px] text-[#e3b341]">{m.passkeys_unsupported()}</p>}
+        {!supported && <p className="m-0 text-[13px] text-warn-fg">{m.passkeys_unsupported()}</p>}
         {list && list.length === 0 && <p className="m-0 text-[13px] text-faint">{m.passkeys_empty()}</p>}
         {!!list?.length && (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -90,7 +90,7 @@ export function PasskeysDialog({ open, onClose }: { open: boolean; onClose: () =
               <input name="password" type="password" required autoComplete="current-password" className="field" />
             </label>
             {error && (
-              <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+              <p role="alert" className="m-0 text-[13px] text-bad-fg">
                 {error}
               </p>
             )}
@@ -106,7 +106,7 @@ export function PasskeysDialog({ open, onClose }: { open: boolean; onClose: () =
         ) : (
           <>
             {error && (
-              <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+              <p role="alert" className="m-0 text-[13px] text-bad-fg">
                 {error}
               </p>
             )}

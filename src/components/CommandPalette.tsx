@@ -2,7 +2,6 @@ import { useNavigate } from '@tanstack/react-router'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useLang } from '~/i18n'
 import { useLiveState } from '~/lib/live'
-import { setMotion } from '~/lib/motion'
 import { filterPalette, type PaletteItem, paletteItems, sectionLabel } from '~/lib/palette'
 import { setTheme } from '~/lib/theme'
 import { m } from '~/paraglide/messages'
@@ -58,7 +57,6 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
     if (a.kind === 'open') window.open(a.url, '_blank', 'noopener,noreferrer')
     if (a.kind === 'navigate') void navigate({ to: a.to, search: a.search as never })
     if (a.kind === 'unit') run(a.action, { kind: 'unit', name: a.name })
-    if (a.kind === 'motion') setMotion(a.level)
     if (a.kind === 'theme') setTheme(a.theme)
   }
 

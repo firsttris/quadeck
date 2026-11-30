@@ -5,7 +5,6 @@ import { LangSelect } from '~/components/AuthCard'
 import { CommandPalette } from '~/components/CommandPalette'
 import { Glyph, Logo } from '~/components/Glyph'
 import { JobChip, JobsProvider } from '~/components/Jobs'
-import { MotionSelect } from '~/components/MotionSelect'
 import { PasskeysDialog } from '~/components/Passkeys'
 import { Dot } from '~/components/Status'
 import { ThemeSelect } from '~/components/ThemeSelect'
@@ -114,7 +113,7 @@ function useNav(): { title?: string; items: NavItem[] }[] {
   ]
 }
 
-const Badge = ({ n }: { n: number }) => <span className="rounded-full bg-[rgba(248,81,73,.16)] px-2 py-px text-[11px] font-semibold text-[#ff8a80]">{n}</span>
+const Badge = ({ n }: { n: number }) => <span className="rounded-full bg-bad-soft px-2 py-px text-[11px] font-semibold text-bad-fg">{n}</span>
 
 /** Phones: a slim bar with the menu, the page's state and search instead of the whole sidebar above the content. */
 function MobileBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void }) {
@@ -126,7 +125,7 @@ function MobileBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => v
     <header className="sticky top-0 z-30 flex items-center gap-1 border-b border-line bg-bg/92 px-2 py-2 backdrop-blur md:hidden">
       <button type="button" className="relative grid h-10 w-10 place-items-center rounded-lg text-fg hover:bg-surface" onClick={onMenu} aria-label={m.shell_bar_openMenu()}>
         <Glyph name="menu" size={20} strokeWidth={2} />
-        {problems > 0 && <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-[#f85149]" role="img" aria-label={m.shell_bar_problems({ n: problems })} />}
+        {problems > 0 && <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-bad" role="img" aria-label={m.shell_bar_problems({ n: problems })} />}
       </button>
       <Link to="/" className="flex min-w-0 grow items-center gap-2 text-fg no-underline">
         <Logo size={26} />
@@ -237,7 +236,7 @@ function Sidebar({ open, onClose, onSearch }: { open: boolean; onClose: () => vo
         <div className="mt-auto flex flex-col gap-2 px-2 text-[12px] text-faint">
           {snapshot.readonly && <span className="chip self-start">{m.shell_bar_readonly()}</span>}
           {problems.map(([k, s]) => (
-            <span key={k} title={s.error} className="flex items-start gap-2 text-[#e3b341]">
+            <span key={k} title={s.error} className="flex items-start gap-2 text-warn-fg">
               <Dot tone="warn" />
               <span className="line-clamp-2">
                 {pickMsg(
@@ -270,7 +269,6 @@ function Sidebar({ open, onClose, onSearch }: { open: boolean; onClose: () => vo
             <Glyph name="logout" size={15} /> {m.shell_bar_logout()}
           </button>
           <ThemeSelect />
-          <MotionSelect />
           <div className="flex items-center justify-between gap-2">
             <span>Quadeck {__APP_VERSION__}</span>
             <LangSelect />

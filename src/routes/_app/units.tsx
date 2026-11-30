@@ -64,12 +64,12 @@ function Units() {
     <>
       <UnitsHeader tab={view === 'usage' ? 'usage' : 'list'} usage={hasContainers} />
       {snapshot.sources.systemd.error && (
-        <p className="m-0 text-[13px] text-[#e3b341]">
+        <p className="m-0 text-[13px] text-warn-fg">
           {m.units_systemdDown()} {snapshot.sources.systemd.error}
         </p>
       )}
       {snapshot.sources.podman.error && (
-        <p className="m-0 text-[13px] text-[#e3b341]">
+        <p className="m-0 text-[13px] text-warn-fg">
           {m.units_podmanDown()} {snapshot.sources.podman.error}
         </p>
       )}
@@ -199,7 +199,7 @@ function UnitRow({
           {c && u && c.name !== u.name.replace(/\.service$/, '') && <span className="chip">{c.name}</span>}
         </div>
         {detail && (
-          <div title={detail} className={`max-w-[13rem] truncate text-[12px] lg:max-w-[22rem] 2xl:max-w-[28rem] ${u?.active === 'failed' ? 'text-[#ff8a80]' : 'text-muted'}`}>
+          <div title={detail} className={`max-w-[13rem] truncate text-[12px] lg:max-w-[22rem] 2xl:max-w-[28rem] ${u?.active === 'failed' ? 'text-bad-fg' : 'text-muted'}`}>
             {detail}
           </div>
         )}

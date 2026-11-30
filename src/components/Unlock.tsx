@@ -114,7 +114,7 @@ function UnlockDialog({ open, state, onDone, onCancel }: { open: boolean; state:
           }
         }}
       >
-        <p className="m-0 text-[13px] text-[#c9d1d9]">
+        <p className="m-0 text-[13px] text-fg-2">
           {system ? m.shell_unlock_needSystem() : m.shell_unlock_needQuadeck()} {m.shell_unlock_afterwards({ min: state.minutes })}
         </p>
         {system && (
@@ -128,7 +128,7 @@ function UnlockDialog({ open, state, onDone, onCancel }: { open: boolean; state:
           <input name="password" type="password" required autoFocus autoComplete="current-password" className="field" />
         </label>
         {error && (
-          <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+          <p role="alert" className="m-0 text-[13px] text-bad-fg">
             {error}
           </p>
         )}
@@ -163,7 +163,7 @@ export function UnlockChip({ compact = false }: { compact?: boolean }) {
     return (
       <button
         type="button"
-        className="flex h-10 items-center gap-1 rounded-lg px-2 text-[12px] text-[#e3b341] tabular-nums hover:bg-surface"
+        className="flex h-10 items-center gap-1 rounded-lg px-2 text-[12px] text-warn-fg tabular-nums hover:bg-surface"
         onClick={() => void u.lock()}
         aria-label={m.shell_unlock_relock()}
       >
@@ -183,7 +183,7 @@ export function UnlockChip({ compact = false }: { compact?: boolean }) {
   }
   const left = Math.max(0, Math.round((u.until! - Date.now()) / 1000))
   return (
-    <button type="button" className="btn mx-1 justify-start border-[rgba(210,153,34,.5)] text-[#e3b341]" onClick={() => void u.lock()} title={m.shell_unlock_relock()}>
+    <button type="button" className="btn mx-1 justify-start border-warn-edge text-warn-fg" onClick={() => void u.lock()} title={m.shell_unlock_relock()}>
       <Glyph name="unlock" size={15} strokeWidth={2} />
       <span className="grow text-left">
         {m.shell_unlock_unlocked()} · {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}

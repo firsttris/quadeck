@@ -93,7 +93,7 @@ export function ServiceTile({ s, size, onDelete, onEdit, editing }: { s: Service
           type="button"
           onClick={onDelete}
           aria-label={m.overview_tile_removeLink({ name: s.name })}
-          className="no-drag absolute right-2 bottom-2 hidden h-7 w-7 items-center justify-center rounded-md border border-rim bg-surface text-muted group-focus-within:flex group-hover:flex hover:text-[#ff8a80]"
+          className="no-drag absolute right-2 bottom-2 hidden h-7 w-7 items-center justify-center rounded-md border border-rim bg-surface text-muted group-focus-within:flex group-hover:flex hover:text-bad-fg"
         >
           <Glyph name="trash" size={14} />
         </button>

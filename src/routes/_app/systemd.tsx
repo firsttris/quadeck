@@ -114,7 +114,7 @@ function UnitView({ unit }: { unit: string }) {
         </Link>
       </PageHeader>
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-[#e3b341]">
+        <p role="alert" className="m-0 text-[13px] text-warn-fg">
           {error}
         </p>
       )}
@@ -145,7 +145,7 @@ function UnitView({ unit }: { unit: string }) {
               </label>
             )}
           </div>
-          {d.readonly && <p className="m-0 text-[13px] text-[#e3b341]">{d.readonly}</p>}
+          {d.readonly && <p className="m-0 text-[13px] text-warn-fg">{d.readonly}</p>}
           {d.quadlet && (
             <p className="m-0 text-[13px] text-muted">
               {m.systemd_unit_quadletBefore()} <span className="font-mono">{d.quadlet}</span> {m.systemd_unit_quadletMiddle()}{' '}
@@ -407,7 +407,7 @@ function PartEditor({
         }}
       />
       {server?.skipped && <p className="m-0 text-[13px] text-muted">{server.skipped}</p>}
-      {server?.ok && !server.skipped && <p className="m-0 text-[13px] text-[#7ee2a8]">{m.systemd_editor_verified()}</p>}
+      {server?.ok && !server.skipped && <p className="m-0 text-[13px] text-ok-fg">{m.systemd_editor_verified()}</p>}
 
       {!readonly && (
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
@@ -568,7 +568,7 @@ function NewUnit() {
             {m.systemd_create_name()}
             <input className="field w-[280px] font-mono" value={name} placeholder={msg(m.systemd_placeholder_unitName)} onChange={(e) => setName(e.target.value.trim())} autoFocus />
           </label>
-          {name && !validName && <span className="pb-2 text-[12px] text-[#ff8a80]">{m.systemd_create_invalidName()}</span>}
+          {name && !validName && <span className="pb-2 text-[12px] text-bad-fg">{m.systemd_create_invalidName()}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
           {m.systemd_create_template()}

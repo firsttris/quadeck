@@ -356,7 +356,7 @@ export function FileExplorer({ path, right, onNavigate, onTwoPanes }: { path?: s
               key={r.path}
               type="button"
               onClick={() => go(r.path)}
-              className={`flex flex-col border-t border-line px-[18px] py-[9px] text-left hover:bg-[rgba(255,255,255,.03)] ${r.path === pane.root ? 'bg-accent/10' : ''}`}
+              className={`flex flex-col border-t border-line px-[18px] py-[9px] text-left hover:bg-white/3 ${r.path === pane.root ? 'bg-accent/10' : ''}`}
             >
               <span className="flex items-center gap-2 font-mono text-[13px]">
                 <Glyph name="disk" size={14} />
@@ -431,9 +431,9 @@ export function FileExplorer({ path, right, onNavigate, onTwoPanes }: { path?: s
           </div>
         )}
 
-        {(rootsError || (!two && pane.error)) && <p className="m-0 border-t border-line px-[18px] py-2 text-[13px] text-[#e3b341]">{rootsError || pane.error}</p>}
+        {(rootsError || (!two && pane.error)) && <p className="m-0 border-t border-line px-[18px] py-2 text-[13px] text-warn-fg">{rootsError || pane.error}</p>}
         {two && hint && (
-          <p className="m-0 flex items-center gap-2 border-t border-line bg-accent/6 px-[18px] py-2 text-[13px] text-[#c9d1d9]" data-testid="two-hint">
+          <p className="m-0 flex items-center gap-2 border-t border-line bg-accent/6 px-[18px] py-2 text-[13px] text-fg-2" data-testid="two-hint">
             {hint === 'copy'
               ? m.files_two_hintCopy({ side: (side === 'left' ? m.files_two_rightShort() : m.files_two_leftShort()).toLowerCase() })
               : m.files_two_hintMove({ side: (side === 'left' ? m.files_two_rightShort() : m.files_two_leftShort()).toLowerCase() })}
@@ -616,7 +616,7 @@ function PaneView(props: {
         </span>
       </div>
       <Crumbs pane={pane} onNavigate={props.onNavigate} className="px-3 pb-1.5 text-[12px]" />
-      {pane.error && <p className="m-0 px-3 py-1 text-[12px] text-[#e3b341]">{pane.error}</p>}
+      {pane.error && <p className="m-0 px-3 py-1 text-[12px] text-warn-fg">{pane.error}</p>}
       <PaneTable
         pane={pane}
         compact
@@ -807,7 +807,7 @@ function NameDialog({
           {m.common_name()}
           <input className="field" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
         </label>
-        {err && <p className="m-0 text-[13px] text-[#ff8a80]">{err}</p>}
+        {err && <p className="m-0 text-[13px] text-bad-fg">{err}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn" disabled={busy} onClick={onClose}>
             {m.common_cancel()}

@@ -121,7 +121,7 @@ export function BackupsWidget({ backup }: { backup: Snapshot['backup'] }) {
             <li className="flex items-center gap-2">
               <Dot tone={tone} />
               <span className="grow">{m.widgets_backups_server()}</span>
-              <span className={backup.lastStatus === 'failed' ? 'text-[#ff7b72]' : 'text-muted'} suppressHydrationWarning>
+              <span className={backup.lastStatus === 'failed' ? 'text-bad-fg' : 'text-muted'} suppressHydrationWarning>
                 {backup.lastAt ? relative(backup.lastAt) : m.widgets_backups_never()}
               </span>
             </li>
@@ -135,7 +135,7 @@ export function BackupsWidget({ backup }: { backup: Snapshot['backup'] }) {
             <li key={c.name} className="flex items-center gap-2">
               <Dot tone="bad" />
               <span className="grow truncate">{m.widgets_backups_client({ name: c.name })}</span>
-              <span className="text-[#ff7b72]">{c.never ? m.widgets_backups_never() : m.widgets_backups_days({ n: c.days })}</span>
+              <span className="text-bad-fg">{c.never ? m.widgets_backups_never() : m.widgets_backups_days({ n: c.days })}</span>
             </li>
           ))}
         </ul>
@@ -175,10 +175,10 @@ export function DiskWidget({ config, snapshot }: { config: DiskConfig; snapshot:
           <span className="font-mono">{d.dev}</span> · {d.fstype}
           {d.tempC !== undefined ? ` · ${Math.round(d.tempC)} °C` : ''}
         </span>
-        <span className={bad ? 'text-[#ff7b72]' : undefined}>{m.disks_usage_of({ used: diskSize(d.used), size: diskSize(d.size), pct: pct(used) })}</span>
+        <span className={bad ? 'text-bad-fg' : undefined}>{m.disks_usage_of({ used: diskSize(d.used), size: diskSize(d.size), pct: pct(used) })}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-[5px] bg-raised" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(used * 100)} aria-label={d.mount}>
-        <div className={`h-full rounded-[5px] ${bad ? 'bg-[#f85149]' : used >= 0.85 ? 'bg-[#d29922]' : 'bg-accent'}`} style={{ width: `${Math.min(100, used * 100)}%` }} />
+        <div className={`h-full rounded-[5px] ${bad ? 'bg-bad' : used >= 0.85 ? 'bg-warn' : 'bg-accent'}`} style={{ width: `${Math.min(100, used * 100)}%` }} />
       </div>
       <TrendLine trend={d.trend} bad={bad} />
     </section>
@@ -345,7 +345,7 @@ export function DevicesWidget({ fresh }: { fresh: NonNullable<Snapshot['devices'
             <span className="text-[13px] text-muted">{m.widgets_devices_online({ n: list.length })}</span>
           </div>
           {fresh.slice(0, 3).map((d) => (
-            <div key={d.key} className="truncate text-[12.5px] text-[#e3b341]">
+            <div key={d.key} className="truncate text-[12.5px] text-warn-fg">
               {m.widgets_devices_freshOne({ name: d.name ?? d.vendor ?? d.ip, ip: d.ip })}
             </div>
           ))}
