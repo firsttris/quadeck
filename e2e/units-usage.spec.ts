@@ -14,7 +14,7 @@ async function login(page: Page) {
 test('container usage over days: ranking, ranges, sorting, history dialog', async ({ page }) => {
   await login(page)
   await page.goto('/units')
-  await page.getByRole('tab', { name: 'Verbrauch über Zeit' }).click()
+  await page.getByRole('link', { name: 'Verbrauch über Zeit' }).click()
   await expect(page).toHaveURL('/units?view=usage')
   const view = page.getByRole('region', { name: 'CPU und RAM pro Container' })
   const rows = view.getByTestId('usage-row')
@@ -44,9 +44,9 @@ test('container usage over days: ranking, ranges, sorting, history dialog', asyn
   await dialog.getByRole('button', { name: 'Schließen' }).click()
   await expect(page).toHaveURL('/units?view=usage')
 
-  // from a row's menu in the list
-  await page.goto('/units?filter=container')
-  await page.getByRole('button', { name: 'Aktionen für caddy.service' }).click()
-  await page.getByRole('menuitem', { name: 'Verbrauch über Zeit' }).click()
+  // from the service's own page
+  await page.goto('/units/caddy')
+  await page.getByRole('link', { name: 'Verbrauch', exact: true }).click()
+  await expect(page).toHaveURL('/units/caddy?tab=usage')
   await expect(page.getByRole('dialog', { name: 'Verbrauch: caddy' })).toBeVisible()
 })

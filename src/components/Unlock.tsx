@@ -114,7 +114,7 @@ function UnlockDialog({ open, state, onDone, onCancel }: { open: boolean; state:
           }
         }}
       >
-        <p className="m-0 text-[13px] text-[#c9d1d9]">
+        <p className="m-0 text-[13px] text-fg-2">
           {system ? m.shell_unlock_needSystem() : m.shell_unlock_needQuadeck()} {m.shell_unlock_afterwards({ min: state.minutes })}
         </p>
         {system && (
@@ -128,7 +128,7 @@ function UnlockDialog({ open, state, onDone, onCancel }: { open: boolean; state:
           <input name="password" type="password" required autoFocus autoComplete="current-password" className="field" />
         </label>
         {error && (
-          <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+          <p role="alert" className="m-0 text-[13px] text-bad-fg">
             {error}
           </p>
         )}
@@ -146,7 +146,8 @@ function UnlockDialog({ open, state, onDone, onCancel }: { open: boolean; state:
 }
 
 /** Sidebar chip: locked / unlocked with countdown. */
-export function UnlockChip({ compact = false }: { compact?: boolean }) {
+/** In the top bar: locked (a click asks for the password) or unlocked with the time left (a click locks again). */
+export function UnlockChip() {
   const u = useUnlock()
   const [, tick] = useState(0)
   const open = isOpen(u)
@@ -156,39 +157,32 @@ export function UnlockChip({ compact = false }: { compact?: boolean }) {
     return () => clearInterval(t)
   }, [open, u.mode])
   if (!u.mode || u.mode === 'none' || u.mode === 'readonly') return null
-  if (compact) {
-    // Phones: only the unlocked state is worth the room – actions ask for the unlock themselves.
-    if (!open) return null
-    const left = Math.max(0, Math.round((u.until! - Date.now()) / 1000))
+  if (!open) {
     return (
       <button
         type="button"
-        className="flex h-10 items-center gap-1 rounded-lg px-2 text-[12px] text-[#e3b341] tabular-nums hover:bg-surface"
-        onClick={() => void u.lock()}
-        aria-label={m.shell_unlock_relock()}
+        className="btn sm max-md:!size-9 max-md:!p-0 max-md:justify-center"
+        onClick={() => void u.ensure()}
+        title={m.shell_unlock_unlockTitle()}
+        aria-label={m.shell_unlock_lockedLabel()}
       >
-        <Glyph name="unlock" size={17} strokeWidth={2} />
-        {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
-      </button>
-    )
-  }
-  if (!open) {
-    return (
-      <button type="button" className="btn mx-1 justify-start" onClick={() => void u.ensure()} title={m.shell_unlock_unlockTitle()}>
         <Glyph name="lock" size={15} strokeWidth={2} />
-        <span className="grow text-left">{m.shell_unlock_locked()}</span>
-        <span className="text-[12px] text-accent">{m.shell_unlock_submit()}</span>
+        <span className="max-md:hidden">{m.shell_unlock_locked()}</span>
       </button>
     )
   }
   const left = Math.max(0, Math.round((u.until! - Date.now()) / 1000))
   return (
-    <button type="button" className="btn mx-1 justify-start border-[rgba(210,153,34,.5)] text-[#e3b341]" onClick={() => void u.lock()} title={m.shell_unlock_relock()}>
+    <button
+      type="button"
+      className="btn sm border-warn-edge text-warn-fg tabular-nums"
+      onClick={() => void u.lock()}
+      title={m.shell_unlock_relock()}
+      aria-label={m.shell_unlock_unlockedLabel({ left: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` })}
+    >
       <Glyph name="unlock" size={15} strokeWidth={2} />
-      <span className="grow text-left">
-        {m.shell_unlock_unlocked()} · {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
-      </span>
-      <span className="text-[12px]">{m.shell_unlock_lock()}</span>
+      {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+      <span className="max-md:hidden">· {m.shell_unlock_lock()}</span>
     </button>
   )
 }

@@ -38,13 +38,7 @@ export function ConfigFilesPanel({ files, hint, onChanged }: { files: string[]; 
       {files.map((f) => {
         const p = parseConfigPath(f)
         return (
-          <button
-            key={f}
-            type="button"
-            data-testid="config-file"
-            onClick={() => void show(f)}
-            className="flex items-center gap-3 border-t border-line px-[18px] py-[7px] text-left hover:bg-[rgba(255,255,255,.03)]"
-          >
+          <button key={f} type="button" data-testid="config-file" onClick={() => void show(f)} className="flex items-center gap-3 border-t border-line px-[18px] py-[7px] text-left hover:bg-white/3">
             <span className="grow truncate font-mono text-[12px]">{f}</span>
             <span className="chip shrink-0">{p?.kind === 'save' ? m.system_config_backup() : m.system_config_newVersion()}</span>
             <span className="shrink-0 text-[12px] text-accent">{m.system_config_view()}</span>
@@ -98,14 +92,14 @@ function ConfigDialog({ f, onClose, onDone }: { f: ConfigFileInfo; onClose: () =
   const canChange = !readonly && f.kind === 'new' && !f.noReplace && !f.binary
   return (
     <Modal open onClose={onClose} title={f.live} wide>
-      {f.note && <p className="m-0 text-[13px] text-[#c9d1d9]">{f.note}</p>}
+      {f.note && <p className="m-0 text-[13px] text-fg-2">{f.note}</p>}
       {f.noReplace && (
-        <p role="alert" className="m-0 rounded-[10px] border border-[rgba(210,153,34,.5)] bg-[rgba(210,153,34,.08)] p-3 text-[13px] text-[#e3b341]">
+        <p role="alert" className="m-0 rounded-[10px] border border-warn-edge bg-warn-soft p-3 text-[13px] text-warn-fg">
           {f.noReplace}
         </p>
       )}
       {f.replaceRisk && (
-        <p role="alert" className="m-0 rounded-[10px] border border-[rgba(210,153,34,.5)] bg-[rgba(210,153,34,.08)] p-3 text-[13px] text-[#e3b341]">
+        <p role="alert" className="m-0 rounded-[10px] border border-warn-edge bg-warn-soft p-3 text-[13px] text-warn-fg">
           {f.replaceRisk}
         </p>
       )}
@@ -113,9 +107,7 @@ function ConfigDialog({ f, onClose, onDone }: { f: ConfigFileInfo; onClose: () =
       {!f.binary && f.kind === 'new' && merge === null && (
         <>
           <p className="m-0 text-[12px] text-muted">
-            {f.liveExists
-              ? rich(m.system_config_diffIntro, { minus: <span className="text-[#ff8a80]">−</span>, plus: <span className="text-[#7ee2a8]">+</span> })
-              : m.system_config_noLive({ live: f.live })}
+            {f.liveExists ? rich(m.system_config_diffIntro, { minus: <span className="text-bad-fg">−</span>, plus: <span className="text-ok-fg">+</span> }) : m.system_config_noLive({ live: f.live })}
           </p>
           <DiffView before={f.liveContent ?? ''} after={f.content ?? ''} />
         </>
@@ -134,7 +126,7 @@ function ConfigDialog({ f, onClose, onDone }: { f: ConfigFileInfo; onClose: () =
         </>
       )}
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+        <p role="alert" className="m-0 text-[13px] text-bad-fg">
           {error}
         </p>
       )}

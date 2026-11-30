@@ -52,7 +52,7 @@ export function SshKeys({ state, onPreview, only }: { state: SshState; onPreview
         )}
       </div>
       {user.problems.map((p) => (
-        <p key={p} role="alert" className="m-0 border-t border-line px-[18px] py-2 text-[13px] text-[#ff8a80]">
+        <p key={p} role="alert" className="m-0 border-t border-line px-[18px] py-2 text-[13px] text-bad-fg">
           {p}
         </p>
       ))}
@@ -73,7 +73,7 @@ export function SshKeys({ state, onPreview, only }: { state: SshState; onPreview
             <div className="truncate font-mono text-[11px] text-muted" title={k.fingerprint}>
               {k.fingerprint}
             </div>
-            {k.weak && <div className="text-[11px] text-[#e3b341]">{k.weak}</div>}
+            {k.weak && <div className="text-[11px] text-warn-fg">{k.weak}</div>}
           </div>
           <span className="text-[12px] text-subtle" suppressHydrationWarning>
             {k.lastUsed ? m.ssh_keys_lastUsed({ when: relative(k.lastUsed) }) : m.ssh_keys_unused()}
@@ -172,12 +172,12 @@ export function SshPreviewDialog({ pending, onClose, onDone }: { pending: SshPen
           </p>
           <DiffView before={preview.before} after={preview.after} />
           {preview.warnings.map((w) => (
-            <p key={w} className="m-0 text-[13px] text-[#e3b341]">
+            <p key={w} className="m-0 text-[13px] text-warn-fg">
               {w}
             </p>
           ))}
           {preview.blocked && (
-            <div role="alert" className="flex flex-col gap-2 rounded-[10px] border border-[rgba(248,81,73,.5)] bg-[rgba(248,81,73,.08)] p-3 text-[13px] text-[#ffb4ab]">
+            <div role="alert" className="flex flex-col gap-2 rounded-[10px] border border-bad-edge bg-bad-soft p-3 text-[13px] text-bad-fg">
               <span>{preview.blocked}</span>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} /> {m.ssh_preview_force()}
@@ -187,7 +187,7 @@ export function SshPreviewDialog({ pending, onClose, onDone }: { pending: SshPen
         </>
       )}
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+        <p role="alert" className="m-0 text-[13px] text-bad-fg">
           {error}
         </p>
       )}

@@ -1,7 +1,7 @@
-# Overview and services
+# Start page and apps
 
-The overview (**Overview**) is the start page: gauges for the host, failed units, the service
-tiles, storage, the next timers and your shares, plus whatever you add from the
+**Start** is the first page: what needs attention (failed services, one line each with the reason,
+the log and a restart), the apps, gauges for the host, storage, the next timers and your shares, plus whatever you add from the
 [widget catalog](#adding-widgets). Everything on it is discovered; the layout, the widgets, the
 tiles and the links are the only things you edit.
 
@@ -46,14 +46,14 @@ Names come from the label, the container name or the Caddy host, in title case. 
 `quadeck.group`, otherwise from a built-in list of known applications (media, downloads, home
 automation, …); everything else lands in *Apps*, manual links in *Links*.
 
-### Services page
+### App tiles
 
-**Services & links** in the sidebar (or *Services page* in the header of the services widget)
-opens a page with only the tiles, over the whole width, without the other widgets: the place to
-open your apps from, also as a browser start page. A search above the tiles filters by name,
-host, URL and group. **Edit** (or `E`) works as in the widget: move, resize and regroup tiles,
-icon size, hidden services. The tile layout and the icon size are the same on both, so a change
-on one shows on the other. The services widget stays on the overview.
+An app is its icon: the name below it, the address small, no frame until the pointer is on it. A
+dot on the icon means something is wrong and says what on hover: red when the container is
+stopped or its health check fails, yellow when the container runs but its address does not
+answer. A healthy app has no dot. *Customize* (or `E`) moves, resizes and regroups tiles and
+sets the icon size. The page *Services & links* of earlier versions is gone; `/services` leads to
+the start page.
 
 ### Manual links
 
@@ -195,10 +195,9 @@ work in read-only mode too.
 
 ## Command palette
 
-**Ctrl+K** (⌘K) or **Search** in the sidebar: open services, jump to pages, restart or stop units
+**Ctrl+K** (⌘K) or **Search** in the top bar: open services, jump to pages, restart or stop units
 (with the usual confirmation) and open their journal. It also switches the overview to edit mode
-(*Edit the overview*), sets the color theme (*Color theme: Nord* …) and the animation level
-(*Animations: Off* …). Typing filters across all of it.
+(*Edit the overview*), and sets the color theme (*Color theme: Nord* …). Typing filters across all of it.
 
 ## Journal
 

@@ -85,8 +85,8 @@ a container of each distribution above. What works where, feature by feature: th
 
 | | |
 |---|---|
-| 📊 **Overview** | Put together from widgets: CPU, RAM, temperature, network, GPU and power with history, service tiles with health checks, updates, backups, single disks, the busiest containers, one service with start/stop, LAN devices with Wake-on-LAN, speed test, SSH logins, notes and link groups; failed units with the reason and a restart button |
-| 📦 **Containers & Quadlets** | Units with status and journal, CPU and RAM per container over 30 days, a Quadlet editor (form or text) checked by the real generator, templates, docker-compose import; images and volumes with what uses them, cleanup with a preview; Podman secrets instead of passwords in plain text |
+| 📊 **Start** | What needs attention first, then your apps as icons with health checks, and widgets: CPU, RAM, temperature, network, GPU and power with history, updates, backups, single disks, the busiest containers, one service with start/stop, LAN devices with Wake-on-LAN, speed test, SSH logins, notes, link groups and your own widgets from [plugins](docs/plugins.md) |
+| 📦 **Services & Quadlets** | One list of everything systemd runs, a page per service with its configuration, log and usage, CPU and RAM per container over 30 days, a Quadlet editor (form or text) checked by the real generator, templates, docker-compose import; images and volumes with what uses them, cleanup with a preview; Podman secrets instead of passwords in plain text |
 | ⚙️ **systemd & timers** | Edit any unit through overrides, verified before saving; timers with a schedule builder as the cron replacement |
 | 📜 **Journal** | Follow the units live, or search the whole system journal: time range, boot, kernel and login messages, unit or program, priority and full text over the range, with every field of an entry |
 | ⬆️ **Updates** | pacman (with AUR), apt, dnf, zypper, apk, rpm-ostree and container images as live jobs; reboot hints and Arch news |

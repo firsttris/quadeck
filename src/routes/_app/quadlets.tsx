@@ -1,13 +1,13 @@
-import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 import { useActions } from '~/components/Actions'
 import { BusyButton } from '~/components/Busy'
 import { Glyph } from '~/components/Glyph'
 import { Modal } from '~/components/Modal'
+import { PageHeader } from '~/components/PageHeader'
 import { QuadletEditor } from '~/components/QuadletEditor'
 import { Dot, unitTone } from '~/components/Status'
 import { useToast } from '~/components/Toast'
-import { UnitsHeader } from '~/components/UnitsHeader'
 import { useGuardedApi } from '~/components/Unlock'
 import { api } from '~/lib/api'
 import { useLiveState } from '~/lib/live'
@@ -16,7 +16,7 @@ import { m } from '~/paraglide/messages'
 import { type ComposeResult, QUADLET_NAME, QUADLET_TYPES, type QuadletFile, type QuadletType, type Revision } from '~/shared/quadlets'
 
 export const Route = createFileRoute('/_app/quadlets')({
-  // Podman settings used to be a tab here; they now live on the System page.
+  // Podman settings used to be a tab here; they now live on the Podman page.
   validateSearch: (s: Record<string, unknown>): { tab?: 'settings'; file?: string; new?: true; import?: true } => ({
     tab: s.tab === 'settings' ? 'settings' : undefined,
     file: typeof s.file === 'string' && QUADLET_NAME.test(s.file) ? s.file : undefined,
@@ -24,7 +24,7 @@ export const Route = createFileRoute('/_app/quadlets')({
     import: s.import === true || s.import === 'true' || s.import === 1 ? true : undefined,
   }),
   beforeLoad: ({ search }) => {
-    if (search.tab === 'settings') throw redirect({ to: '/system', search: { tab: 'podman' } })
+    if (search.tab === 'settings') throw redirect({ to: '/podman', search: { tab: 'settings' } })
   },
   head: () => ({ meta: [{ title: 'Quadlet-Dateien · Quadeck' }] }),
   component: QuadletsPage,
@@ -33,7 +33,14 @@ export const Route = createFileRoute('/_app/quadlets')({
 function QuadletsPage() {
   return (
     <>
-      <UnitsHeader tab="files" />
+      <nav aria-label={m.service_crumbs()} className="-mb-2 flex items-center gap-1.5 text-[13px] text-muted">
+        <Link to="/units" activeOptions={{ exact: true }} className="text-subtle hover:text-fg">
+          {m.units_title()}
+        </Link>
+        <span aria-hidden="true">›</span>
+        <span className="text-fg">{m.units_quadletFiles()}</span>
+      </nav>
+      <PageHeader title={m.units_quadletFiles()} subtitle={m.quadlets_page_subtitle()} />
       <Files />
     </>
   )
@@ -114,7 +121,7 @@ function Files() {
             </>
           )}
         </div>
-        {error && <p className="m-0 border-t border-line px-[18px] py-2 text-[13px] text-[#e3b341]">{error}</p>}
+        {error && <p className="m-0 border-t border-line px-[18px] py-2 text-[13px] text-warn-fg">{error}</p>}
         {files?.length === 0 && <p className="m-0 border-t border-line px-[18px] py-3 text-[13px] text-muted">{m.quadlets_list_empty()}</p>}
         {draft && !files?.some((f) => f.name === draft.name) && (
           <button type="button" onClick={() => open(draft.name)} className={`flex items-center gap-2 border-t border-line px-[18px] py-[9px] text-left ${file === draft.name ? 'bg-accent/10' : ''}`}>
@@ -131,7 +138,7 @@ function Files() {
               data-testid="quadlet-file"
               aria-current={file === f.name ? 'true' : undefined}
               onClick={() => open(f.name)}
-              className={`flex items-center gap-2 border-t border-line px-[18px] py-[9px] text-left hover:bg-[rgba(255,255,255,.03)] ${file === f.name ? 'bg-accent/10' : ''}`}
+              className={`flex items-center gap-2 border-t border-line px-[18px] py-[9px] text-left hover:bg-white/3 ${file === f.name ? 'bg-accent/10' : ''}`}
             >
               <Dot tone={u ? unitTone(u) : 'idle'} label={u ? `${f.unit}: ${u.active}` : m.quadlets_list_notLoaded({ unit: f.unit })} />
               <span className="flex min-w-0 grow flex-col">
@@ -249,8 +256,8 @@ function NewDialog({ open, existing, onClose, onCreate }: { open: boolean; exist
             </select>
           </label>
         </div>
-        {base && !valid && <p className="m-0 text-[13px] text-[#ff8a80]">{m.quadlets_newDialog_invalidName()}</p>}
-        {taken && <p className="m-0 text-[13px] text-[#ff8a80]">{m.quadlets_newDialog_taken({ name })}</p>}
+        {base && !valid && <p className="m-0 text-[13px] text-bad-fg">{m.quadlets_newDialog_invalidName()}</p>}
+        {taken && <p className="m-0 text-[13px] text-bad-fg">{m.quadlets_newDialog_taken({ name })}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn" onClick={onClose}>
             {m.common_cancel()}
@@ -335,7 +342,7 @@ function ComposeDialog({ open, existing, onClose, onDone }: { open: boolean; exi
       ) : (
         <>
           {result.warnings.length > 0 && (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] text-[#e3b341]" aria-label={m.quadlets_compose_warnings()}>
+            <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] text-warn-fg" aria-label={m.quadlets_compose_warnings()}>
               {result.warnings.map((w, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: derived warnings in order, the same text may repeat
                 <li key={i}>{w}</li>
@@ -359,7 +366,7 @@ function ComposeDialog({ open, existing, onClose, onDone }: { open: boolean; exi
         </>
       )}
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+        <p role="alert" className="m-0 text-[13px] text-bad-fg">
           {error}
         </p>
       )}

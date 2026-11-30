@@ -27,7 +27,7 @@ interface Report {
 }
 type Range = '24h' | '7d' | '30d' | '12m'
 
-const COLOR: Record<Component, string> = { cpu: 'var(--color-accent)', gpu: 'var(--color-accent-2)', disks: '#d29922', rest: 'var(--color-faint)' }
+const COLOR: Record<Component, string> = { cpu: 'var(--color-accent)', gpu: 'var(--color-accent-2)', disks: 'var(--color-warn)', rest: 'var(--color-faint)' }
 const label = (c: Component) => pickMsg({ cpu: m.energy_cpu, gpu: m.energy_gpu, disks: m.energy_disks, rest: m.energy_rest }, c)
 const kindLabel = (k: DiskKind) => pickMsg({ hdd: m.energy_kind_hdd, ssd: m.energy_kind_ssd, nvme: m.energy_kind_nvme }, k)
 const w = (v: number) => `${num(v, v < 10 ? 1 : 0)} W`
@@ -55,7 +55,7 @@ export function PowerUsage() {
   }, [])
   usePolling(load, 30_000)
 
-  if (error) return <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>
+  if (error) return <p className="m-0 text-[13px] text-warn-fg">{error}</p>
   if (!r) return <p className="m-0 text-muted">{m.energy_loading()}</p>
   const p = r.now
   const price = r.settings.price
@@ -235,7 +235,7 @@ export function PowerUsage() {
             </table>
           </div>
           {r.standbySavings !== undefined && r.standbySavings > 0.05 && (
-            <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-[#23502c] bg-[#3fb950]/[0.06] px-3.5 py-3 text-[13px]">
+            <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-ok/40 bg-ok/[0.06] px-3.5 py-3 text-[13px]">
               <span className="grow">{m.energy_savings({ kwh: kwhText(r.standbySavings), cost: euro(r.standbySavings * price) })}</span>
               <Link to="/disks">{m.energy_savingsLink()}</Link>
             </div>

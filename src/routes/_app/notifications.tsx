@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
+import { SettingsTabs } from '~/components/AreaTabs'
 import { BusyButton, Spinner } from '~/components/Busy'
 import { ConfirmDialog, Modal } from '~/components/Modal'
 import { PageHeader } from '~/components/PageHeader'
@@ -86,8 +87,9 @@ function NotificationsPage() {
   const s = state?.settings
   return (
     <>
-      <PageHeader title={m.notifications_title()} subtitle={m.notifications_subtitle()} />
-      {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+      <PageHeader title={m.settings_title()} subtitle={m.notifications_subtitle()} />
+      <SettingsTabs current="notifications" />
+      {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!state && !error && <p className="m-0 text-muted">{m.notifications_loading()}</p>}
       {s && state && (
         <div className="grid grid-cols-1 gap-[18px] xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
@@ -200,7 +202,7 @@ function NotificationsPage() {
                   {n.body && <div className="text-[12px] whitespace-pre-line text-muted">{n.body}</div>}
                   <div className="flex flex-wrap gap-1.5 text-[11px]">
                     {n.results.map((r) => (
-                      <span key={r.channel} className={r.ok ? 'text-[#7ee2a8]' : 'text-[#ff8a80]'} title={r.error}>
+                      <span key={r.channel} className={r.ok ? 'text-ok-fg' : 'text-bad-fg'} title={r.error}>
                         {r.ok ? '✓' : '✗'} {r.channel}
                         {r.error ? `: ${r.error}` : ''}
                       </span>
@@ -526,7 +528,7 @@ function ChannelDialog({ channel, onClose, onSave }: { channel: Channel; onClose
           <input className="field font-mono" value={c.chatId ?? ''} onChange={(e) => set({ chatId: e.target.value.trim() })} placeholder="123456789" />
         </label>
       )}
-      {errors.length > 0 && c.name && <p className="m-0 text-[12px] text-[#e3b341]">{errors.join(' · ')}</p>}
+      {errors.length > 0 && c.name && <p className="m-0 text-[12px] text-warn-fg">{errors.join(' · ')}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" className="btn" disabled={busy} onClick={onClose}>
           {m.common_cancel()}

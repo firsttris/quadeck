@@ -201,7 +201,12 @@ export function mergeServices(input: MergeInput): ServiceGroup[] {
     if (truthy(label(c, 'hidden'))) return
     const ch = c ? containerHealth(c) : undefined
     const hh = o.manual && !o.manual.healthCheck ? undefined : input.httpHealth.get(url)
-    const h = ch?.health === 'bad' || ch?.health === 'warn' ? ch : (ch ?? hh)
+    // A running container whose address does not answer is a warning, not an outage: red is kept for
+    // what is down (the container stopped, its check failing, or a link nothing runs behind).
+    const h =
+      ch?.health === 'bad' || ch?.health === 'warn'
+        ? ch
+        : (ch ?? (c && hh?.health === 'bad' ? { health: 'warn' as const, note: msg(m.services_health_runningUnreachable, { note: hh.note ?? '' }) } : hh))
     if (h) {
       svc.health = h.health
       svc.healthNote = h.note

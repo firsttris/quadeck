@@ -12,7 +12,7 @@ async function login(page: Page) {
 test('network devices: scan, name, ports, wake-on-LAN, interval and the opt-in rule', async ({ page }) => {
   await login(page)
   await page.goto('/network')
-  await page.getByRole('tab', { name: 'Geräte' }).click()
+  await page.getByRole('link', { name: 'Geräte', exact: true }).click()
   await expect(page).toHaveURL('/network?tab=devices')
   const panel = page.getByRole('region', { name: 'Geräte im Netzwerk' })
   await expect(panel).toContainText('Netz 192.168.1.0/24')

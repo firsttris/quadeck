@@ -17,29 +17,26 @@ async function unlock(page: Page) {
   await expect(dialog).toBeHidden()
 }
 
-test('sockets filter and the row menu: one button, the rest in "⋯", keyboard; autostart as a switch in the row', async ({ page }) => {
+test('sockets and the row menu: one button, the rest in "⋯", keyboard; autostart as a switch in the row', async ({ page }) => {
   await login(page)
   await page.goto('/units')
-  await page
-    .getByRole('group', { name: 'Filter' })
-    .getByRole('link', { name: /Sockets/ })
-    .click()
   const rows = page.getByTestId('unit-row')
-  await expect(rows).toHaveCount(2)
+  // a socket whose service is not listed has its own row
   const podman = rows.filter({ hasText: 'podman.socket' })
   await expect(podman).toContainText('lauscht auf /run/podman/podman.sock → podman.service')
-  await expect(podman).toContainText('listening')
+  await expect(podman).toContainText('lauscht')
+  await expect(podman).toContainText('Socket')
 
   // Running: "Neu starten" as the button, "Stoppen" only in the menu.
   await expect(podman.getByRole('button', { name: 'podman.socket neu starten' })).toBeVisible()
   await expect(podman.getByRole('button', { name: /stoppen/ })).toHaveCount(0)
   await podman.getByRole('button', { name: 'Aktionen für podman.socket' }).click()
   const menu = page.getByRole('menu', { name: 'Aktionen für podman.socket' })
-  await expect(menu.getByRole('menuitem')).toHaveText(['Journal', 'Unit bearbeiten', 'Stoppen …'])
+  await expect(menu.getByRole('menuitem')).toHaveText(['Protokoll', 'Unit bearbeiten', 'Stoppen …'])
   await expect(menu.getByRole('menuitemcheckbox')).toHaveCount(0) // autostart is a switch in its own column
   await expect(podman.getByRole('switch', { name: 'Autostart für podman.socket' })).toBeChecked()
-  await expect(podman).toContainText('An')
-  await expect(menu.getByRole('menuitem', { name: 'Journal' })).toBeFocused()
+  await expect(podman).toContainText('beim Booten')
+  await expect(menu.getByRole('menuitem', { name: 'Protokoll' })).toBeFocused()
   await page.keyboard.press('ArrowDown')
   await expect(menu.getByRole('menuitem', { name: 'Unit bearbeiten' })).toBeFocused()
   await page.keyboard.press('Escape')
@@ -55,15 +52,15 @@ test('sockets filter and the row menu: one button, the rest in "⋯", keyboard; 
   await expect(page.getByRole('status')).toContainText('avahi-daemon.socket startet beim Booten')
   await expect(avahiBoot).toBeChecked()
 
-  // The name opens the journal.
+  // The name opens the service's page.
   await podman.getByRole('link', { name: 'podman.socket' }).click()
-  await expect(page).toHaveURL(/\/journal\?unit=podman\.socket/)
+  await expect(page).toHaveURL('/units/podman.socket')
 })
 
 test('a Quadlet container is deleted from its row, the image and volumes only when ticked', async ({ page }) => {
   await login(page)
   await page.goto('/units')
-  const caddy = page.getByTestId('unit-row').filter({ hasText: 'caddy.service' })
+  const caddy = page.getByTestId('unit-row').filter({ has: page.getByRole('button', { name: 'Aktionen für caddy.service' }) })
   await caddy.getByRole('button', { name: 'Aktionen für caddy.service' }).click()
   await page.getByRole('menuitem', { name: 'Quadlet löschen …' }).click()
   const dialog = page.getByRole('dialog', { name: 'caddy.container löschen?' })
@@ -76,7 +73,7 @@ test('a Quadlet container is deleted from its row, the image and volumes only wh
   await dialog.getByRole('button', { name: 'Abbrechen' }).click()
   await expect(dialog).toBeHidden()
 
-  const ml = page.getByTestId('unit-row').filter({ hasText: 'immich-ml.service' })
+  const ml = page.getByTestId('unit-row').filter({ has: page.getByRole('button', { name: 'Aktionen für immich-ml.service' }) })
   await ml.getByRole('button', { name: 'Aktionen für immich-ml.service' }).click()
   await page.getByRole('menuitem', { name: 'Quadlet löschen …' }).click()
   const d2 = page.getByRole('dialog', { name: 'immich-ml.container löschen?' })
@@ -93,14 +90,14 @@ test('Quadlet autostart: a switch in the row writes [Install] in the file; a sto
   expect((await request.post('/api/quadlets/file', { data: { name: 'jellyfin.container', boot: false } })).status()).toBe(401)
   await login(page)
   await page.goto('/units')
-  const row = page.getByTestId('unit-row').filter({ hasText: 'jellyfin.service' })
+  const row = page.getByTestId('unit-row').filter({ has: page.getByRole('button', { name: 'Aktionen für jellyfin.service' }) })
   const toggle = row.getByRole('switch', { name: 'Autostart für jellyfin.service' })
   await expect(toggle).toBeChecked()
   await toggle.click()
   await unlock(page)
   await expect(page.getByRole('status')).toContainText('jellyfin.service startet nicht mehr beim Booten')
   await expect(toggle).not.toBeChecked()
-  await expect(row).toContainText('Aus')
+  await expect(row).toContainText('manuell')
 
   // Stopped without autostart, systemd unloads the unit (nothing wants it): the row stays, from its
   // file, so it can be started or get its autostart back.
@@ -110,7 +107,7 @@ test('Quadlet autostart: a switch in the row writes [Install] in the file; a sto
   await expect(row.getByRole('button', { name: 'jellyfin.service starten' })).toBeVisible()
   await page.reload()
   await expect(row).toHaveCount(1)
-  await expect(row).toContainText('inactive')
+  await expect(row).toContainText('gestoppt')
   await expect(toggle).not.toBeChecked()
 
   await page.goto('/quadlets?file=jellyfin.container')
@@ -124,7 +121,7 @@ test('Quadlet autostart: a switch in the row writes [Install] in the file; a sto
   await toggle.click()
   await expect(page.getByRole('status')).toContainText('jellyfin.service startet beim Booten')
   await expect(toggle).toBeChecked()
-  await expect(row).toContainText('inactive')
+  await expect(row).toContainText('gestoppt')
   await page.goto('/quadlets')
   await expect(page.getByTestId('quadlet-file').filter({ hasText: 'jellyfin.container' })).toContainText('Autostart')
   await page.goto('/quadlets?file=jellyfin.container')
@@ -137,7 +134,7 @@ test('a deleted Quadlet leaves the dashboard at once: its Caddy route no longer 
   await page.getByRole('img', { name: 'live verbunden' }).waitFor()
   await expect(page.getByTestId('service-tile').filter({ hasText: 'fotos.home.example' })).toHaveCount(1)
   await page.goto('/units')
-  const row = page.getByTestId('unit-row').filter({ hasText: 'immich.service' })
+  const row = page.getByTestId('unit-row').filter({ has: page.getByRole('button', { name: 'Aktionen für immich.service' }) })
   await row.getByRole('button', { name: 'Aktionen für immich.service' }).click()
   await page.getByRole('menuitem', { name: 'Quadlet löschen …' }).click()
   await page.getByRole('dialog', { name: 'immich.container löschen?' }).getByRole('button', { name: 'Löschen' }).click()

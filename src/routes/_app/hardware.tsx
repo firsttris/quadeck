@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { type ReactNode, useCallback, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { BootView } from '~/components/Boot'
 import { PageHeader } from '~/components/PageHeader'
+import { PageTabs } from '~/components/PageTabs'
 import { PowerUsage } from '~/components/PowerUsage'
 import { useToast } from '~/components/Toast'
 import { num } from '~/lib/format'
@@ -8,10 +10,10 @@ import { usePolling } from '~/lib/polling'
 import { m } from '~/paraglide/messages'
 import { gpuQuadletLine, type Hardware, pcieGen, type SensorRaw, sensorUnit, shortGpuName } from '~/shared/hardware'
 
-type Tab = 'overview' | 'power'
+type Tab = 'overview' | 'power' | 'boot'
 
 export const Route = createFileRoute('/_app/hardware')({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({ tab: s.tab === 'power' ? 'power' : undefined }),
+  validateSearch: (s: Record<string, unknown>): { tab?: Exclude<Tab, 'overview'> } => ({ tab: s.tab === 'power' || s.tab === 'boot' ? s.tab : undefined }),
   head: () => ({ meta: [{ title: 'Hardware · Quadeck' }] }),
   component: HardwarePage,
 })
@@ -85,27 +87,25 @@ function HardwarePage() {
   return (
     <>
       <PageHeader title={m.hardware_heading()} subtitle={s ? [s.product ?? s.board ?? s.vendor, s.chassis].filter(Boolean).join(' · ') || m.hardware_subtitle() : m.hardware_subtitle()} />
-      <div role="tablist" aria-label={m.hardware_area()} className="flex flex-wrap gap-1.5">
-        {(
-          [
-            ['overview', m.hardware_tab_overview()],
-            ['power', m.hardware_tab_power()],
-          ] as const
-        ).map(([k, label]) => (
-          <Link key={k} to="/hardware" search={k === 'overview' ? {} : { tab: k }} role="tab" aria-selected={tab === k} className={`seg ${tab === k ? 'on' : ''}`}>
-            {label}
-          </Link>
-        ))}
-      </div>
+      <PageTabs
+        label={m.hardware_area()}
+        current={tab}
+        tabs={[
+          { key: 'overview', label: m.hardware_tab_overview(), link: { to: '/hardware', search: {} } },
+          { key: 'power', label: m.hardware_tab_power(), link: { to: '/hardware', search: { tab: 'power' } } },
+          { key: 'boot', label: m.hardware_tab_boot(), link: { to: '/hardware', search: { tab: 'boot' } } },
+        ]}
+      />
+      {tab === 'boot' && <BootTab />}
       {tab === 'power' && <PowerUsage />}
-      {tab === 'overview' && error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+      {tab === 'overview' && error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {tab === 'overview' && !hw && !error && <p className="m-0 text-muted">{m.hardware_reading()}</p>}
       {tab === 'overview' && hw && (
         <>
           {hw.warnings.length > 0 && (
             <section className="panel flex flex-col gap-1.5 px-[18px] py-4" aria-label={m.hardware_hints()}>
               {hw.warnings.map((w) => (
-                <p key={w.text} className={`m-0 text-[13px] ${w.level === 'warning' ? 'text-[#e3b341]' : 'text-muted'}`}>
+                <p key={w.text} className={`m-0 text-[13px] ${w.level === 'warning' ? 'text-warn-fg' : 'text-muted'}`}>
                   {w.text}
                 </p>
               ))}
@@ -259,7 +259,7 @@ function HardwarePage() {
                     <tr key={a.link} data-testid="sata-link">
                       <td className="font-mono">{a.disk ?? '–'}</td>
                       <td>{a.model ?? ''}</td>
-                      <td className={a.slow ? 'text-[#e3b341]' : ''}>
+                      <td className={a.slow ? 'text-warn-fg' : ''}>
                         {a.speed ?? m.hardware_noDevice()}
                         {a.slow && m.hardware_possible({ limit: a.limit ?? '' })}
                       </td>
@@ -304,7 +304,7 @@ function HardwarePage() {
                         </div>
                       </td>
                       <td className="hidden text-muted md:table-cell">{p.group}</td>
-                      <td className={p.downgraded ? 'text-[#e3b341]' : ''}>
+                      <td className={p.downgraded ? 'text-warn-fg' : ''}>
                         {p.linkWidth ? `x${p.linkWidth} · PCIe ${pcieGen(p.linkSpeed) ?? '?'}.0` : <span className="text-muted">–</span>}
                         {p.downgraded && <div className="text-[12px]">{p.downgraded}</div>}
                       </td>
@@ -338,9 +338,9 @@ function Sensors({ list }: { list: SensorRaw[] }) {
                 <div key={s.label} className="grid grid-cols-[minmax(0,1fr)_90px_80px] items-center gap-3" data-testid="sensor">
                   <span className="truncate">{s.label}</span>
                   <span className="h-1.5 overflow-hidden rounded-full bg-line">
-                    {pct !== undefined && <span className={`block h-full ${hot ? 'bg-[#f85149]' : 'bg-accent'}`} style={{ width: `${pct}%` }} />}
+                    {pct !== undefined && <span className={`block h-full ${hot ? 'bg-bad' : 'bg-accent'}`} style={{ width: `${pct}%` }} />}
                   </span>
-                  <span className={`text-right font-mono text-[12px] ${hot ? 'text-[#ff8a80]' : ''}`}>
+                  <span className={`text-right font-mono text-[12px] ${hot ? 'text-bad-fg' : ''}`}>
                     {s.kind === 'fan' && s.value === 0
                       ? m.hardware_fanStopped()
                       : `${s.kind === 'in' ? num(s.value, 2) : s.kind === 'power' ? num(s.value, 1) : Math.round(s.value)} ${sensorUnit(s.kind)}`}
@@ -352,4 +352,16 @@ function Sensors({ list }: { list: SensorRaw[] }) {
       ))}
     </div>
   )
+}
+
+/** Boot entries, kernel parameters and restart; the reason for a pending restart comes from the package overview. */
+function BootTab() {
+  const [reason, setReason] = useState<string | undefined>()
+  useEffect(() => {
+    fetch('/api/system/overview')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((o: { rebootReason?: string } | null) => setReason(o?.rebootReason))
+      .catch(() => {})
+  }, [])
+  return <BootView rebootReason={reason} />
 }

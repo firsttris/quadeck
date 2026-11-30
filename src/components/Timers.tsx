@@ -142,8 +142,8 @@ export function TimersView() {
           </button>
         )}
       </div>
-      {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
-      {state?.error && <p className="m-0 text-[13px] text-[#e3b341]">{state.error}</p>}
+      {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
+      {state?.error && <p className="m-0 text-[13px] text-warn-fg">{state.error}</p>}
       <div className="panel relative overflow-x-auto">
         <table className="tbl" aria-label={m.timers_list_tableLabel()}>
           <thead>
@@ -200,7 +200,7 @@ export function TimersView() {
                   </td>
                   <td>
                     <div className="text-[13px]">{schedules(t).join(' · ') || '–'}</div>
-                    {t.override && <div className="text-[11px] text-[#e3b341]">{m.timers_list_overridden()}</div>}
+                    {t.override && <div className="text-[11px] text-warn-fg">{m.timers_list_overridden()}</div>}
                   </td>
                   <td className="hidden font-mono text-[12px] sm:table-cell" suppressHydrationWarning>
                     {t.next ? <span title={runLabel(t.next)}>{relative(t.next)}</span> : <span className="text-muted">–</span>}
@@ -255,7 +255,11 @@ export function TimersView() {
                               : [{ label: m.timers_list_changeSchedule(), onSelect: () => setScheduling(t) }]),
                           ...(t.service ? [{ label: m.common_journal(), onSelect: () => void navigate({ to: '/journal', search: { unit: t.service! } }) }] : []),
                           { label: m.timers_list_showFiles(), onSelect: () => void showFiles(t) },
-                          { label: m.timers_list_editUnit(), onSelect: () => void navigate({ to: '/systemd', search: { unit: t.name } }), separator: true },
+                          {
+                            label: m.timers_list_editUnit(),
+                            onSelect: () => void navigate({ to: '/units/$name', params: { name: t.name.replace(/\.service$/, '') }, search: { tab: 'config' } }),
+                            separator: true,
+                          },
                         ]}
                       />
                     </div>
@@ -282,12 +286,12 @@ export function TimersView() {
         <pre className="m-0 max-h-[60vh] overflow-auto rounded-lg bg-sunken p-3 font-mono text-[12px] whitespace-pre-wrap">{files?.text}</pre>
         <div className="flex flex-wrap justify-end gap-2">
           {files && (
-            <Link to="/systemd" search={{ unit: files.timer.name }} className="btn">
+            <Link to="/units/$name" params={{ name: files.timer.name.replace(/\.service$/, '') }} search={{ tab: 'config' }} className="btn">
               {m.timers_list_inEditor({ name: files.timer.name })}
             </Link>
           )}
           {files?.timer.service && (
-            <Link to="/systemd" search={{ unit: files.timer.service }} className="btn">
+            <Link to="/units/$name" params={{ name: files.timer.service.replace(/\.service$/, '') }} search={{ tab: 'config' }} className="btn">
               {m.timers_list_inEditor({ name: files.timer.service })}
             </Link>
           )}
@@ -482,14 +486,14 @@ export function ScheduleField({ value, onChange, readonly }: { value: string; on
           OnCalendar={value}
         </span>
         {preview && !preview.ok && (
-          <span role="alert" className="text-[#ff8a80]">
+          <span role="alert" className="text-bad-fg">
             {preview.error}
           </span>
         )}
       </div>
       {preview?.ok && preview.next.length > 0 && (
         <div className="text-[12px] text-muted" data-testid="next-runs">
-          {m.timers_field_nextRuns()} <span className="font-mono text-[#c9d1d9]">{preview.next.map(runLabel).join(' · ')}</span>
+          {m.timers_field_nextRuns()} <span className="font-mono text-fg-2">{preview.next.map(runLabel).join(' · ')}</span>
         </div>
       )}
       {sched.kind === 'custom' && (
@@ -510,9 +514,9 @@ export function ScheduleField({ value, onChange, readonly }: { value: string; on
               {m.timers_field_apply()}
             </button>
           </div>
-          {cronResult?.error && <p className="m-0 mt-1 text-[#ff8a80]">{cronResult.error}</p>}
+          {cronResult?.error && <p className="m-0 mt-1 text-bad-fg">{cronResult.error}</p>}
           {cronResult?.calendar && <p className="m-0 mt-1 font-mono">→ {cronResult.calendar}</p>}
-          {cronResult?.warning && <p className="m-0 mt-1 text-[#e3b341]">{cronResult.warning}</p>}
+          {cronResult?.warning && <p className="m-0 mt-1 text-warn-fg">{cronResult.warning}</p>}
         </details>
       )}
     </fieldset>
@@ -675,7 +679,7 @@ function TimerEditor({
             <label className="flex flex-col gap-1 text-[12px] font-medium text-muted">
               {m.timers_editor_name()}
               <input className="field font-mono" value={spec.name} onChange={(e) => set('name', e.target.value.trim())} placeholder={msg(m.timers_placeholder_name)} autoFocus={!previous} />
-              {taken && <span className="font-normal text-[#ff8a80]">{m.timers_editor_taken({ name: spec.name })}</span>}
+              {taken && <span className="font-normal text-bad-fg">{m.timers_editor_taken({ name: spec.name })}</span>}
             </label>
             <label className="flex flex-col gap-1 text-[12px] font-medium text-muted">
               {m.timers_editor_description()}
@@ -738,7 +742,7 @@ function TimerEditor({
           </div>
         </div>
       )}
-      {errors.length > 0 && spec.name && <p className="m-0 text-[12px] text-[#e3b341]">{errors.join(' · ')}</p>}
+      {errors.length > 0 && spec.name && <p className="m-0 text-[12px] text-warn-fg">{errors.join(' · ')}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         {previous && (
           <button type="button" className="btn danger mr-auto" disabled={busy} onClick={() => setConfirmDelete(true)}>
@@ -800,7 +804,7 @@ function ScheduleDialog({ timer, onClose, onSaved }: { timer: TimerEntry; onClos
         {m.timers_schedule_dropInAfter()}
         {timer.modified ? m.timers_schedule_modified() : ''}
       </p>
-      {timer.monotonic.length > 0 && <p className="m-0 text-[12px] text-[#e3b341]">{m.timers_schedule_extraTriggers({ list: timer.monotonic.join(', ') })}</p>}
+      {timer.monotonic.length > 0 && <p className="m-0 text-[12px] text-warn-fg">{m.timers_schedule_extraTriggers({ list: timer.monotonic.join(', ') })}</p>}
       <ScheduleField value={calendar} onChange={setCalendar} />
       <div className="flex flex-wrap justify-end gap-2">
         {timer.override && (

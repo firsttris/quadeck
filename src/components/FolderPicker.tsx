@@ -135,7 +135,7 @@ export function FolderPicker({
         </ul>
       </div>
       {error && (
-        <p role="alert" className="m-0 text-[12px] text-[#ff8a80]">
+        <p role="alert" className="m-0 text-[12px] text-bad-fg">
           {error}
         </p>
       )}
@@ -144,7 +144,7 @@ export function FolderPicker({
           {target && parentOf(root, path) === listing.path ? (
             m.folders_willCreate({ name: path.slice(path.lastIndexOf('/') + 1) })
           ) : (
-            <span className="text-[#e3b341]">{m.folders_missing({ path: parentOf(root, path) })}</span>
+            <span className="text-warn-fg">{m.folders_missing({ path: parentOf(root, path) })}</span>
           )}
         </p>
       )}
@@ -154,9 +154,9 @@ export function FolderPicker({
           {compare &&
             compare.length > 0 &&
             (listing.sameDisk.length > 0 ? (
-              <span className="text-[#e3b341]"> · {m.folders_sameDisk({ count: listing.sameDisk.length })}</span>
+              <span className="text-warn-fg"> · {m.folders_sameDisk({ count: listing.sameDisk.length })}</span>
             ) : (
-              <span className="text-[#7ee2a8]"> · {m.folders_otherDisk()}</span>
+              <span className="text-ok-fg"> · {m.folders_otherDisk()}</span>
             ))}
         </p>
       )}

@@ -7,7 +7,6 @@ import { msg } from '~/shared/i18n'
 import { type Diagnosis, diagnoseJob, TERMINAL_COMMANDS } from '~/shared/job-diagnosis'
 import type { JobInfo, JobSpec, JobState } from '~/shared/packages'
 import { Spinner } from './Busy'
-import { Glyph } from './Glyph'
 import { Modal } from './Modal'
 import { Pill } from './Status'
 import { useToast } from './Toast'
@@ -215,7 +214,7 @@ export function JobDialog({ id, onClose, onEnd }: { id: string | null; onClose: 
         {job?.status === 'running' && <div className="text-muted">…</div>}
       </pre>
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+        <p role="alert" className="m-0 text-[13px] text-bad-fg">
           {error}
         </p>
       )}
@@ -269,10 +268,10 @@ function JobHint({ job, lines, diagnosis: d, onClose }: { job: JobState; lines: 
     <section
       aria-label={m.shell_jobs_hint_label()}
       data-testid="job-hint"
-      className={`flex flex-col gap-2 rounded-[10px] border px-3.5 py-3 ${known ? 'border-[#5b2a2a] bg-[rgba(248,81,73,0.07)]' : 'border-edge bg-panel-2'}`}
+      className={`flex flex-col gap-2 rounded-[10px] border px-3.5 py-3 ${known ? 'border-bad-edge bg-bad-soft' : 'border-edge bg-panel-2'}`}
     >
-      <h3 className={`m-0 text-[14px] font-semibold ${known ? 'text-[#ff7b72]' : ''}`}>{text.title}</h3>
-      <p className="m-0 text-[13px] text-[#c9d1d9]">
+      <h3 className={`m-0 text-[14px] font-semibold ${known ? 'text-bad-fg' : ''}`}>{text.title}</h3>
+      <p className="m-0 text-[13px] text-fg-2">
         {text.body}
         {d.unchanged && <b> {m.shell_jobs_hint_unchanged()}</b>}
       </p>
@@ -342,41 +341,22 @@ function JobHint({ job, lines, diagnosis: d, onClose }: { job: JobState; lines: 
 }
 
 /** Sidebar hint while a job runs. */
-export function JobChip({ compact = false }: { compact?: boolean }) {
+/** In the top bar while a job runs: its title, a click shows the output. */
+export function JobChip() {
   const { running, starting, show } = useJobs()
   if (!running) {
     if (!starting) return null
-    return compact ? (
-      <span className="grid h-10 w-10 place-items-center text-accent" role="status" aria-label={m.shell_jobs_starting()}>
-        <Spinner />
-      </span>
-    ) : (
-      <span className="btn mx-1 justify-start text-[12px]" aria-live="polite">
-        <Spinner className="text-accent" />
-        <span className="grow truncate text-left">{m.shell_jobs_starting()}</span>
-      </span>
-    )
-  }
-  if (compact) {
     return (
-      <button
-        type="button"
-        className="grid h-10 w-10 place-items-center rounded-lg text-accent hover:bg-surface"
-        onClick={() => show(running.id)}
-        aria-label={m.shell_jobs_running({ title: running.title })}
-        title={running.title}
-      >
-        <span className="animate-pulse">
-          <Glyph name="terminal" size={19} strokeWidth={2} />
-        </span>
-      </button>
+      <span className="btn sm text-accent" role="status" aria-label={m.shell_jobs_starting()}>
+        <Spinner />
+        <span className="max-md:hidden">{m.shell_jobs_starting()}</span>
+      </span>
     )
   }
   return (
-    <button type="button" className="jobchip btn mx-1 justify-start text-[12px]" onClick={() => show(running.id)}>
-      <Glyph name="terminal" size={14} />
-      <span className="grow truncate text-left">{running.title}</span>
-      <span className="animate-pulse text-accent">{m.shell_jobs_runningShort()}</span>
+    <button type="button" className="btn sm max-w-[260px]" onClick={() => show(running.id)} aria-label={m.shell_jobs_running({ title: running.title })} title={running.title}>
+      <Spinner className="text-accent" />
+      <span className="truncate max-md:hidden">{running.title}</span>
     </button>
   )
 }

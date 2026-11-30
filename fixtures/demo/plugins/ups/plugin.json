@@ -1,0 +1,26 @@
+{
+  "name": "USV",
+  "version": "1.0.0",
+  "description": "Zustand der USV aus der Datei, die apcupsd jede Minute schreibt.",
+  "widgets": [
+    {
+      "id": "status",
+      "title": "USV",
+      "source": { "file": "status.json", "every": "60s" },
+      "view": "stats",
+      "fields": [
+        { "label": "Status", "value": "$.status" },
+        { "label": "Akku", "value": "$.battery.charge", "format": "percent", "meter": true },
+        { "label": "Last", "value": "$.load", "format": "percent", "meter": true },
+        { "label": "Laufzeit", "value": "$.battery.runtime_min", "format": "number", "unit": "min" }
+      ]
+    },
+    {
+      "id": "events",
+      "title": "USV-Ereignisse",
+      "source": { "file": "status.json", "every": "60s" },
+      "view": "list",
+      "list": { "items": "$.events", "label": "$.text", "value": "$.when", "max": 5 }
+    }
+  ]
+}

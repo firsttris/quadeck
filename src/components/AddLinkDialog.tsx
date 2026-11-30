@@ -63,7 +63,7 @@ export function AddLinkDialog({ open, onClose, groups }: { open: boolean; onClos
           <input name="health" type="checkbox" defaultChecked /> {m.overview_dialog_healthCheck()}
         </label>
         {error && (
-          <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+          <p role="alert" className="m-0 text-[13px] text-bad-fg">
             {error}
           </p>
         )}

@@ -9,15 +9,16 @@ import { m } from '~/paraglide/messages'
 import type { DeviceView } from '~/shared/devices'
 import type { NotifyState } from '~/shared/notify'
 import type { ImageUpdatesReport, PackageOverview, UpdatesReport } from '~/shared/packages'
+import type { PluginData } from '~/shared/plugins'
 import type { SpeedResult } from '~/shared/speedtest'
 import type { SshState } from '~/shared/ssh'
 import type { Snapshot } from '~/shared/types'
-import { type ContainersConfig, type DiskConfig, type LinksConfig, type ServiceConfig, topContainers } from '~/shared/widgets'
+import { type ContainersConfig, type DiskConfig, type LinksConfig, type PluginWidgetConfig, type ServiceConfig, topContainers } from '~/shared/widgets'
 import { actionBusyLabel, useActions } from './Actions'
 import { BusyButton } from './Busy'
 import { TrendLine } from './DiskUsage'
 import { useJobs } from './Jobs'
-import { Dot, Pill } from './Status'
+import { containerState, Dot, Pill, unitState } from './Status'
 import { useToast } from './Toast'
 
 function Head({ title, children }: { title: string; children?: React.ReactNode }) {
@@ -113,7 +114,9 @@ export function BackupsWidget({ backup }: { backup: Snapshot['backup'] }) {
   return (
     <section className="flex flex-col gap-2 p-[18px]" aria-label={m.widgets_backups_name()} data-testid="backups-widget">
       <Head title={m.widgets_backups_name()} />
-      {!backup?.server && !stale.length ? (
+      {backup === undefined ? (
+        <p className="m-0 text-[13px] text-muted">{m.widgets_backups_checking()}</p>
+      ) : !backup.server && !stale.length ? (
         <p className="m-0 text-[13px] text-muted">{m.widgets_backups_none()}</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
@@ -121,7 +124,7 @@ export function BackupsWidget({ backup }: { backup: Snapshot['backup'] }) {
             <li className="flex items-center gap-2">
               <Dot tone={tone} />
               <span className="grow">{m.widgets_backups_server()}</span>
-              <span className={backup.lastStatus === 'failed' ? 'text-[#ff7b72]' : 'text-muted'} suppressHydrationWarning>
+              <span className={backup.lastStatus === 'failed' ? 'text-bad-fg' : 'text-muted'} suppressHydrationWarning>
                 {backup.lastAt ? relative(backup.lastAt) : m.widgets_backups_never()}
               </span>
             </li>
@@ -135,7 +138,7 @@ export function BackupsWidget({ backup }: { backup: Snapshot['backup'] }) {
             <li key={c.name} className="flex items-center gap-2">
               <Dot tone="bad" />
               <span className="grow truncate">{m.widgets_backups_client({ name: c.name })}</span>
-              <span className="text-[#ff7b72]">{c.never ? m.widgets_backups_never() : m.widgets_backups_days({ n: c.days })}</span>
+              <span className="text-bad-fg">{c.never ? m.widgets_backups_never() : m.widgets_backups_days({ n: c.days })}</span>
             </li>
           ))}
         </ul>
@@ -175,10 +178,10 @@ export function DiskWidget({ config, snapshot }: { config: DiskConfig; snapshot:
           <span className="font-mono">{d.dev}</span> · {d.fstype}
           {d.tempC !== undefined ? ` · ${Math.round(d.tempC)} °C` : ''}
         </span>
-        <span className={bad ? 'text-[#ff7b72]' : undefined}>{m.disks_usage_of({ used: diskSize(d.used), size: diskSize(d.size), pct: pct(used) })}</span>
+        <span className={bad ? 'text-bad-fg' : undefined}>{m.disks_usage_of({ used: diskSize(d.used), size: diskSize(d.size), pct: pct(used) })}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-[5px] bg-raised" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(used * 100)} aria-label={d.mount}>
-        <div className={`h-full rounded-[5px] ${bad ? 'bg-[#f85149]' : used >= 0.85 ? 'bg-[#d29922]' : 'bg-accent'}`} style={{ width: `${Math.min(100, used * 100)}%` }} />
+        <div className={`h-full rounded-[5px] ${bad ? 'bg-bad' : used >= 0.85 ? 'bg-warn' : 'bg-accent'}`} style={{ width: `${Math.min(100, used * 100)}%` }} />
       </div>
       <TrendLine trend={d.trend} bad={bad} />
     </section>
@@ -271,9 +274,7 @@ export function ServiceWidget({ config, snapshot }: { config: ServiceConfig; sna
       <Head title={title} />
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <Dot tone={tone} />
-        <span>
-          {unit.active} · {unit.sub}
-        </span>
+        <span>{unitState(unit)}</span>
         <span className="text-muted" suppressHydrationWarning>
           {unit.since ? `· ${relative(unit.since)}` : ''}
         </span>
@@ -283,7 +284,7 @@ export function ServiceWidget({ config, snapshot }: { config: ServiceConfig; sna
         <div className="flex gap-3 text-[12.5px] text-subtle">
           <span>CPU {pct((container.cpu ?? 0) / 100, 1)}</span>
           <span>RAM {bytes(container.memUsage)}</span>
-          {container.health && <span>{container.health}</span>}
+          {container.health && <span>{containerState(container).label}</span>}
         </div>
       )}
       {!readonly && (
@@ -303,8 +304,8 @@ export function ServiceWidget({ config, snapshot }: { config: ServiceConfig; sna
               {m.common_stop()}
             </BusyButton>
           )}
-          <Link to="/journal" search={{ unit: unit.name }} className="btn sm no-drag">
-            {m.widgets_service_journal()}
+          <Link to="/units/$name" params={{ name: unit.name.replace(/\.service$/, '') }} search={{ tab: 'log' }} className="btn sm no-drag">
+            {m.service_tab_log()}
           </Link>
         </div>
       )}
@@ -345,7 +346,7 @@ export function DevicesWidget({ fresh }: { fresh: NonNullable<Snapshot['devices'
             <span className="text-[13px] text-muted">{m.widgets_devices_online({ n: list.length })}</span>
           </div>
           {fresh.slice(0, 3).map((d) => (
-            <div key={d.key} className="truncate text-[12.5px] text-[#e3b341]">
+            <div key={d.key} className="truncate text-[12.5px] text-warn-fg">
               {m.widgets_devices_freshOne({ name: d.name ?? d.vendor ?? d.ip, ip: d.ip })}
             </div>
           ))}
@@ -483,6 +484,68 @@ export function LinksWidget({ config }: { config: LinksConfig }) {
             </li>
           ))}
         </ul>
+      )}
+    </section>
+  )
+}
+
+// ---------- plugin widget ----------
+
+/** A plugin's widget: the server fetches its data on the plugin's interval; this draws the rows. */
+export function PluginWidgetView({ config, title }: { config: PluginWidgetConfig; title: string }) {
+  const [data, setData] = useState<PluginData | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!config.plugin || !config.widget) return
+    let stop = false
+    const load = () =>
+      api<PluginData>(`/api/plugins/data?plugin=${encodeURIComponent(config.plugin)}&widget=${encodeURIComponent(config.widget)}`, { method: 'GET' })
+        .then((d) => {
+          if (stop) return
+          setData(d)
+          setError('')
+        })
+        .catch((e: Error) => !stop && setError(e.message))
+    void load()
+    const t = setInterval(load, 30_000)
+    return () => {
+      stop = true
+      clearInterval(t)
+    }
+  }, [config.plugin, config.widget])
+  return (
+    <section className="flex flex-col gap-2 p-[18px]" aria-label={title} data-testid="plugin-widget">
+      <div className="flex items-center gap-2">
+        <h2 className="h2 grow truncate">{title}</h2>
+        <span className="chip q">{m.widgets_plugin_chip()}</span>
+      </div>
+      {!config.plugin ? (
+        <p className="m-0 text-[13px] text-muted">{m.widgets_plugin_notChosen()}</p>
+      ) : error ? (
+        <p className="m-0 text-[13px] text-warn-fg">{error}</p>
+      ) : !data ? (
+        <p className="m-0 text-[13px] text-muted">{m.service_loading()}</p>
+      ) : (
+        <>
+          {data.error && <p className="m-0 text-[12px] text-warn-fg">{m.widgets_plugin_stale({ error: data.error })}</p>}
+          {data.rows.length === 0 && !data.error && <p className="m-0 text-[13px] text-muted">{m.widgets_plugin_empty()}</p>}
+          <dl className="m-0 flex flex-col">
+            {data.rows.map((r, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: rows come in the plugin's order and may repeat a label
+              <div key={i} className="flex flex-col gap-1 border-t border-line py-1.5 first:border-0">
+                <div className="flex items-baseline gap-3 text-[13px]">
+                  <dt className="min-w-0 grow truncate text-subtle">{r.label}</dt>
+                  <dd className="m-0 font-mono text-[12.5px] whitespace-nowrap tabular-nums">{r.value}</dd>
+                </div>
+                {r.meter !== undefined && (
+                  <div className="h-1 overflow-hidden rounded-full bg-raised" role="meter" aria-label={r.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(r.meter * 100)}>
+                    <div className="h-full bg-accent" style={{ width: `${(r.meter * 100).toFixed(1)}%` }} />
+                  </div>
+                )}
+              </div>
+            ))}
+          </dl>
+        </>
       )}
     </section>
   )

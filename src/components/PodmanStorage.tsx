@@ -91,7 +91,7 @@ export function PodmanStorageCard() {
     return (
       <section className="panel flex flex-col gap-2 p-[18px]" aria-label={m.podstore_title()}>
         <h2 className="h2">{m.podstore_title()}</h2>
-        <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>
+        <p className="m-0 text-[13px] text-warn-fg">{error}</p>
       </section>
     )
   if (!s || !sum)
@@ -150,7 +150,7 @@ export function PodmanStorageCard() {
             <span className="label-caps">{label}</span>
             <span className="text-[20px] font-semibold">{bytes(size)}</span>
             <span className="text-[12px] text-subtle">{count}</span>
-            {free && <span className="text-[12px] text-[#e3b341]">{free}</span>}
+            {free && <span className="text-[12px] text-warn-fg">{free}</span>}
           </div>
         ))}
       </div>
@@ -264,16 +264,16 @@ function ImagesTable({ s, busy, removing, onRemove }: { s: PodmanStorage; busy: 
           const users = usedByNames(s, i.usedBy)
           const unused = !users.length && !i.quadlets.length
           return (
-            <tr key={i.id} data-testid="podstore-row" className={removing === `image:${i.id}` ? 'opacity-60' : unused ? 'bg-[#d29922]/[0.06]' : undefined}>
+            <tr key={i.id} data-testid="podstore-row" className={removing === `image:${i.id}` ? 'opacity-60' : unused ? 'bg-warn/[0.06]' : undefined}>
               <td>
                 <span className="font-mono text-[13px]">{i.names[0] ?? m.podstore_untagged({ id: shortId(i.id) })}</span>
                 {i.names.length > 1 && <span className="block font-mono text-[11px] text-muted">{i.names.slice(1).join(', ')}</span>}
-                {i.dangling && <span className="block text-[12px] text-[#e3b341]">{i.previously ? m.podstore_oldVersionOf({ name: i.previously }) : m.podstore_oldVersion()}</span>}
+                {i.dangling && <span className="block text-[12px] text-warn-fg">{i.previously ? m.podstore_oldVersionOf({ name: i.previously }) : m.podstore_oldVersion()}</span>}
               </td>
               <td>{bytes(i.size)}</td>
               <td className="text-[13px] text-subtle">{age(i.created)}</td>
               <td className="text-[13px]">
-                {users.length ? users.join(', ') : i.quadlets.length ? m.podstore_quadletStopped({ files: i.quadlets.join(', ') }) : <span className="text-[#e3b341]">{m.podstore_nobody()}</span>}
+                {users.length ? users.join(', ') : i.quadlets.length ? m.podstore_quadletStopped({ files: i.quadlets.join(', ') }) : <span className="text-warn-fg">{m.podstore_nobody()}</span>}
               </td>
               <td className="text-right">
                 {unused ? (
@@ -321,7 +321,7 @@ function VolumesTable({ s, busy, removing, onRemove }: { s: PodmanStorage; busy:
             const users = usedByNames(s, v.usedBy)
             const orphan = !users.length
             return (
-              <tr key={v.name} data-testid="podstore-row" className={removing === `volume:${v.name}` ? 'opacity-60' : orphan ? 'bg-[#d29922]/[0.06]' : undefined}>
+              <tr key={v.name} data-testid="podstore-row" className={removing === `volume:${v.name}` ? 'opacity-60' : orphan ? 'bg-warn/[0.06]' : undefined}>
                 <td>
                   <span className="font-mono text-[13px]">{v.anonymous ? `${shortId(v.name)}…` : v.name}</span>
                   <span className="block text-[12px] text-muted">
@@ -331,7 +331,7 @@ function VolumesTable({ s, busy, removing, onRemove }: { s: PodmanStorage; busy:
                 </td>
                 <td>{bytes(v.size)}</td>
                 <td className="text-[13px] text-subtle">{v.created ? relative(v.created) : '–'}</td>
-                <td className="text-[13px]">{users.length ? users.join(', ') : <span className="text-[#e3b341]">{m.podstore_nobody()}</span>}</td>
+                <td className="text-[13px]">{users.length ? users.join(', ') : <span className="text-warn-fg">{m.podstore_nobody()}</span>}</td>
                 <td className="text-right">
                   {orphan && !v.quadlet ? (
                     <BusyButton
@@ -414,7 +414,7 @@ function CleanupDialog({ s, onClose, remove }: { s: PodmanStorage; onClose: () =
         {failed.length > 0 && (
           <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px]" aria-label={m.podstore_failed()}>
             {failed.map((r) => (
-              <li key={`${r.item.kind}:${r.item.id}`} className="text-[#f85149]">
+              <li key={`${r.item.kind}:${r.item.id}`} className="text-bad">
                 {kindLabel(r.item.kind)} {r.item.label}: {r.error}
               </li>
             ))}
@@ -455,11 +455,11 @@ function CleanupDialog({ s, onClose, remove }: { s: PodmanStorage; onClose: () =
         {row({ k: 'unusedImages', label: m.podstore_sel_unused(), help: m.podstore_sel_unusedHelp(), list: only('unusedImages', 'image') })}
       </fieldset>
       {orphans.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-[10px] border border-[#5b2a2a] bg-[#f85149]/[0.06] p-3">
+        <div className="flex flex-col gap-2 rounded-[10px] border border-bad-edge bg-bad/[0.06] p-3">
           <label className="flex items-start gap-2.5 text-[13px]">
             <input type="checkbox" className="mt-0.5" checked={volumesOn} disabled={busy} onChange={(e) => setVolumesOn(e.target.checked)} />
             <span className="grow">
-              <span className="font-medium text-[#f85149]">{m.podstore_sel_volumes()}</span>
+              <span className="font-medium text-bad">{m.podstore_sel_volumes()}</span>
               <span className="block text-[12px]">{m.podstore_volumeWarning()}</span>
             </span>
             <span className="text-subtle">{bytes(planSize(orphans))}</span>

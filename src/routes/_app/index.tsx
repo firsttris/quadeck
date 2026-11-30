@@ -2,7 +2,19 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { actionBusyLabel, useActions } from '~/components/Actions'
 import { BusyButton, useBusy } from '~/components/Busy'
-import { AlertsWidget, BackupsWidget, ContainersWidget, DevicesWidget, DiskWidget, LinksWidget, LoginsWidget, ServiceWidget, SpeedWidget, UpdatesWidget } from '~/components/DashWidgets'
+import {
+  AlertsWidget,
+  BackupsWidget,
+  ContainersWidget,
+  DevicesWidget,
+  DiskWidget,
+  LinksWidget,
+  LoginsWidget,
+  PluginWidgetView,
+  ServiceWidget,
+  SpeedWidget,
+  UpdatesWidget,
+} from '~/components/DashWidgets'
 import { type DefaultItem, EditableGrid, type GridSpec } from '~/components/EditableGrid'
 import { Glyph } from '~/components/Glyph'
 import { MetricCard, type MetricCardId, MetricDialog } from '~/components/MetricCards'
@@ -18,6 +30,7 @@ import { useLive } from '~/lib/live'
 import { getDashboardLayout } from '~/lib/server-fns'
 import { m } from '~/paraglide/messages'
 import type { DashboardLayout, GridItem, IconSize, LayoutScope } from '~/shared/layout'
+import type { PluginInfo } from '~/shared/plugins'
 import type { Disk, Share, Snapshot, Unit } from '~/shared/types'
 import { failureReason } from '~/shared/units'
 import { BUILTIN_CARDS, type BuiltinCard, defaultConfig, INSTANCE_KINDS, type InstanceKind, isBuiltinCard, WIDGETS, type WidgetInstance } from '~/shared/widgets'
@@ -35,7 +48,7 @@ type CardId = BuiltinCard
 
 // Gauge + one-hour chart; height follows the content.
 // Metric cards have a fixed height (the chart fills it) and can be made small and square.
-const GAUGE = { h: 6, minW: 2, minH: 4 }
+const GAUGE = { h: 5, minW: 2, minH: 4 }
 
 /** Default card layout per breakpoint (h omitted = height follows the content). */
 const CARD_DEFAULTS: Record<string, Record<CardId, Omit<DefaultItem, 'i'>>> = {
@@ -92,6 +105,7 @@ const INSTANCE_DEFAULTS: Record<InstanceKind, Record<string, Omit<DefaultItem, '
   logins: below,
   links: below,
   note: below,
+  plugin: below,
 }
 
 const PAGE_GRID_BASE = { breakpoints: { lg: 960, md: 640, xs: 0 }, cols: { lg: 12, md: 6, xs: 1 }, rowHeight: 20, margin: [16, 16] as [number, number] }
@@ -119,10 +133,12 @@ function Overview() {
     if (w?.kind === 'containers') return w.config.metric === 'cpu' ? m.widgets_containers_titleCpu() : m.widgets_containers_titleRam()
     if (w?.kind === 'service' && w.config.unit) return w.config.unit.replace(/\.service$/, '')
     if (w?.kind === 'links' && w.config.title) return w.config.title
+    if (w?.kind === 'plugin') return pluginTitles[`${w.config.plugin}/${w.config.widget}`] ?? widgetName('plugin')
     if (w) return widgetName(w.kind)
     return isBuiltinCard(id) ? widgetName(id) : id
   }
   const failed = snapshot.units.filter((u) => u.active === 'failed')
+  const pluginTitles = usePluginTitles(layout.widgets.some((w) => w.kind === 'plugin'))
 
   useEditKey(() => setEditing((v) => !v))
 
@@ -193,7 +209,7 @@ function Overview() {
       setCatalog(false)
       // a new note opens for writing, a new disk asks which one
       if (w.kind === 'note') setNoteEdit(w.id)
-      if (w.kind === 'disk' || w.kind === 'service' || w.kind === 'links') setConfiguring(w.id)
+      if (w.kind === 'disk' || w.kind === 'service' || w.kind === 'links' || w.kind === 'plugin') setConfiguring(w.id)
     } catch (e) {
       say((e as Error).message, 'bad')
     }
@@ -232,21 +248,7 @@ function Overview() {
 
   const nodes: Record<string, React.ReactNode> = {
     services: (
-      <Services
-        groups={snapshot.services}
-        editing={editing}
-        saved={layout.layouts.tiles}
-        onSave={(bp, items) => save('tiles', bp, items)}
-        iconSize={layout.iconSize}
-        onIconSize={setIconSize}
-        extra={
-          !editing && (
-            <Link to="/services" className="btn sm no-drag">
-              {m.services_page_all()}
-            </Link>
-          )
-        }
-      />
+      <Services groups={snapshot.services} editing={editing} saved={layout.layouts.tiles} onSave={(bp, items) => save('tiles', bp, items)} iconSize={layout.iconSize} onIconSize={setIconSize} />
     ),
     storage: <Storage disks={snapshot.disks} smart={snapshot.smart ?? []} />,
     timers: <Timers units={snapshot.units} />,
@@ -270,6 +272,7 @@ function Overview() {
     else if (w.kind === 'speed') nodes[w.id] = <SpeedWidget />
     else if (w.kind === 'logins') nodes[w.id] = <LoginsWidget />
     else if (w.kind === 'links') nodes[w.id] = <LinksWidget config={w.config} />
+    else if (w.kind === 'plugin') nodes[w.id] = <PluginWidgetView config={w.config} title={pluginTitles[`${w.config.plugin}/${w.config.widget}`] ?? widgetName('plugin')} />
   }
   const configured = layout.widgets.find((w) => w.id === configuring && w.kind !== 'note' && WIDGETS[w.kind].configurable) as Configurable | undefined
   const unitChoices = snapshot.units
@@ -285,7 +288,6 @@ function Overview() {
           have no sidebar. */}
       <header className="-mt-1.5 -mb-1 flex min-h-[30px] items-center gap-2">
         <h1 className="sr-only">{m.overview_title()}</h1>
-        <span className="min-w-0 grow truncate text-[12px] text-muted md:hidden">{m.overview_subtitle({ host: snapshot.host.hostname })}</span>
         <button type="button" className={`btn sm ml-auto ${editing ? 'primary' : ''}`} onClick={() => setEditing(!editing)} aria-pressed={editing} title={m.overview_edit_toggleTitle()}>
           <Glyph name={editing ? 'check' : 'edit'} size={14} strokeWidth={2} />
           {editing ? m.overview_edit_done() : m.overview_edit_edit()}
@@ -304,9 +306,7 @@ function Overview() {
           </BusyButton>
         </div>
       )}
-      {failed.map((u) => (
-        <AlertCard key={u.name} unit={u} snapshot={snapshot} />
-      ))}
+      {failed.length > 0 && <Attention units={failed} snapshot={snapshot} />}
       <EditableGrid
         spec={pageSpec}
         ssrBreakpoint="lg"
@@ -371,36 +371,59 @@ function Overview() {
   )
 }
 
-// ---------- alarm card ----------
+/** "Plugin · widget" names for the plugin widgets on the page (their own title, not the kind). */
+function usePluginTitles(any: boolean): Record<string, string> {
+  const [titles, setTitles] = useState<Record<string, string>>({})
+  useEffect(() => {
+    if (!any) return
+    fetch('/api/plugins')
+      .then((r) => (r.ok ? (r.json() as Promise<{ plugins: PluginInfo[] }>) : { plugins: [] }))
+      .then((d) =>
+        setTitles(
+          Object.fromEntries(d.plugins.flatMap((p) => (p.manifest?.widgets ?? []).map((w) => [`${p.dir}/${w.id}`, w.title === p.manifest!.name ? w.title : `${p.manifest!.name} · ${w.title}`]))),
+        ),
+      )
+      .catch(() => {})
+  }, [any])
+  return titles
+}
 
-function AlertCard({ unit, snapshot }: { unit: Unit; snapshot: Snapshot }) {
+// ---------- what needs attention ----------
+
+/** Failed services, one line each, with the reason and what to do: the first thing on the page. */
+function Attention({ units, snapshot }: { units: Unit[]; snapshot: Snapshot }) {
   const { run, busy, busyAction, readonly } = useActions()
-  const reason = failureReason(unit)
-  const container = snapshot.containers.find((c) => c.unit === unit.name)
   return (
-    <section className="panel alertcard flex flex-col gap-[10px] px-[18px] py-4" aria-label={m.overview_alert_label({ name: unit.name })}>
-      <div className="flex flex-wrap items-center gap-[10px]">
-        <Pill tone="bad">{m.overview_alert_pill()}</Pill>
-        <span className="font-cond text-[16px] font-semibold" suppressHydrationWarning>
-          {m.overview_alert_failed({ name: unit.name, when: relative(unit.since) })}
-        </span>
-      </div>
-      <p className="m-0 text-[#c9d1d9]">
-        {reason ?? m.overview_alert_stateFailed()}
-        {unit.description && unit.description !== unit.name ? ` · ${unit.description}` : ''}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Link to="/journal" search={{ unit: unit.name }} className="btn sm">
-          {m.overview_alert_showJournal()}
-        </Link>
-        {!readonly && (
-          <BusyButton className="btn sm primary" busy={busy === unit.name} busyLabel={actionBusyLabel(busyAction ?? 'restart')} onClick={() => run('restart', { kind: 'unit', name: unit.name })}>
-            {m.common_restart()}
-          </BusyButton>
-        )}
-        {container && <span className="self-center text-[12px] text-muted">{m.overview_alert_container({ name: container.name })}</span>}
-      </div>
-    </section>
+    <div className="attention" role="group" aria-label={m.overview_alert_list()}>
+      {units.map((unit) => {
+        const reason = failureReason(unit)
+        const container = snapshot.containers.find((c) => c.unit === unit.name)
+        const name = unit.name.replace(/\.service$/, '')
+        return (
+          <section key={unit.name} className="attention-row" aria-label={m.overview_alert_label({ name: unit.name })}>
+            <Pill tone="bad">{m.overview_alert_pill()}</Pill>
+            <div className="min-w-0 grow basis-[260px]">
+              <Link to="/units/$name" params={{ name }} className="font-mono text-[13px] font-medium text-fg hover:text-accent">
+                {name}
+              </Link>
+              <span className="text-[13px] text-subtle" suppressHydrationWarning>
+                {' · '}
+                {relative(unit.since)} · {reason ?? m.overview_alert_stateFailed()}
+                {container && container.name !== name ? ` · ${m.overview_alert_container({ name: container.name })}` : ''}
+              </span>
+            </div>
+            <Link to="/units/$name" params={{ name }} search={{ tab: 'log' }} className="btn sm">
+              {m.overview_alert_showJournal()}
+            </Link>
+            {!readonly && (
+              <BusyButton className="btn sm" busy={busy === unit.name} busyLabel={actionBusyLabel(busyAction ?? 'restart')} onClick={() => run('restart', { kind: 'unit', name: unit.name })}>
+                {m.common_restart()}
+              </BusyButton>
+            )}
+          </section>
+        )
+      })}
+    </div>
   )
 }
 
@@ -427,7 +450,7 @@ function Storage({ disks, smart }: { disks: Disk[]; smart: Snapshot['smart'] }) 
       {disks.length === 0 && <p className="m-0 text-[13px] text-muted">{m.overview_storage_empty()}</p>}
       {disks.map((d) => {
         const p = d.size ? d.used / d.size : 0
-        const c = p >= 0.9 ? '#f85149' : p >= 0.8 ? '#d29922' : 'var(--color-accent)'
+        const c = p >= 0.9 ? 'var(--color-bad)' : p >= 0.8 ? 'var(--color-warn)' : 'var(--color-accent)'
         return (
           <div key={d.path} className="flex flex-col gap-1.5" data-testid="disk">
             <div className="flex items-center gap-2">
@@ -440,7 +463,7 @@ function Storage({ disks, smart }: { disks: Disk[]; smart: Snapshot['smart'] }) 
               <span className="chip">{d.role}</span>
             </div>
             <div className="bar" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)} aria-label={m.overview_storage_used({ what: d.mount })}>
-              <div className="fill" style={{ width: `${(p * 100).toFixed(1)}%`, background: `linear-gradient(90deg, ${c}66, ${c})`, boxShadow: `0 0 12px ${c}88` }} />
+              <div className="fill" style={{ width: `${(p * 100).toFixed(1)}%`, background: c }} />
             </div>
             <div className="flex justify-between text-[11px] text-muted tabular-nums">
               <span>{m.overview_storage_used({ what: diskSize(d.used) })}</span>

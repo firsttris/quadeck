@@ -28,7 +28,7 @@ export function PowerRow({ disk, wakes, onEdit }: { disk: DiskPower; wakes?: num
         {pickMsg({ active: m.power_state_active, standby: m.power_state_standby, unknown: m.power_state_unknown }, disk.state)}
       </span>
       <span className="text-subtle">{disk.setting ? standby(disk.setting.minutes) : m.power_notSet()}</span>
-      {wakes !== undefined && <span className={tooOften ? 'text-[#e3b341]' : 'text-subtle'}>{m.power_wakes({ n: num(wakes, wakes < 10 ? 1 : 0) })}</span>}
+      {wakes !== undefined && <span className={tooOften ? 'text-warn-fg' : 'text-subtle'}>{m.power_wakes({ n: num(wakes, wakes < 10 ? 1 : 0) })}</span>}
       <span className="grow" />
       {onEdit && (
         <button type="button" className="btn sm" onClick={onEdit} aria-label={m.power_editFor({ name: disk.name })}>
@@ -78,7 +78,7 @@ export function PowerDialog({ disk, info, onClose, onSaved }: { disk: DiskPower;
         {disk.apmNow !== undefined ? ` · ${m.power_apmNow({ value: String(disk.apmNow) })}` : ''}
         {wakes !== undefined ? ` · ${m.power_wakes({ n: num(wakes, wakes < 10 ? 1 : 0) })}` : ''}
       </p>
-      {wakes !== undefined && wakes > WAKE_WARN_PER_DAY && <p className="m-0 text-[13px] text-[#e3b341]">{m.power_tooOften()}</p>}
+      {wakes !== undefined && wakes > WAKE_WARN_PER_DAY && <p className="m-0 text-[13px] text-warn-fg">{m.power_tooOften()}</p>}
       {blocked ? (
         <p className="m-0 text-[13px]">{blocked}</p>
       ) : (
@@ -106,8 +106,8 @@ export function PowerDialog({ disk, info, onClose, onSaved }: { disk: DiskPower;
               </label>
             ))}
           </fieldset>
-          {disk.usb && <p className="m-0 text-[12px] text-[#e3b341]">{m.power_usb()}</p>}
-          {info.foreign.length > 0 && <p className="m-0 text-[12px] text-[#e3b341]">{m.power_foreign({ files: info.foreign.join(', ') })}</p>}
+          {disk.usb && <p className="m-0 text-[12px] text-warn-fg">{m.power_usb()}</p>}
+          {info.foreign.length > 0 && <p className="m-0 text-[12px] text-warn-fg">{m.power_foreign({ files: info.foreign.join(', ') })}</p>}
         </>
       )}
       <div className="flex flex-col gap-2 border-t border-line pt-3">

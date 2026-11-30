@@ -2,10 +2,7 @@
 @import 'react-grid-layout/css/styles.css';
 @import 'react-resizable/css/styles.css';
 
-/* Service tiles switch to the big layout (larger icon and name) only when the tile has room for it
-   both ways: a wide but one-row tile (wide screen, services page, a 2×1 tile) keeps the compact
-   layout, otherwise name and host are cut off at the bottom. */
-@custom-variant tile-big (@container tile (min-width: 260px) and (min-height: 170px));
+
 
 /* Only the Latin subset as woff2 (German and English need nothing else): the
    fontsource CSS per weight would add every subset plus a woff copy of each. */
@@ -23,9 +20,9 @@
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --color-bg: #0b0f14;
   --color-fg: #e6e8eb;
-  --color-muted: #7d8592;
+  --color-muted: #89909c;
   --color-subtle: #9aa3b1;
-  --color-faint: #5c6573;
+  --color-faint: #7a828d;
   --color-line: #1d232b;
   --color-edge: #232a34;
   --color-accent: #7cc4b8;
@@ -42,13 +39,26 @@
   --color-rim: #2a323d;
   --color-rim-strong: #3a4350;
   --color-dim: #4a525e;
+  /* borders of fields and switches: 3:1 against the surface (WCAG 1.4.11) */
+  --color-control-edge: #606772;
   --color-ok: #3fb950;
   --color-warn: #d29922;
   --color-bad: #f85149;
+  /* status as text and as a tinted surface (notices, pills); the same in every theme */
+  --color-ok-fg: #56d364;
+  --color-warn-fg: #e3b341;
+  --color-bad-fg: #ff8a80;
+  --color-ok-soft: rgb(63 185 80 / 0.12);
+  --color-warn-soft: rgb(210 153 34 / 0.1);
+  --color-bad-soft: rgb(248 81 73 / 0.1);
+  --color-warn-edge: rgb(210 153 34 / 0.45);
+  --color-bad-edge: rgb(248 81 73 / 0.45);
+  /* body text a step below fg: buttons, code, logs */
+  --color-fg-2: #d4d9e0;
+  /* terminal and code areas */
+  --color-well: #070a0e;
 }
 
-/* Effect language shared with the SnapRAID-UI: glowing status dots, shimmering
-   bars, glowing rings, pulsing alarm card, flashing journal lines. */
 @layer components {
   html,
   body {
@@ -132,12 +142,10 @@
   .dot.warn {
     background: var(--color-warn);
     color: var(--color-warn);
-    animation: breathe 1.8s ease-in-out infinite;
   }
   .dot.bad {
     background: var(--color-bad);
     color: var(--color-bad);
-    animation: alarm 1.1s ease-in-out infinite;
   }
   .bar {
     height: 10px;
@@ -151,25 +159,12 @@
     border-radius: 6px;
     position: relative;
     overflow: hidden;
-    transition: width 0.9s ease;
-  }
-  .fill::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
-    transform: translateX(-100%);
-    opacity: 0;
+    transition: width 0.6s ease;
   }
   .ring {
     transition:
       stroke-dashoffset 0.9s ease,
       stroke 0.4s;
-  }
-  .alertcard {
-    border-color: rgba(248, 81, 73, 0.5);
-    background: linear-gradient(180deg, rgba(248, 81, 73, 0.09), rgba(248, 81, 73, 0.03));
-    animation: redpulse 2.4s ease-in-out infinite;
   }
   .live {
     display: inline-flex;
@@ -185,54 +180,231 @@
     height: 8px;
     border-radius: 50%;
     background: currentColor;
-    box-shadow: 0 0 8px currentColor;
   }
   .live.off {
     color: var(--color-muted);
   }
-  .live.off::before {
-    animation: none;
-    box-shadow: none;
+  /* ---------- shell: sidebar (open or a rail of icons) and the bar above the page ---------- */
+  .shell {
+    --rail: 228px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 100vh;
+  }
+  @media (min-width: 768px) {
+    .shell {
+      grid-template-columns: var(--rail) minmax(0, 1fr);
+    }
+    :root[data-sidebar='collapsed'] .shell {
+      --rail: 60px;
+    }
+  }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    width: 280px;
+    max-width: 85vw;
+    background: var(--color-sunken);
+    border-right: 1px solid var(--color-line);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 0.2s ease,
+      visibility 0.2s;
+  }
+  .sidebar.open {
+    transform: none;
+    visibility: visible;
+  }
+  @media (min-width: 768px) {
+    .sidebar {
+      position: sticky;
+      top: 0;
+      z-index: auto;
+      height: 100vh;
+      width: auto;
+      max-width: none;
+      transform: none;
+      visibility: visible;
+    }
+  }
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--color-line);
+    flex: none;
+  }
+  .nav-group {
+    padding: 14px 10px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+  .nav-badge {
+    font: 500 11px/1 var(--font-mono);
+    padding: 3px 6px;
+    border-radius: 99px;
+    background: var(--color-bad-soft);
+    color: var(--color-bad-fg);
+  }
+  @media (min-width: 768px) {
+    :root[data-sidebar='collapsed'] .sidebar .nav-label,
+    :root[data-sidebar='collapsed'] .sidebar .nav-badge {
+      display: none;
+    }
+    :root[data-sidebar='collapsed'] .sidebar-brand {
+      padding: 0 17px;
+    }
+    :root[data-sidebar='collapsed'] .nav-group {
+      height: 1px;
+      margin: 8px 8px;
+      padding: 0;
+      overflow: hidden;
+      background: var(--color-line);
+      color: transparent;
+    }
+    :root[data-sidebar='collapsed'] .sidebar .navbtn {
+      justify-content: center;
+      padding: 0;
+    }
+    /* a problem stays visible on the icon */
+    :root[data-sidebar='collapsed'] .sidebar .navbtn:has(.nav-badge)::after {
+      content: '';
+      position: absolute;
+      top: 7px;
+      right: 9px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--color-bad);
+    }
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 52px;
+    padding: 0 12px 0 8px;
+    border-bottom: 1px solid var(--color-line);
+    background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+    backdrop-filter: blur(8px);
+  }
+  @media (min-width: 768px) {
+    .topbar {
+      padding: 0 20px 0 12px;
+      gap: 8px;
+    }
+  }
+  .iconbtn {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    color: var(--color-subtle);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  @media (max-width: 767px) {
+    .iconbtn {
+      width: 44px;
+      height: 44px;
+    }
+  }
+  .iconbtn:hover {
+    background: var(--color-surface);
+    color: var(--color-fg);
+  }
+  .iconbtn:focus-visible,
+  .searchbtn:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .searchbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 8px 0 10px;
+    border: 1px solid var(--color-rim-strong);
+    border-radius: 8px;
+    background: var(--color-sunken);
+    color: var(--color-muted);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  @media (min-width: 768px) {
+    .searchbtn {
+      width: 240px;
+    }
+  }
+  .searchbtn:hover {
+    color: var(--color-fg);
+    border-color: var(--color-dim);
+  }
+  .searchbtn kbd {
+    font: 11px var(--font-mono);
+    padding: 1px 5px;
+    border: 1px solid var(--color-rim-strong);
+    border-radius: 4px;
+  }
+  @media (max-width: 767px) {
+    .searchbtn {
+      width: 36px;
+      padding: 0;
+      justify-content: center;
+      border-color: transparent;
+      background: none;
+    }
   }
   .navbtn {
     all: unset;
     box-sizing: border-box;
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
     width: 100%;
     min-height: 36px;
-    padding: 0 12px;
-    border-radius: 9px;
+    padding: 0 10px;
+    border-radius: 8px;
     color: var(--color-subtle);
     font-weight: 500;
     cursor: pointer;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
   }
   .navbtn:hover {
     background: var(--color-surface);
     color: var(--color-fg);
   }
-  .navbtn {
-    position: relative;
-    transition:
-      background-color 0.15s,
-      color 0.15s,
-      transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
   .navbtn.on {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 18%, transparent), color-mix(in srgb, var(--color-accent) 4%, transparent));
-    color: var(--color-accent-soft);
+    background: var(--color-raised);
+    color: var(--color-fg);
   }
-  /* the bar at the left edge of the current page */
-  .navbtn.on::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 6px;
-    bottom: 6px;
-    width: 2px;
-    border-radius: 2px;
-    background: var(--color-accent);
+  .navbtn.on svg {
+    color: var(--color-accent);
+  }
+  @media (max-width: 767px) {
+    .navbtn {
+      min-height: 44px;
+    }
   }
   .navbtn:focus-visible,
   .btn:focus-visible,
@@ -248,9 +420,9 @@
     min-height: 34px;
     padding: 0 12px;
     background: var(--color-surface);
-    border: 1px solid var(--color-rim);
+    border: 1px solid var(--color-rim-strong);
     border-radius: 8px;
-    color: #d4d9e0;
+    color: var(--color-fg-2);
     font: inherit;
     font-size: 13px;
     font-weight: 500;
@@ -273,10 +445,9 @@
     background: var(--color-accent);
     border-color: var(--color-accent);
     color: var(--color-bg);
-    box-shadow: 0 0 18px color-mix(in srgb, var(--color-accent) 25%, transparent);
   }
   .btn.danger {
-    color: #ff8a80;
+    color: var(--color-bad-fg);
   }
   .btn.sm {
     min-height: 30px;
@@ -291,40 +462,102 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    border: 1px solid var(--color-rim);
+    border: 1px solid var(--color-rim-strong);
     border-radius: 99px;
     font-size: 12px;
     font-weight: 500;
     color: var(--color-subtle);
     cursor: pointer;
   }
-  /* Page tabs: views of the same thing (units list, Quadlet files, usage); filters stay .seg chips */
+  /* Page tabs (PageTabs): the parts of one page, each with its own address. Filters stay .seg chips. */
   .tabbar {
     display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
+    gap: 20px;
     border-bottom: 1px solid var(--color-line);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .tab {
-    padding: 8px 14px 9px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 0 9px;
     margin-bottom: -1px;
     border-bottom: 2px solid transparent;
     font-size: 14px;
     font-weight: 500;
-    color: var(--color-subtle);
+    color: var(--color-muted);
     text-decoration: none;
+    white-space: nowrap;
   }
   .tab:hover {
     color: var(--color-fg);
   }
+  .tab[aria-current='page'],
   .tab[aria-selected='true'] {
     color: var(--color-fg);
     border-bottom-color: var(--color-accent);
+  }
+  .tab-count {
+    font: 500 11px var(--font-mono);
+    color: var(--color-muted);
   }
   .tab:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: -2px;
     border-radius: 6px;
+  }
+  /* A notice in the page (Notice): something to know or to do, with an optional action on the right. */
+  /* a card that reports a problem (no pulse: the colour and the text say it) */
+  .panel.alertcard {
+    border-color: var(--color-bad-edge);
+    background: var(--color-bad-soft);
+  }
+  /* The list of failed services at the top of the start page. */
+  .attention {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-bad-edge);
+    border-radius: 10px;
+    background: var(--color-bad-soft);
+  }
+  .attention-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 14px;
+  }
+  .attention-row + .attention-row {
+    border-top: 1px solid var(--color-bad-edge);
+  }
+  .notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-edge);
+    border-radius: 10px;
+    background: var(--color-panel);
+    font-size: 14px;
+  }
+  .notice > svg {
+    flex: none;
+  }
+  .notice.warn {
+    border-color: var(--color-warn-edge);
+    background: var(--color-warn-soft);
+  }
+  .notice.warn > svg {
+    color: var(--color-warn-fg);
+  }
+  .notice.bad {
+    border-color: var(--color-bad-edge);
+    background: var(--color-bad-soft);
+  }
+  .notice.bad > svg {
+    color: var(--color-bad-fg);
   }
   /* On/off switch on a checkbox (role="switch") */
   .switch {
@@ -335,7 +568,7 @@
     height: 20px;
     margin: 0;
     border-radius: 99px;
-    background: var(--color-rim-strong);
+    background: var(--color-control-edge);
     cursor: pointer;
     transition: background 0.15s;
   }
@@ -365,10 +598,18 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
-  .seg.on {
-    background: var(--color-fg);
-    border-color: var(--color-fg);
-    color: var(--color-bg);
+  .seg:hover {
+    color: var(--color-fg);
+    border-color: var(--color-dim);
+  }
+  /* the chosen filter: quiet fill, not an inverted pill */
+  .seg.on,
+  .seg[aria-pressed='true'],
+  .seg[aria-current='page'],
+  .seg[aria-checked='true'] {
+    background: var(--color-raised);
+    border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-rim-strong));
+    color: var(--color-fg);
   }
   .pill {
     display: inline-flex;
@@ -381,16 +622,16 @@
     white-space: nowrap;
   }
   .pill.ok {
-    background: rgba(63, 185, 80, 0.12);
-    color: #56d364;
+    background: var(--color-ok-soft);
+    color: var(--color-ok-fg);
   }
   .pill.bad {
-    background: rgba(248, 81, 73, 0.13);
-    color: #ff8a80;
+    background: var(--color-bad-soft);
+    color: var(--color-bad-fg);
   }
   .pill.warn {
-    background: rgba(210, 153, 34, 0.14);
-    color: #e3b341;
+    background: var(--color-warn-soft);
+    color: var(--color-warn-fg);
   }
   .pill.idle {
     background: var(--color-line);
@@ -444,15 +685,43 @@
     border: 1px solid var(--color-edge);
     border-radius: 12px;
     color: inherit;
-    transition:
-      transform 0.15s,
-      border-color 0.15s,
-      box-shadow 0.2s;
+    transition: border-color 0.15s;
     min-width: 0;
   }
   .tile:hover {
     border-color: var(--color-rim-strong);
     color: inherit;
+  }
+  /* An app on the start page: the icon carries it, the frame only shows on hover and in edit mode. */
+  .apptile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 6px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: inherit;
+    text-align: center;
+    min-width: 0;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
+  }
+  .apptile:hover {
+    background: var(--color-surface);
+    border-color: var(--color-edge);
+    color: inherit;
+  }
+  .apptile:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .editing .apptile,
+  .grid-item.editing .apptile {
+    border-color: var(--color-edge);
+    border-style: dashed;
   }
   .jl {
     display: grid;
@@ -461,17 +730,21 @@
     padding: 2px 16px;
     font: 12.5px/1.7 var(--font-mono);
   }
+  .jl {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 22px;
+  }
   .jl:hover {
     background: var(--color-surface);
   }
   .jl.err {
-    background: rgba(248, 81, 73, 0.09);
+    background: var(--color-bad-soft);
   }
   .jl.err .m {
-    color: #ff8a80;
+    color: var(--color-bad-fg);
   }
   .jl.warning .m {
-    color: #e3b341;
+    color: var(--color-warn-fg);
   }
   .jl.new {
     animation: flash 1.6s ease-out;
@@ -479,7 +752,7 @@
   .field {
     box-sizing: border-box;
     width: 100%;
-    border: 1px solid var(--color-rim);
+    border: 1px solid var(--color-control-edge);
     background: var(--color-sunken);
     border-radius: 8px;
     padding: 10px 12px;
@@ -489,7 +762,7 @@
   .field::placeholder {
     color: var(--color-faint);
   }
-  .field:focus {
+  .field:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 1px;
   }
@@ -599,45 +872,6 @@
   }
 }
 
-@keyframes breathe {
-  0%,
-  100% {
-    box-shadow: 0 0 2px 0 currentColor;
-  }
-  50% {
-    box-shadow: 0 0 10px 3px currentColor;
-  }
-}
-@keyframes alarm {
-  0%,
-  100% {
-    box-shadow: 0 0 3px 1px currentColor;
-    opacity: 1;
-  }
-  50% {
-    box-shadow: 0 0 16px 5px currentColor;
-    opacity: 0.55;
-  }
-}
-@keyframes shimmer {
-  55%,
-  100% {
-    transform: translateX(110%);
-  }
-}
-@keyframes redpulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px rgba(248, 81, 73, 0.5),
-      0 0 0 rgba(248, 81, 73, 0);
-  }
-  50% {
-    box-shadow:
-      0 0 0 1px rgba(248, 81, 73, 0.9),
-      0 0 28px rgba(248, 81, 73, 0.28);
-  }
-}
 @keyframes flash {
   from {
     background: color-mix(in srgb, var(--color-accent) 22%, transparent);
@@ -664,42 +898,13 @@
   }
 }
 
-/* ---------- motion levels (html[data-motion], src/lib/motion.ts) ---------- */
-
-/* Without the init script (it never fails, but just in case): the system setting decides. */
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion]) *,
-  :root:not([data-motion]) *::before,
-  :root:not([data-motion]) *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
-/* Off: nothing moves, only spinners turn (they say that something is happening). */
-[data-motion='off'] *:not(.spinner),
-[data-motion='off'] *::before,
-[data-motion='off'] *::after {
-  animation: none !important;
-  transition: none !important;
-}
-
-/* Subtle (default) and strong: the page fades in, the current page's bar slides in, dialogs open softly. */
+/* ---------- motion ---------- */
+/* One level: short transitions that say something changed (the page fades in, dialogs open, the
+   marker of the current page appears, gauges glide to new values). The system's "reduce motion"
+   turns them off; spinners keep turning, since they say that something is happening. */
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
-  }
-}
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.995);
-  }
-}
-@keyframes indicator-in {
-  from {
-    transform: scaleY(0);
   }
 }
 @keyframes dialog-in {
@@ -708,123 +913,40 @@
     transform: translateY(6px);
   }
 }
-@keyframes dialog-pop {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.97);
-  }
-}
 @keyframes backdrop-in {
   from {
     opacity: 0;
   }
 }
-@keyframes glow {
-  0%,
-  100% {
-    box-shadow: 0 0 20px color-mix(in srgb, var(--color-accent) 35%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 30px 4px color-mix(in srgb, var(--color-accent) 55%, transparent);
-  }
-}
 /* "backwards" only: no transform stays on the page afterwards (fixed elements, the widget grid) */
-[data-motion='subtle'] main > * {
-  animation: page-in 0.3s ease-out backwards;
+main > * {
+  animation: page-in 0.2s ease-out backwards;
 }
-[data-motion='subtle'] .navbtn.on::before {
-  animation: indicator-in 0.3s ease-out both;
+dialog.modal[open] {
+  animation: dialog-in 0.16s ease-out;
 }
-[data-motion='subtle'] dialog.modal[open] {
-  animation: dialog-in 0.18s ease-out;
+dialog.modal[open]::backdrop {
+  animation: backdrop-in 0.16s ease-out;
 }
-[data-motion='subtle'] dialog.modal[open]::backdrop,
-[data-motion='strong'] dialog.modal[open]::backdrop {
-  animation: backdrop-in 0.2s ease-out;
-}
-[data-motion='subtle'] .chart-line,
-[data-motion='subtle'] .chart-area {
+.chart-line,
+.chart-area {
   animation-duration: 0.5s;
-}
-[data-motion='subtle'] .chart-pulse {
-  animation: none;
-}
-
-/* Strong: everything rises in one after the other, glow, lift, shimmer and breathing lights. */
-[data-motion='strong'] main > * {
-  animation: rise-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
-[data-motion='strong'] main > :nth-child(2) {
-  animation-delay: 0.05s;
-}
-[data-motion='strong'] main > :nth-child(3) {
-  animation-delay: 0.1s;
-}
-[data-motion='strong'] main > :nth-child(4) {
-  animation-delay: 0.15s;
-}
-[data-motion='strong'] main > :nth-child(n + 5) {
-  animation-delay: 0.2s;
-}
-[data-motion='strong'] .navbtn:hover:not(.on) {
-  transform: translateX(3px);
-}
-[data-motion='strong'] .navbtn.on svg {
-  color: var(--color-accent);
-}
-[data-motion='strong'] .navbtn.on::before {
-  box-shadow: 0 0 10px 1px var(--color-accent);
-  animation: indicator-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-[data-motion='strong'] .brand {
-  animation: glow 3.2s ease-in-out infinite;
-}
-[data-motion='strong'] dialog.modal[open] {
-  animation: dialog-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-}
-/* healthy lights only breathe here; on subtle only warnings and errors pulse */
-[data-motion='strong'] .dot.ok,
-[data-motion='strong'] .live:not(.off)::before {
-  animation: breathe 2.8s ease-in-out infinite;
-}
-[data-motion='strong'] .dot.ok,
-[data-motion='strong'] .dot.warn,
-[data-motion='strong'] .dot.bad {
-  box-shadow: 0 0 8px currentColor;
-}
-[data-motion='strong'] .fill::after {
-  opacity: 1;
-  animation: shimmer 3.6s ease-in-out infinite;
-}
-[data-motion='strong'] .tile:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.8);
-}
-/* widgets glow at the edge (no transform: the grid positions them with one) */
-.grid-item.card {
-  transition:
-    border-color 0.25s,
-    box-shadow 0.25s;
-}
-[data-motion='strong'] .grid-item.card:not(.editing):hover {
-  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-accent) 12%, transparent),
-    0 14px 34px -18px color-mix(in srgb, var(--color-accent) 35%, transparent);
-}
-[data-motion='strong'] .jobchip {
-  box-shadow:
-    0 0 0 1px var(--color-accent),
-    0 0 16px -2px var(--color-accent);
-}
-[data-motion='strong'] .btn:not(:disabled):hover {
-  transform: translateY(-1px);
 }
 .btn {
   transition:
     border-color 0.15s,
-    transform 0.15s,
-    box-shadow 0.2s;
+    background-color 0.15s;
+}
+.grid-item.card {
+  transition: border-color 0.15s;
+}
+@media (prefers-reduced-motion: reduce) {
+  *:not(.spinner),
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* ---------- job output ---------- */
@@ -842,13 +964,13 @@
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-all;
-  color: #c9d1d9;
+  color: var(--color-fg-2);
 }
 .joblog .cmd {
   color: var(--color-accent);
 }
 .joblog .err {
-  color: #ff8a80;
+  color: var(--color-bad-fg);
 }
 .joblog .hl {
   background: rgba(248, 81, 73, 0.18);
@@ -909,8 +1031,10 @@
   --color-rim: #313a4c;
   --color-rim-strong: #404b60;
   --color-dim: #50596c;
-  --color-faint: #616c82;
-  --color-muted: #808b9f;
+  /* borders of fields and switches: 3:1 against the surface (WCAG 1.4.11) */
+  --color-control-edge: #666e7f;
+  --color-faint: #818a9b;
+  --color-muted: #8e98a9;
   --color-subtle: #9ca7bd;
   --color-accent: #88c0d0;
   --color-accent-soft: #b8dde7;
@@ -930,8 +1054,10 @@
   --color-rim: #203150;
   --color-rim-strong: #314262;
   --color-dim: #3f5173;
-  --color-faint: #526587;
-  --color-muted: #7185a9;
+  /* borders of fields and switches: 3:1 against the surface (WCAG 1.4.11) */
+  --color-control-edge: #586885;
+  --color-faint: #73829d;
+  --color-muted: #7e90b0;
   --color-subtle: #8ea3c9;
   --color-accent: #6f9bff;
   --color-accent-soft: #a9c3ff;
@@ -951,8 +1077,10 @@
   --color-rim: #342d44;
   --color-rim-strong: #453d58;
   --color-dim: #544d65;
-  --color-faint: #675f7b;
-  --color-muted: #87809a;
+  /* borders of fields and switches: 3:1 against the surface (WCAG 1.4.11) */
+  --color-control-edge: #686378;
+  --color-faint: #847e94;
+  --color-muted: #928ca3;
   --color-subtle: #a59db9;
   --color-accent: #b4a0ff;
   --color-accent-soft: #d4c8ff;
@@ -972,8 +1100,10 @@
   --color-rim: #392f27;
   --color-rim-strong: #4c4036;
   --color-dim: #5a4f47;
-  --color-faint: #6e6258;
-  --color-muted: #8e8279;
+  /* borders of fields and switches: 3:1 against the surface (WCAG 1.4.11) */
+  --color-control-edge: #6f6660;
+  --color-faint: #898079;
+  --color-muted: #988d86;
   --color-subtle: #aca096;
   --color-accent: #e39b6f;
   --color-accent-soft: #f3c4a6;
@@ -1144,10 +1274,10 @@
   color: var(--color-muted);
 }
 .sj-prio.err {
-  color: #ff8a80;
+  color: var(--color-bad-fg);
 }
 .sj-prio.warning {
-  color: #e3b341;
+  color: var(--color-warn-fg);
 }
 .sj-prio.notice {
   color: var(--color-subtle);
@@ -1163,10 +1293,10 @@
   overflow: hidden;
 }
 .sj.err .sj-msg {
-  color: #ff8a80;
+  color: var(--color-bad-fg);
 }
 .sj.warning .sj-msg {
-  color: #e3b341;
+  color: var(--color-warn-fg);
 }
 .sj.debug .sj-msg {
   color: var(--color-muted);

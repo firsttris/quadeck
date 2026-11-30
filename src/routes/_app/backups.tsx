@@ -8,6 +8,7 @@ import { BusyButton, useBusy } from '~/components/Busy'
 import { InstallHint } from '~/components/InstallHint'
 import { ConfirmDialog, Modal } from '~/components/Modal'
 import { PageHeader } from '~/components/PageHeader'
+import { PageTabs } from '~/components/PageTabs'
 import { Dot, Pill, type Tone } from '~/components/Status'
 import { useToast } from '~/components/Toast'
 import { useGuardedApi } from '~/components/Unlock'
@@ -72,25 +73,18 @@ function BackupsPage() {
 
   return (
     <>
-      <PageHeader title="Backups" subtitle={m.backup_subtitle()}>
-        <div role="tablist" aria-label={m.backup_tabs()} className="flex gap-1.5">
-          <button type="button" role="tab" aria-selected={!search.tab} className={`seg ${!search.tab ? 'on' : ''}`} onClick={() => void navigate({ to: '/backups', search: {} })}>
-            {m.backup_tab_server()}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={search.tab === 'clients'}
-            className={`seg ${search.tab === 'clients' ? 'on' : ''}`}
-            onClick={() => void navigate({ to: '/backups', search: { tab: 'clients' } })}
-          >
-            {m.backup_tab_clients()}
-          </button>
-        </div>
-      </PageHeader>
+      <PageHeader title="Backups" subtitle={m.backup_subtitle()} />
+      <PageTabs
+        label={m.backup_tabs()}
+        current={search.tab ?? 'server'}
+        tabs={[
+          { key: 'server', label: m.backup_tab_server(), link: { to: '/backups', search: {} } },
+          { key: 'clients', label: m.backup_tab_clients(), link: { to: '/backups', search: { tab: 'clients' } } },
+        ]}
+      />
       {search.tab === 'clients' && <BackupClients />}
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-[#e3b341]">
+        <p role="alert" className="m-0 text-[13px] text-warn-fg">
           {error}
         </p>
       )}
@@ -185,19 +179,16 @@ function Overview({ state, onState, onEdit, onRefresh }: { state: BackupState; o
       {active && last?.status === 'failed' && (
         <section role="alert" className="panel alertcard flex flex-col gap-1 px-[18px] py-3 text-[13px]">
           <b>{m.backup_lastFailed({ when: relative(last.endedAt) })}</b>
-          <span className="font-mono text-[12px] break-all text-[#ff8a80]">{last.message}</span>
+          <span className="font-mono text-[12px] break-all text-bad-fg">{last.message}</span>
         </section>
       )}
       {state.repoError && (
-        <p role="alert" className="m-0 text-[13px] text-[#e3b341]">
+        <p role="alert" className="m-0 text-[13px] text-warn-fg">
           {m.backup_repoError({ message: state.repoError })}
         </p>
       )}
       {!plan.passwordSaved && (
-        <section
-          className="flex flex-wrap items-center gap-3 rounded-[12px] border border-[rgba(210,153,34,.35)] bg-[rgba(210,153,34,.08)] px-4 py-3 text-[13px]"
-          aria-label={m.backup_password_label()}
-        >
+        <section className="flex flex-wrap items-center gap-3 rounded-[12px] border border-warn-edge bg-warn-soft px-4 py-3 text-[13px]" aria-label={m.backup_password_label()}>
           <span className="grow">{m.backup_password_warn()}</span>
           {!readonly && (
             <BusyButton className="btn sm" busy={work.is('password')} busyLabel={m.common_opening()} disabled={work.busy !== null} onClick={() => void showPassword()}>
@@ -372,7 +363,7 @@ function Overview({ state, onState, onEdit, onRefresh }: { state: BackupState; o
 
       <Modal open={password !== null} onClose={() => setPassword(null)} title={m.backup_password_title()} busy={work.is('saved')}>
         <p className="m-0 text-[13px] text-muted">{m.backup_password_text()}</p>
-        <code className="block rounded-lg border border-edge bg-[#070a0e] px-3 py-2 font-mono text-[13px] break-all select-all" data-testid="backup-password">
+        <code className="block rounded-lg border border-edge bg-well px-3 py-2 font-mono text-[13px] break-all select-all" data-testid="backup-password">
           {password}
         </code>
         <div className="flex flex-wrap justify-end gap-2">
@@ -506,7 +497,7 @@ function RunsPanel({ runs }: { runs: BackupRun[] }) {
                 className="flex-1 rounded-t-[3px]"
                 style={{
                   height: `${Math.max(6, Math.round(((r.added ?? 0) / max) * 60))}px`,
-                  background: r.status === 'ok' ? 'color-mix(in srgb, var(--color-accent) 55%, transparent)' : r.status === 'warning' ? '#e3b341' : '#f85149',
+                  background: r.status === 'ok' ? 'color-mix(in srgb, var(--color-accent) 55%, transparent)' : r.status === 'warning' ? 'var(--color-warn-fg)' : 'var(--color-bad)',
                 }}
               />
             ))}
@@ -539,7 +530,7 @@ function RunsPanel({ runs }: { runs: BackupRun[] }) {
               )}
             </div>
             {open === i && (
-              <ul className="mt-2 mb-0 flex list-none flex-col gap-1 p-0 font-mono text-[12px] text-[#e3b341]">
+              <ul className="mt-2 mb-0 flex list-none flex-col gap-1 p-0 font-mono text-[12px] text-warn-fg">
                 {r.errors.map((e) => (
                   <li key={e} className="break-all">
                     {e}

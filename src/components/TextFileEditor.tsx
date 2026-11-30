@@ -79,7 +79,7 @@ export function TextFileEditor({ path, onClose, onSaved }: { path: string; onClo
         <DiffView before={file.content} after={text} />
         <p className="m-0 text-[13px] text-muted">{m.files_editor_confirmText()}</p>
         {error && (
-          <p role="alert" className="m-0 whitespace-pre-wrap text-[13px] text-[#ff8a80]">
+          <p role="alert" className="m-0 whitespace-pre-wrap text-[13px] text-bad-fg">
             {error}
           </p>
         )}
@@ -107,10 +107,10 @@ export function TextFileEditor({ path, onClose, onSaved }: { path: string; onClo
           </p>
         )}
         {!file && !error && <p className="m-0 text-muted">{m.files_editor_loading()}</p>}
-        {file?.refused && <p className="m-0 text-[13px] text-[#e3b341]">{file.refused === 'binary' ? m.files_editor_binary() : m.files_editor_tooLarge()}</p>}
+        {file?.refused && <p className="m-0 text-[13px] text-warn-fg">{file.refused === 'binary' ? m.files_editor_binary() : m.files_editor_tooLarge()}</p>}
         {file && !file.refused && <TextView text={text} onChange={setText} jump={null} readOnly={!canEdit} label={m.files_editor_content({ name })} height={460} />}
         {error && (
-          <p role="alert" className="m-0 whitespace-pre-wrap text-[13px] text-[#ff8a80]">
+          <p role="alert" className="m-0 whitespace-pre-wrap text-[13px] text-bad-fg">
             {error}
           </p>
         )}

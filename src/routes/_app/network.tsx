@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import { Devices } from '~/components/Devices'
 import { PageHeader } from '~/components/PageHeader'
+import { PageTabs } from '~/components/PageTabs'
 import { ReverseProxy } from '~/components/ReverseProxy'
 import { SpeedTest } from '~/components/SpeedTest'
 import { Pill, type Tone } from '~/components/Status'
@@ -59,19 +60,12 @@ function NetworkPage() {
   return (
     <>
       <PageHeader title={m.network_title()} subtitle={m.network_subtitle()} />
-      <div role="tablist" aria-label={m.network_area()} className="flex flex-wrap gap-1.5">
-        {tabs.map(([k, label, n]) => (
-          <Link key={k} to="/network" search={k === 'interfaces' ? {} : { tab: k }} role="tab" aria-selected={tab === k} className={`seg ${tab === k ? 'on' : ''}`}>
-            {label}
-            {n !== undefined && <span className="opacity-60">{n}</span>}
-          </Link>
-        ))}
-      </div>
+      <PageTabs label={m.network_area()} current={tab} tabs={tabs.map(([k, label, n]) => ({ key: k, label, count: n, link: { to: '/network', search: k === 'interfaces' ? {} : { tab: k } } }))} />
       {tab === 'proxy' && <ReverseProxy />}
       {tab === 'speed' && <SpeedTest />}
       {tab === 'devices' && <Devices />}
-      {tab !== 'proxy' && tab !== 'speed' && tab !== 'devices' && error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
-      {tab !== 'proxy' && tab !== 'speed' && tab !== 'devices' && s?.error && <p className="m-0 text-[13px] text-[#e3b341]">{s.error}</p>}
+      {tab !== 'proxy' && tab !== 'speed' && tab !== 'devices' && error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
+      {tab !== 'proxy' && tab !== 'speed' && tab !== 'devices' && s?.error && <p className="m-0 text-[13px] text-warn-fg">{s.error}</p>}
       {tab !== 'proxy' && tab !== 'speed' && tab !== 'devices' && !s && !error && <p className="m-0 text-muted">{m.network_loading()}</p>}
       {s && tab === 'interfaces' && (
         <>
@@ -262,7 +256,7 @@ function PortRow({ p }: { p: ListeningPort }) {
           {!p.process && !p.container && <span className="text-[12px] text-muted">{m.network_ports_kernel()}</span>}
         </div>
         {p.unit && (
-          <Link to="/systemd" search={{ unit: p.unit }} className="font-mono text-[11px] text-subtle hover:underline">
+          <Link to="/units/$name" params={{ name: p.unit.replace(/\.service$/, '') }} search={{ tab: 'config' }} className="font-mono text-[11px] text-subtle hover:underline">
             {p.unit}
           </Link>
         )}
@@ -308,7 +302,7 @@ function Firewall({ s }: { s: NetworkState }) {
           )}
           {f.ports.length > 0 && <div className="font-mono text-[12px] text-subtle">{f.ports.join(' ')}</div>}
           {blocked.length > 0 && (
-            <p className="m-0 text-[#e3b341]">
+            <p className="m-0 text-warn-fg">
               {m.network_firewall_listening({ n: blocked.length })}
               {m.network_firewall_blocked({ ports: blocked.map((p) => `${p.port}/${p.proto}`).join(', ') })}{' '}
               <span className="font-mono">

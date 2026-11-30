@@ -7,8 +7,6 @@ import { getToml, setToml, type TomlValue } from '~/shared/toml-edit'
 import { useActions } from './Actions'
 import { BusyButton, Spinner, useBusy } from './Busy'
 import { Modal } from './Modal'
-import { PodmanSecretsCard } from './PodmanSecrets'
-import { PodmanStorageCard } from './PodmanStorage'
 import { DiffView } from './QuadletEditor'
 import { useToast } from './Toast'
 import { useGuardedApi } from './Unlock'
@@ -146,7 +144,7 @@ function ConfigCard({ file, readonly, onSaved }: { file: PodmanConfigFile; reado
         onChange={(e) => setText(e.target.value)}
       />
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+        <p role="alert" className="m-0 text-[13px] text-bad-fg">
           {error}
         </p>
       )}
@@ -219,7 +217,7 @@ export function PodmanSettingsView() {
       </span>
     )
 
-  if (error) return <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>
+  if (error) return <p className="m-0 text-[13px] text-warn-fg">{error}</p>
   if (!s) return <p className="m-0 text-muted">{m.podman_updates_loading()}</p>
   const t = s.timer
   return (
@@ -237,7 +235,7 @@ export function PodmanSettingsView() {
           {t.enabled && t.next ? <span suppressHydrationWarning>{m.podman_updates_next({ when: relative(t.next) })}</span> : null}
         </p>
         {!t.exists ? (
-          <p className="m-0 text-[13px] text-[#e3b341]">{m.podman_updates_noTimer()}</p>
+          <p className="m-0 text-[13px] text-warn-fg">{m.podman_updates_noTimer()}</p>
         ) : (
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex items-center gap-2 text-[13px]">
@@ -316,9 +314,6 @@ export function PodmanSettingsView() {
           <p className="m-0 text-[13px] text-muted">{m.podman_all_unsupported({ version: s.version ?? m.podman_all_unknownVersion() })}</p>
         )}
       </section>
-
-      <PodmanStorageCard />
-      <PodmanSecretsCard />
 
       {s.files.map((f) => (
         <ConfigCard key={f.name} file={f} readonly={readonly} onSaved={setS} />

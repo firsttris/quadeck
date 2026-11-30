@@ -1,9 +1,11 @@
 // Widgets added from the catalog: the catalog dialog and the widgets themselves (note, …).
 
+import { Link } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { pickMsg } from '~/i18n'
 import { api } from '~/lib/api'
 import { m } from '~/paraglide/messages'
+import type { PluginInfo } from '~/shared/plugins'
 import {
   type BuiltinCard,
   type ContainersConfig,
@@ -15,6 +17,7 @@ import {
   linkify,
   NOTE_MAX,
   type NoteConfig,
+  type PluginWidgetConfig,
   type ServiceConfig,
   TITLE_MAX,
   WIDGETS,
@@ -52,6 +55,7 @@ export const widgetName = (kind: CatalogKind) =>
       speed: m.widgets_speed_name,
       logins: m.widgets_logins_name,
       links: m.widgets_links_name,
+      plugin: m.widgets_plugin_name,
     },
     kind,
   )
@@ -80,6 +84,7 @@ const widgetDesc = (kind: CatalogKind) =>
       speed: m.widgets_desc_speed,
       logins: m.widgets_desc_logins,
       links: m.widgets_desc_links,
+      plugin: m.widgets_desc_plugin,
     },
     kind,
   )
@@ -138,7 +143,7 @@ export function WidgetCatalog({ open, entries, onClose, onAdd }: { open: boolean
                 <b className="text-[14px]">{widgetName(e.kind)}</b>
                 {meta.multi && <span className="rounded-[4px] border border-accent-2/40 px-1 font-mono text-[10px] font-semibold text-accent-2">{m.widgets_catalog_multi()}</span>}
               </div>
-              <p className="m-0 grow text-[12.5px] text-[#aab3bf]">{widgetDesc(e.kind)}</p>
+              <p className="m-0 grow text-[12.5px] text-subtle">{widgetDesc(e.kind)}</p>
               <div className="flex items-center justify-between gap-2 text-[11.5px] text-muted">
                 <span className={e.count ? 'text-accent' : undefined}>
                   {e.unavailable ?? (taken ? m.widgets_catalog_onDashboard() : e.count ? m.widgets_catalog_onDashboardN({ n: e.count }) : '')}
@@ -212,7 +217,7 @@ export function NoteWidget({ widget, editing, onEdit }: { widget: WidgetInstance
         )}
       </div>
       {text ? (
-        <p className="m-0 text-[13px] break-words whitespace-pre-wrap text-[#c9d1d9]">
+        <p className="m-0 text-[13px] break-words whitespace-pre-wrap text-fg-2">
           <Linked text={text} />
         </p>
       ) : (
@@ -267,7 +272,7 @@ export function NoteDialog({ widget, onClose, onSaved }: { widget: (WidgetInstan
 
 // ---------- settings of the other widgets ----------
 
-export type Configurable = WidgetInstance & { kind: 'disk' | 'containers' | 'service' | 'links' }
+export type Configurable = WidgetInstance & { kind: 'disk' | 'containers' | 'service' | 'links' | 'plugin' }
 
 /** ⚙ of a disk (mount point), the busiest containers (CPU or memory), a service (which unit) or a link group. */
 export function WidgetSettingsDialog({
@@ -287,6 +292,8 @@ export function WidgetSettingsDialog({
   const [top, setTop] = useState<ContainersConfig>({ metric: 'ram' })
   const [service, setService] = useState<ServiceConfig>({ unit: '' })
   const [links, setLinks] = useState<LinksConfig>({ title: '', links: [] })
+  const [plugin, setPlugin] = useState<PluginWidgetConfig>({ plugin: '', widget: '' })
+  const [choices, setChoices] = useState<{ plugin: string; widget: string; label: string }[] | null>(null)
   const [busy, setBusy] = useState(false)
   const say = useToast()
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when another widget opens: live updates bring new mount and unit lists and must not throw away what is being typed
@@ -295,6 +302,17 @@ export function WidgetSettingsDialog({
     if (widget?.kind === 'containers') setTop(widget.config)
     if (widget?.kind === 'service') setService({ unit: widget.config.unit || units[0]?.name || '' })
     if (widget?.kind === 'links') setLinks(widget.config.links.length ? widget.config : { ...widget.config, links: [{ name: '', url: '' }] })
+    if (widget?.kind === 'plugin') {
+      setChoices(null)
+      fetch('/api/plugins')
+        .then((r) => r.json() as Promise<{ plugins: PluginInfo[] }>)
+        .then((d) => {
+          const list = d.plugins.filter((p) => p.enabled && p.manifest).flatMap((p) => p.manifest!.widgets.map((w) => ({ plugin: p.dir, widget: w.id, label: `${p.manifest!.name} · ${w.title}` })))
+          setChoices(list)
+          setPlugin(widget.config.plugin ? widget.config : (list[0] ?? { plugin: '', widget: '' }))
+        })
+        .catch(() => setChoices([]))
+    }
     // only when another widget opens: live updates bring new mount and unit lists every few
     // seconds and must not throw away what is being typed
   }, [widget?.id])
@@ -303,7 +321,7 @@ export function WidgetSettingsDialog({
     if (!widget) return
     setBusy(true)
     try {
-      const config = widget.kind === 'disk' ? disk : widget.kind === 'containers' ? top : widget.kind === 'service' ? service : links
+      const config = widget.kind === 'disk' ? disk : widget.kind === 'containers' ? top : widget.kind === 'service' ? service : widget.kind === 'plugin' ? plugin : links
       onSaved(await api<WidgetInstance>('/api/layout/widgets', { method: 'PUT', body: { id: widget.id, config } }))
       onClose()
     } catch (e) {
@@ -397,9 +415,31 @@ export function WidgetSettingsDialog({
               <Glyph name="plus" size={13} /> {m.widgets_links_add()}
             </button>
           )}
-          {badLink >= 0 && <p className="m-0 text-[12px] text-[#e3b341]">{m.widgets_links_invalid({ n: badLink + 1 })}</p>}
+          {badLink >= 0 && <p className="m-0 text-[12px] text-warn-fg">{m.widgets_links_invalid({ n: badLink + 1 })}</p>}
         </div>
       )}
+      {widget?.kind === 'plugin' &&
+        (choices === null ? (
+          <p className="m-0 text-[13px] text-muted">{m.service_loading()}</p>
+        ) : choices.length ? (
+          <label className="flex flex-col gap-1 text-[13px]">
+            {m.widgets_plugin_which()}
+            <select className="field" value={`${plugin.plugin}/${plugin.widget}`} onChange={(e) => setPlugin(choices.find((c) => `${c.plugin}/${c.widget}` === e.target.value) ?? plugin)}>
+              {choices.map((c) => (
+                <option key={`${c.plugin}/${c.widget}`} value={`${c.plugin}/${c.widget}`}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p className="m-0 text-[13px] text-muted">
+            {m.widgets_plugin_none()}{' '}
+            <Link to="/settings" search={{ tab: 'plugins' }} className="text-accent" onClick={onClose}>
+              {m.settings_tab_plugins()}
+            </Link>
+          </p>
+        ))}
       <div className="flex justify-end gap-2">
         <button type="button" className="btn" disabled={busy} onClick={onClose}>
           {m.common_cancel()}
@@ -408,7 +448,9 @@ export function WidgetSettingsDialog({
           className="btn primary"
           busy={busy}
           busyLabel={m.common_saving()}
-          disabled={(widget?.kind === 'disk' && !disk.mount) || (widget?.kind === 'service' && !service.unit) || (widget?.kind === 'links' && badLink >= 0)}
+          disabled={
+            (widget?.kind === 'disk' && !disk.mount) || (widget?.kind === 'service' && !service.unit) || (widget?.kind === 'links' && badLink >= 0) || (widget?.kind === 'plugin' && !plugin.plugin)
+          }
           onClick={() => void save()}
         >
           {m.common_save()}

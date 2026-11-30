@@ -1,12 +1,14 @@
 // Dashboard widgets: the built-in cards (one each, can be hidden) and widgets that are added from
 // the catalog, possibly several times, each with its own settings. No I/O here.
 
+import { PLUGIN_DIR_NAME } from './plugins'
+
 /** Built-in cards: one instance each, keyed by their kind; "removing" one hides it. */
 export const BUILTIN_CARDS = ['services', 'storage', 'timers', 'shares', 'cpu', 'ram', 'temp', 'net', 'gpu', 'power'] as const
 export type BuiltinCard = (typeof BUILTIN_CARDS)[number]
 
 /** Widgets added from the catalog: stored with an id and a config of their own. */
-export const INSTANCE_KINDS = ['updates', 'backups', 'disk', 'containers', 'alerts', 'service', 'devices', 'speed', 'logins', 'links', 'note'] as const
+export const INSTANCE_KINDS = ['updates', 'backups', 'disk', 'containers', 'alerts', 'service', 'devices', 'speed', 'logins', 'links', 'note', 'plugin'] as const
 export type InstanceKind = (typeof INSTANCE_KINDS)[number]
 
 export type WidgetCategory = 'system' | 'storage' | 'services' | 'network' | 'other'
@@ -41,6 +43,7 @@ export const WIDGETS: Record<BuiltinCard | InstanceKind, WidgetMeta> = {
   logins: { category: 'network', multi: false, configurable: false },
   links: { category: 'other', multi: true, configurable: true },
   note: { category: 'other', multi: true, configurable: true },
+  plugin: { category: 'other', multi: true, configurable: true },
 }
 
 /** On a fresh install these widgets are on the overview from the start (existing ones keep theirs). */
@@ -74,6 +77,12 @@ export interface LinksConfig {
   links: { name: string; url: string }[]
 }
 
+/** A widget of a plugin (Settings › Plugins); '' = not chosen yet. */
+export interface PluginWidgetConfig {
+  plugin: string
+  widget: string
+}
+
 export type NoConfig = Record<string, never>
 
 export interface WidgetConfigs {
@@ -88,6 +97,7 @@ export interface WidgetConfigs {
   logins: NoConfig
   links: LinksConfig
   note: NoteConfig
+  plugin: PluginWidgetConfig
 }
 
 export type WidgetInstance = { [K in InstanceKind]: { id: string; kind: K; config: WidgetConfigs[K] } }[InstanceKind]
@@ -149,6 +159,12 @@ export function parseWidgetConfig(kind: InstanceKind, raw: unknown): WidgetConfi
     }
     case 'containers':
       return { metric: o.metric === 'cpu' ? 'cpu' : 'ram' }
+    case 'plugin': {
+      const plugin = typeof o.plugin === 'string' ? o.plugin : ''
+      const widget = typeof o.widget === 'string' ? o.widget : ''
+      if ((plugin && !PLUGIN_DIR_NAME.test(plugin)) || (widget && !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(widget))) throw new Error('plugin')
+      return { plugin, widget }
+    }
     case 'note': {
       const title = typeof o.title === 'string' ? o.title.trim() : ''
       const text = typeof o.text === 'string' ? o.text.replace(/\r\n/g, '\n') : ''

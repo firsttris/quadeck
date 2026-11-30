@@ -6,11 +6,11 @@ import type { Service } from '~/shared/types'
 import { Glyph } from './Glyph'
 import { Dot, healthTone } from './Status'
 
-/** Box and image per icon size; big tiles (≥ 260 px wide and ≥ 170 px tall) get the larger pair. */
-const SIZES: Record<IconSize, { box: string; img: string; px: number; glyph: number }> = {
-  sm: { box: 'h-8 w-8 rounded-lg tile-big:h-11 tile-big:w-11 tile-big:rounded-xl', img: 'h-5 w-5 tile-big:h-7 tile-big:w-7', px: 20, glyph: 17 },
-  md: { box: 'h-11 w-11 rounded-xl tile-big:h-16 tile-big:w-16', img: 'h-[26px] w-[26px] tile-big:h-10 tile-big:w-10', px: 26, glyph: 22 },
-  lg: { box: 'h-14 w-14 rounded-2xl tile-big:h-20 tile-big:w-20', img: 'h-[34px] w-[34px] tile-big:h-[52px] tile-big:w-[52px]', px: 34, glyph: 28 },
+/** Icon and image per icon size. The icon is the tile: no box around it until hover. */
+const SIZES: Record<IconSize, { box: string; px: number; glyph: number }> = {
+  sm: { box: 'size-10 rounded-[11px]', px: 24, glyph: 20 },
+  md: { box: 'size-[52px] rounded-[14px]', px: 32, glyph: 26 },
+  lg: { box: 'size-16 rounded-[17px]', px: 40, glyph: 32 },
 }
 
 export function ServiceIcon({ s, size = 'md' }: { s: Service; size?: IconSize }) {
@@ -20,11 +20,7 @@ export function ServiceIcon({ s, size = 'md' }: { s: Service; size?: IconSize })
   const [failedSrc, setFailedSrc] = useState<string>()
   const failed = !!src && failedSrc === src
   const z = SIZES[size]
-  const style = {
-    color: s.color,
-    background: `radial-gradient(circle at 30% 25%, ${s.color}38, ${s.color}14)`,
-    boxShadow: `inset 0 0 0 1px ${s.color}44, 0 0 18px ${s.color}22`,
-  }
+  const style = { color: s.color, background: `${s.color}26`, boxShadow: `inset 0 0 0 1px ${s.color}38` }
   return (
     <span className={`flex shrink-0 items-center justify-center ${z.box}`} style={style} data-icon={s.icon.kind === 'dash' ? s.icon.slug : undefined} data-size={size}>
       {src && !failed ? (
@@ -33,7 +29,8 @@ export function ServiceIcon({ s, size = 'md' }: { s: Service; size?: IconSize })
           alt=""
           width={z.px}
           height={z.px}
-          className={`object-contain ${z.img}`}
+          className="object-contain"
+          style={{ width: z.px, height: z.px }}
           onError={() => setFailedSrc(src)}
           // The image may already have failed before hydration attached onError.
           ref={(img) => {
@@ -47,28 +44,37 @@ export function ServiceIcon({ s, size = 'md' }: { s: Service; size?: IconSize })
   )
 }
 
-/** In edit mode the tile is not a link, so dragging it never opens the service. */
-export function ServiceTile({ s, size, onDelete, onEdit, editing }: { s: Service; size?: IconSize; onDelete?: () => void; onEdit?: () => void; editing?: boolean }) {
+const healthText = (s: Service) =>
+  `${pickMsg({ ok: m.overview_tile_health_ok, warn: m.overview_tile_health_warn, bad: m.overview_tile_health_bad, unknown: m.overview_tile_health_unknown }, s.health)}${s.healthNote ? ` – ${s.healthNote}` : ''}`
+
+/**
+ * An app: its icon, the name below, the address small. A problem shows as a dot on the icon with
+ * its reason; a healthy app has no dot. In edit mode the tile is not a link, so dragging it never
+ * opens the app.
+ */
+export function ServiceTile({ s, size = 'md', onDelete, onEdit, editing }: { s: Service; size?: IconSize; onDelete?: () => void; onEdit?: () => void; editing?: boolean }) {
+  const problem = s.health === 'warn' || s.health === 'bad'
   const body = (
     <>
-      <div className="flex items-center justify-between">
+      <span className="relative">
         <ServiceIcon s={s} size={size} />
-        <span title={s.healthNote ?? pickMsg({ ok: m.overview_tile_health_ok, warn: m.overview_tile_health_warn, bad: m.overview_tile_health_bad, unknown: m.overview_tile_health_unknown }, s.health)}>
-          <Dot
-            tone={healthTone(s.health)}
-            label={`${pickMsg({ ok: m.overview_tile_health_ok, warn: m.overview_tile_health_warn, bad: m.overview_tile_health_bad, unknown: m.overview_tile_health_unknown }, s.health)}${s.healthNote ? ` – ${s.healthNote}` : ''}`}
-          />
-        </span>
-      </div>
-      <div className="truncate font-medium text-fg tile-big:text-[17px]">{s.name}</div>
-      <div className="truncate font-mono text-[11px] text-muted">{s.host}</div>
+        {problem ? (
+          <span className="absolute -right-1 -bottom-1 rounded-full border-2 border-panel" title={healthText(s)}>
+            <Dot tone={healthTone(s.health)} label={healthText(s)} />
+          </span>
+        ) : (
+          <span className="sr-only">{healthText(s)}</span>
+        )}
+      </span>
+      <span className="max-w-full truncate text-[13px] font-medium text-fg">{s.name}</span>
+      <span className="-mt-1 max-w-full truncate text-[11px] text-muted">{s.host}</span>
     </>
   )
   return (
-    <div className="group relative h-full [container:tile/size]">
+    <div className="group relative h-full">
       {editing ? (
         <div
-          className="tile h-full cursor-grab select-none tile-big:justify-center"
+          className="apptile h-full cursor-grab select-none"
           data-testid="service-tile"
           role="button"
           tabIndex={0}
@@ -84,7 +90,7 @@ export function ServiceTile({ s, size, onDelete, onEdit, editing }: { s: Service
           {body}
         </div>
       ) : (
-        <a href={s.url} target="_blank" rel="noopener noreferrer" className="tile h-full tile-big:justify-center" data-testid="service-tile">
+        <a href={s.url} target="_blank" rel="noopener noreferrer" className="apptile h-full" data-testid="service-tile" title={`${s.name} · ${s.url}`}>
           {body}
         </a>
       )}
@@ -93,7 +99,7 @@ export function ServiceTile({ s, size, onDelete, onEdit, editing }: { s: Service
           type="button"
           onClick={onDelete}
           aria-label={m.overview_tile_removeLink({ name: s.name })}
-          className="no-drag absolute right-2 bottom-2 hidden h-7 w-7 items-center justify-center rounded-md border border-rim bg-surface text-muted group-focus-within:flex group-hover:flex hover:text-[#ff8a80]"
+          className="no-drag absolute top-1 right-1 hidden size-7 items-center justify-center rounded-md border border-rim bg-surface text-muted group-focus-within:flex group-hover:flex hover:text-bad-fg"
         >
           <Glyph name="trash" size={14} />
         </button>

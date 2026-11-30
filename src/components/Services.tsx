@@ -15,7 +15,7 @@ import type { HiddenService, Service, ServiceGroup } from '~/shared/types'
 // ---------- tile grid (level 2, inside the Services card) ----------
 
 /** Breakpoints refer to the width of the Services card, not the window. */
-const TILE_GRID_BASE = { breakpoints: { lg: 1100, md: 820, sm: 560, xs: 0 }, cols: { lg: 8, md: 6, sm: 4, xs: 2 }, rowHeight: 112, margin: [12, 12] as [number, number] }
+const TILE_GRID_BASE = { breakpoints: { lg: 1100, md: 820, sm: 560, xs: 0 }, cols: { lg: 10, md: 8, sm: 6, xs: 3 }, rowHeight: 112, margin: [8, 8] as [number, number] }
 /** Larger icons make the tiles taller, so name and host keep their room. */
 const TILE_ROW: Record<IconSize, number> = { sm: 106, md: 118, lg: 130 }
 
@@ -222,9 +222,10 @@ function TileGroup({
       aria-label={groupLabel(group.name)}
       role="group"
     >
-      <div className="flex items-center gap-2">
-        <span className="text-[11px] tracking-[.08em] text-muted uppercase">{groupLabel(group.name)}</span>
-        <span className="text-[11px] text-dim">{group.note}</span>
+      <div className="flex items-center gap-2" title={group.note}>
+        <span className="text-[13px] font-semibold text-subtle">{groupLabel(group.name)}</span>
+        <span className="font-mono text-[11px] text-muted">{group.items.length}</span>
+        <span className="h-px grow bg-line" aria-hidden="true" />
       </div>
       <EditableGrid
         spec={spec}

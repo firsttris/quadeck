@@ -116,7 +116,7 @@ export function BackupClients() {
 
   if (error)
     return (
-      <p role="alert" className="m-0 text-[13px] text-[#e3b341]">
+      <p role="alert" className="m-0 text-[13px] text-warn-fg">
         {error}
       </p>
     )
@@ -166,7 +166,7 @@ export function BackupClients() {
         </section>
       )}
       {stale.map((s) => (
-        <section key={s.name} role="alert" className="flex items-center gap-3 rounded-[12px] border border-[rgba(210,153,34,.35)] bg-[rgba(210,153,34,.08)] px-4 py-3 text-[13px]">
+        <section key={s.name} role="alert" className="flex items-center gap-3 rounded-[12px] border border-warn-edge bg-warn-soft px-4 py-3 text-[13px]">
           <Dot tone="warn" />
           <span className="grow">{s.never ? m.backup_alert_clientNever({ name: s.name }) : m.backup_alert_client({ name: s.name, days: s.days })}</span>
         </section>
@@ -229,7 +229,7 @@ export function BackupClients() {
                           </span>
                           {c.runs?.[0] && c.runs[0].status !== 'ok' && (
                             <span
-                              className={`block max-w-[38ch] truncate text-[12px] ${c.runs[0].status === 'failed' ? 'text-[#ff8a80]' : 'text-[#e3b341]'}`}
+                              className={`block max-w-[38ch] truncate text-[12px] ${c.runs[0].status === 'failed' ? 'text-bad-fg' : 'text-warn-fg'}`}
                               title={c.runs[0].message ?? c.runs[0].errors.join('\n')}
                             >
                               {(c.runs[0].status === 'failed' ? m.backup_clients_runFailed : m.backup_clients_runWarning)({ message: c.runs[0].message ?? c.runs[0].errors[0] ?? '' })}
@@ -460,7 +460,7 @@ function RemoveClient({ client, dataDir, onClose, onRemove }: { client: BackupCl
         <span>
           {m.backup_clients_removeData()}
           {dataDir && <span className="block font-mono text-[12px] text-muted">{`${dataDir}/${client.name}`}</span>}
-          {data && <span className="mt-1 block text-[#ff8a80]">{m.backup_clients_removeDataWarn()}</span>}
+          {data && <span className="mt-1 block text-bad-fg">{m.backup_clients_removeDataWarn()}</span>}
         </span>
       </label>
       <div className="flex justify-end gap-2">
@@ -498,7 +498,7 @@ function AccessDialog({ config, name, password, onClose }: { config: TargetConfi
   ]
   return (
     <Modal open wide title={m.backup_access_title({ name })} onClose={onClose}>
-      <p className="m-0 text-[13px] text-[#e3b341]">{m.backup_access_once()}</p>
+      <p className="m-0 text-[13px] text-warn-fg">{m.backup_access_once()}</p>
       <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13px]">
         <dt className="text-muted">{m.backup_access_repo()}</dt>
         <dd className="m-0 font-mono break-all select-all">{clientRepo(config, name)}</dd>
@@ -510,7 +510,7 @@ function AccessDialog({ config, name, password, onClose }: { config: TargetConfi
         </dd>
       </dl>
       <p className="m-0 text-[13px] text-muted">{m.backup_access_howto()}</p>
-      <pre className="m-0 overflow-x-auto rounded-lg border border-edge bg-[#070a0e] px-3 py-2 font-mono text-[12.5px] leading-relaxed select-all">{lines.join('\n')}</pre>
+      <pre className="m-0 overflow-x-auto rounded-lg border border-edge bg-well px-3 py-2 font-mono text-[12.5px] leading-relaxed select-all">{lines.join('\n')}</pre>
       <p className="m-0 text-[12px] text-muted">{m.backup_access_repoPassword()}</p>
       <div className="flex justify-end">
         <button type="button" className="btn primary" onClick={onClose}>
@@ -559,7 +559,7 @@ function PlanCell({
   if (!clientConnected(c))
     return (
       <span className="inline-flex flex-wrap items-center gap-2">
-        <span className="chip text-[#e3b341]">{m.backup_clients_notConnectedYet()}</span>
+        <span className="chip text-warn-fg">{m.backup_clients_notConnectedYet()}</span>
         {!readonly && (
           <button type="button" className="btn sm" onClick={onCommand}>
             {m.backup_clients_showCommand()}
@@ -570,7 +570,7 @@ function PlanCell({
   if (!c.plan)
     return (
       <span className="flex max-w-[52ch] flex-col items-start gap-1.5">
-        <span className="chip text-[#e3b341]">{m.backup_clients_noPlan()}</span>
+        <span className="chip text-warn-fg">{m.backup_clients_noPlan()}</span>
         {!readonly && (
           <span className="flex flex-wrap gap-1.5">
             <button type="button" className="btn sm primary" disabled={busy} onClick={onPlan}>
@@ -592,7 +592,7 @@ function PlanCell({
     <span className="flex flex-col items-start gap-1">
       <span className="inline-flex flex-wrap items-center gap-2">
         <span className="font-mono text-[12.5px]">v{c.version ?? 0}</span>
-        {waiting ? <span className="chip text-[#e3b341]">{m.backup_clients_waiting()}</span> : <span className="chip q">{m.backup_clients_arrived()}</span>}
+        {waiting ? <span className="chip text-warn-fg">{m.backup_clients_waiting()}</span> : <span className="chip q">{m.backup_clients_arrived()}</span>}
         {!c.plan.active && <Pill tone="idle">{m.backup_clients_paused()}</Pill>}
       </span>
       {c.changed && (
@@ -808,7 +808,7 @@ function ClientEditor({ client: c, onSave, onClose }: { client: BackupClient; on
                     </span>
                   </span>
                   {h.on ? (
-                    <span className="text-[#7ee2a8]">{m.backup_cwiz_hintOn()}</span>
+                    <span className="text-ok-fg">{m.backup_cwiz_hintOn()}</span>
                   ) : (
                     <button type="button" className="btn sm" onClick={() => set({ exclude: { ...plan.exclude, presets: [...plan.exclude.presets, h.preset] } })}>
                       {m.backup_cwiz_hintAdd()}
@@ -861,7 +861,7 @@ function ClientEditor({ client: c, onSave, onClose }: { client: BackupClient; on
                 }}
               >
                 <input
-                  className={`field font-mono ${ruleError ? 'border-[#f85149]!' : ''}`}
+                  className={`field font-mono ${ruleError ? 'border-bad!' : ''}`}
                   value={rule}
                   placeholder={m.backup_cwiz_rulePlaceholder()}
                   aria-label={m.backup_cwiz_addRule()}
@@ -875,7 +875,7 @@ function ClientEditor({ client: c, onSave, onClose }: { client: BackupClient; on
                   {m.backup_setup_add()}
                 </button>
               </form>
-              {ruleError && <p className="m-0 text-[12px] text-[#ff8a80]">{m.backup_cwiz_ruleInvalid()}</p>}
+              {ruleError && <p className="m-0 text-[12px] text-bad-fg">{m.backup_cwiz_ruleInvalid()}</p>}
               <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
                 {m.backup_cwiz_examples()}
                 {RULE_EXAMPLES.filter((x) => !plan.exclude.patterns.includes(x)).map((x) => (
@@ -962,7 +962,7 @@ function ClientEditor({ client: c, onSave, onClose }: { client: BackupClient; on
       </div>
 
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+        <p role="alert" className="m-0 text-[13px] text-bad-fg">
           {error}
         </p>
       )}
@@ -1055,7 +1055,7 @@ function AddClient({
             <span className="text-[12px] text-muted">{m.backup_cwiz_nameHint({ dir: `${dataDir}/${name || 'laptop'}` })}</span>
           </label>
           {error && (
-            <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+            <p role="alert" className="m-0 text-[13px] text-bad-fg">
               {error}
             </p>
           )}
@@ -1149,7 +1149,7 @@ function CommandPanel({ name, link, client, onRefresh }: { name: string; link: L
         <Numbered n={1}>{m.backup_cwiz_run1()}</Numbered>
         <Numbered n={2}>
           {m.backup_cwiz_run2()}
-          <code className="mt-1.5 block rounded-lg border border-edge bg-[#070a0e] px-3 py-2 font-mono text-[12.5px] break-all select-all" data-testid="client-command">
+          <code className="mt-1.5 block rounded-lg border border-edge bg-well px-3 py-2 font-mono text-[12.5px] break-all select-all" data-testid="client-command">
             {command}
           </code>
           <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px] text-muted">
@@ -1160,7 +1160,7 @@ function CommandPanel({ name, link, client, onRefresh }: { name: string; link: L
           </span>
           <details className="mt-1.5">
             <summary className="cursor-pointer text-subtle">{m.backup_client_review()}</summary>
-            <code className="mt-2 block rounded-lg border border-edge bg-[#070a0e] px-3 py-2 font-mono text-[12.5px] break-all whitespace-pre-wrap select-all" data-testid="client-review">
+            <code className="mt-2 block rounded-lg border border-edge bg-well px-3 py-2 font-mono text-[12.5px] break-all whitespace-pre-wrap select-all" data-testid="client-review">
               {reviewCommands(origin, link.token, ca)}
             </code>
             {ca && (
@@ -1176,18 +1176,18 @@ function CommandPanel({ name, link, client, onRefresh }: { name: string; link: L
         <Numbered n={3}>{m.backup_cwiz_run3()}</Numbered>
       </ol>
       {waiting ? (
-        <p className="m-0 flex items-center gap-2 text-[13px] text-[#e3b341]" role="status">
+        <p className="m-0 flex items-center gap-2 text-[13px] text-warn-fg" role="status">
           <Spinner /> {m.backup_cwiz_waiting()}
         </p>
       ) : (
-        <p className="m-0 text-[13px] text-[#7ee2a8]" role="status" suppressHydrationWarning>
+        <p className="m-0 text-[13px] text-ok-fg" role="status" suppressHydrationWarning>
           {client.plan ? m.backup_command_connectedPlan({ name }) : m.backup_command_connected({ name })}
         </p>
       )}
       <p className="m-0 text-[12px] text-muted">{m.backup_client_runText()}</p>
       <details className="text-[13px]">
         <summary className="cursor-pointer text-subtle">{m.backup_client_after()}</summary>
-        <pre className="mt-2 mb-0 overflow-x-auto rounded-lg border border-edge bg-[#070a0e] px-3 py-2 font-mono text-[12.5px] leading-relaxed">
+        <pre className="mt-2 mb-0 overflow-x-auto rounded-lg border border-edge bg-well px-3 py-2 font-mono text-[12.5px] leading-relaxed">
           {[
             'quadeck-backup check      # how big, with the exclusions (dry run)',
             'quadeck-backup now        # back up right now',

@@ -26,7 +26,7 @@ export function DiffView({ before, after }: { before: string; after: string }) {
           </div>
         ) : (
           // biome-ignore lint/suspicious/noArrayIndexKey: diff lines, in order
-          <div key={i} className={l.op === '+' ? 'bg-[rgba(63,185,80,.12)] text-[#7ee2a8]' : l.op === '-' ? 'bg-[rgba(248,81,73,.12)] text-[#ff8a80]' : 'text-muted'}>
+          <div key={i} className={l.op === '+' ? 'bg-ok-soft text-ok-fg' : l.op === '-' ? 'bg-bad-soft text-bad-fg' : 'text-muted'}>
             {l.op} {l.text || ' '}
           </div>
         ),
@@ -41,7 +41,7 @@ export function Diagnostics({ items, onLine }: { items: Diagnostic[]; onLine?: (
     <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px]" aria-label={m.quadlets_editor_hints()}>
       {items.map((d, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: derived from the text on every render, in order
-        <li key={i} className={`flex items-start gap-2 ${d.severity === 'error' ? 'text-[#ff8a80]' : 'text-[#e3b341]'}`}>
+        <li key={i} className={`flex items-start gap-2 ${d.severity === 'error' ? 'text-bad-fg' : 'text-warn-fg'}`}>
           <span className="font-mono text-[11px] uppercase">{d.severity === 'error' ? m.quadlets_editor_error() : m.quadlets_editor_hint()}</span>
           {d.line && onLine ? (
             <button type="button" className="font-mono underline" onClick={() => onLine(d.line!)}>
@@ -50,7 +50,7 @@ export function Diagnostics({ items, onLine }: { items: Diagnostic[]; onLine?: (
           ) : d.line ? (
             <span className="font-mono">{m.quadlets_editor_line({ n: d.line })}</span>
           ) : null}
-          <span className="text-[#c9d1d9]">{d.message}</span>
+          <span className="text-fg-2">{d.message}</span>
         </li>
       ))}
     </ul>
@@ -116,14 +116,7 @@ function FormView({ name, text, onChange }: { name: string; text: string; onChan
   return (
     <div className="flex flex-col gap-5">
       {sections.map(([section, keys]) => (
-        <fieldset key={section} className="m-0 grid grid-cols-1 gap-3 rounded-[10px] border border-edge p-4 2xl:grid-cols-2">
-          <legend className="px-1 font-mono text-[13px] text-accent">[{section}]</legend>
-          {Object.entries(keys)
-            .filter(([, d]) => d.form)
-            .map(([k, d]) => (
-              <Field key={k} section={section} k={k} doc={d} text={text} onChange={onChange} />
-            ))}
-        </fieldset>
+        <FormSection key={section} section={section} keys={keys} text={text} onChange={onChange} />
       ))}
       {other.length > 0 && (
         <p className="m-0 text-[12px] text-muted">
@@ -131,6 +124,46 @@ function FormView({ name, text, onChange }: { name: string; text: string; onChan
         </p>
       )}
     </div>
+  )
+}
+
+/** The fields everyone needs, per section; the rest of a section waits behind "More options" until set. */
+const PRIMARY: Record<string, string[]> = {
+  Container: ['Image', 'PublishPort', 'Volume', 'Environment'],
+  Network: ['Subnet', 'Gateway'],
+  Volume: ['Device', 'Type'],
+  Pod: ['PublishPort'],
+  Unit: ['Description'],
+  Service: ['Restart'],
+  Install: ['WantedBy'],
+}
+
+function FormSection({ section, keys, text, onChange }: { section: string; keys: Record<string, KeyDoc>; text: string; onChange: (t: string) => void }) {
+  const all = Object.entries(keys).filter(([, d]) => d.form)
+  // Which fields are in view is decided when the file opens, so a field never jumps away while typing.
+  const [front] = useState(() => new Set(all.filter(([k]) => getValues(text, section, k).some((v) => v !== '') || PRIMARY[section]?.includes(k)).map(([k]) => k)))
+  const shown = all.filter(([k]) => front.has(k))
+  const more = all.filter(([k]) => !front.has(k))
+  const [opened, setOpened] = useState(false)
+  return (
+    <fieldset className="m-0 grid grid-cols-1 gap-3 rounded-[10px] border border-edge p-4 2xl:grid-cols-2">
+      <legend className="px-1 font-mono text-[13px] text-accent">[{section}]</legend>
+      {shown.map(([k, d]) => (
+        <Field key={k} section={section} k={k} doc={d} text={text} onChange={onChange} />
+      ))}
+      {more.length > 0 && (
+        <details className="col-span-full" open={opened} onToggle={(e) => setOpened(e.currentTarget.open)}>
+          <summary className="cursor-pointer py-1 text-[13px] font-medium text-subtle hover:text-fg">
+            {m.quadlets_editor_moreOptions({ n: more.length })} <span className="font-mono text-[12px] text-muted">{more.map(([k]) => k).join(', ')}</span>
+          </summary>
+          <div className="mt-3 grid grid-cols-1 gap-3 2xl:grid-cols-2">
+            {more.map(([k, d]) => (
+              <Field key={k} section={section} k={k} doc={d} text={text} onChange={onChange} />
+            ))}
+          </div>
+        </details>
+      )}
+    </fieldset>
   )
 }
 
@@ -163,7 +196,7 @@ export function TextView({
     ta.scrollTop = (jump - 4) * 19.5
   }, [jump])
   return (
-    <div className="flex overflow-hidden rounded-[10px] border border-edge bg-bg font-mono text-[13px] leading-[19.5px]">
+    <div className="flex overflow-hidden rounded-[10px] border border-edge bg-bg font-mono text-[13px] leading-[19.5px] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent">
       <div ref={gutter} aria-hidden className="select-none overflow-hidden border-r border-line px-2 py-2.5 text-right text-subtle" style={{ height }}>
         {Array.from({ length: count }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: line numbers
@@ -175,7 +208,7 @@ export function TextView({
         aria-label={label ?? fileLabel}
         spellCheck={false}
         readOnly={readOnly}
-        className="grow resize-none bg-transparent px-3 py-2.5 text-[#c9d1d9] outline-none"
+        className="grow resize-none bg-transparent px-3 py-2.5 text-fg-2 outline-none"
         style={{ whiteSpace: 'pre', overflowWrap: 'normal', height }}
         value={text}
         onChange={(e) => onChange(e.target.value)}
@@ -296,7 +329,7 @@ export function QuadletEditor({ name, initial, isNew, history, readonly, onSaved
           setTimeout(() => setJump(l), 0)
         }}
       />
-      {server?.ok && <p className="m-0 text-[13px] text-[#7ee2a8]">{m.quadlets_editor_checked({ unit: quadletUnit(name) })}</p>}
+      {server?.ok && <p className="m-0 text-[13px] text-ok-fg">{m.quadlets_editor_checked({ unit: quadletUnit(name) })}</p>}
       {server?.generated && (
         <div>
           <button type="button" className="btn sm" aria-expanded={showGenerated} onClick={() => setShowGenerated((s) => !s)}>
@@ -441,7 +474,7 @@ export function RemoveQuadletDialog({ open, name, onClose, onRemoved }: { open: 
                 {v.file && ` (${m.quadlets_remove_volumeFile({ file: v.file })})`}
               </span>
             ))}
-            {volumes && <span className="mt-1 block text-[#ff8a80]">{m.quadlets_remove_volumesWarn()}</span>}
+            {volumes && <span className="mt-1 block text-bad-fg">{m.quadlets_remove_volumesWarn()}</span>}
           </span>
         </label>
       )}

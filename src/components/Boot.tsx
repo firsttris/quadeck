@@ -29,7 +29,7 @@ import { Pill } from './Status'
 import { useToast } from './Toast'
 import { useGuardedApi } from './Unlock'
 
-const WARN_COLOR = { critical: 'text-[#ff8a80]', warning: 'text-[#e3b341]', info: 'text-muted' } as const
+const WARN_COLOR = { critical: 'text-bad-fg', warning: 'text-warn-fg', info: 'text-muted' } as const
 
 /** Waits until the server is gone and back, then reloads the page. */
 function useComeBack() {
@@ -161,7 +161,7 @@ export function BootView({ rebootReason }: { rebootReason?: string }) {
 
   return (
     <>
-      {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+      {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!state && !error && <p className="m-0 text-muted">{m.boot_reading()}</p>}
       {state && (
         <>
@@ -178,13 +178,13 @@ export function BootView({ rebootReason }: { rebootReason?: string }) {
           <div className="grid grid-cols-1 gap-[18px] xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <section className="panel flex flex-col gap-3 p-[18px]" aria-label={m.boot_reboot()}>
               <h2 className="h2">{m.boot_reboot()}</h2>
-              {rebootReason && <p className="m-0 text-[13px] text-[#e3b341]">{m.boot_recommended({ reason: rebootReason })}</p>}
+              {rebootReason && <p className="m-0 text-[13px] text-warn-fg">{m.boot_recommended({ reason: rebootReason })}</p>}
               <p className="m-0 text-[13px] text-muted">
                 {m.boot_rebootText({
                   entry: (def ? `${def.title}${def.version ? ` ${def.version}` : ''}` : undefined) ?? '',
                   hasEntry: String(!!(def ? `${def.title}${def.version ? ` ${def.version}` : ''}` : undefined)),
                 })}
-                {jobs.running && <span className="text-[#e3b341]">{m.boot_jobRunning({ title: jobs.running.title })}</span>}
+                {jobs.running && <span className="text-warn-fg">{m.boot_jobRunning({ title: jobs.running.title })}</span>}
               </p>
               {oneshot && (
                 <p className="m-0 flex flex-wrap items-center gap-2 text-[13px]">
@@ -302,7 +302,7 @@ export function BootView({ rebootReason }: { rebootReason?: string }) {
                         <td>
                           <div className="font-medium">{e.title}</div>
                           <div className="font-mono text-[12px] text-muted">{e.version ?? e.id}</div>
-                          {e.missing.length > 0 && <div className="text-[12px] text-[#ff8a80]">{m.boot_missing({ files: e.missing.join(', ') })}</div>}
+                          {e.missing.length > 0 && <div className="text-[12px] text-bad-fg">{m.boot_missing({ files: e.missing.join(', ') })}</div>}
                         </td>
                         <td>
                           <div className="flex flex-wrap gap-1.5">
@@ -591,7 +591,7 @@ export function BootView({ rebootReason }: { rebootReason?: string }) {
               )}
               {reboot.firmware && <p className="m-0">{m.boot_firmwareStays()}</p>}
               <p className="m-0">{m.boot_allStopped()}</p>
-              {jobs.running && <p className="m-0 text-[#e3b341]">{m.boot_jobAborted({ title: jobs.running.title })}</p>}
+              {jobs.running && <p className="m-0 text-warn-fg">{m.boot_jobAborted({ title: jobs.running.title })}</p>}
             </div>
           }
           confirm={reboot.firmware ? m.boot_rebootFirmware() : m.boot_rebootNow()}

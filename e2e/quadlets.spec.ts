@@ -24,11 +24,16 @@ test.describe
   .serial('Quadlets', () => {
     test('edit in the form, same file in the text view, save with diff and restart, history', async ({ page }) => {
       await login(page)
-      await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Units' }).click()
-      await page.getByRole('tab', { name: 'Quadlet-Dateien' }).click()
+      await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste' }).click()
+      // every Quadlet file, also those without a unit yet
+      await page.getByRole('link', { name: 'Quadlet-Dateien' }).click()
       await expect(page).toHaveURL(/\/quadlets/)
       await expect(page.getByTestId('quadlet-file')).toHaveCount(5)
-      await page.getByTestId('quadlet-file').filter({ hasText: 'jellyfin.container' }).click()
+      // a service is edited on its own page
+      await page.getByRole('link', { name: 'Dienste', exact: true }).first().click()
+      await page.getByTestId('unit-row').getByRole('link', { name: 'jellyfin', exact: true }).click()
+      await page.getByRole('link', { name: 'Konfiguration' }).click()
+      await expect(page).toHaveURL('/units/jellyfin?tab=config')
       const editor = page.getByRole('region', { name: 'Editor jellyfin.container' })
       await expect(editor).toContainText('erzeugt jellyfin.service')
 
@@ -88,10 +93,13 @@ test.describe
       await expect(page.getByTestId('quadlet-file').filter({ hasText: 'backend.network' })).toBeVisible()
     })
 
-    test('new container from the units page opens the dialog in the editor', async ({ page }) => {
+    test('"New service › Container from a template" opens the dialog in the editor', async ({ page }) => {
       await login(page)
       await page.goto('/units')
-      await page.getByRole('link', { name: '+ Neuer Container' }).click()
+      await page.getByRole('button', { name: 'Neuer Dienst' }).click()
+      const menu = page.getByRole('menu', { name: 'Neuer Dienst' })
+      await expect(menu.getByRole('menuitem')).toHaveText(['Container aus Vorlage …', 'Aus docker-compose importieren …', 'systemd-Dienst …', 'Geplanter Job …'])
+      await menu.getByRole('menuitem', { name: 'Container aus Vorlage …' }).click()
       const dialog = page.getByRole('dialog', { name: 'Neue Quadlet-Datei' })
       await expect(dialog).toBeVisible()
       await dialog.getByRole('button', { name: 'Abbrechen' }).click()
@@ -119,8 +127,8 @@ test.describe
 
     test('podman settings: timer, global auto-update, registries.conf with TOML check', async ({ page }) => {
       await login(page)
-      await page.goto('/quadlets?tab=settings') // old link: the settings moved to the System page
-      await expect(page).toHaveURL(/\/system\?tab=podman/)
+      await page.goto('/quadlets?tab=settings') // old link: the settings moved to the Podman page
+      await expect(page).toHaveURL('/podman?tab=settings')
       const timer = page.getByRole('region', { name: 'Automatische Updates' })
       await expect(timer).toContainText('Podman 5.6.1')
       await timer.getByLabel('Zeitplan (OnCalendar)').fill('Mon *-*-* 04:00')

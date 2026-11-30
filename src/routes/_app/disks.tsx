@@ -1,4 +1,4 @@
-import { createFileRoute, Link, redirect } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 import { useActions } from '~/components/Actions'
 import { BusyButton, useBusy } from '~/components/Busy'
@@ -10,6 +10,7 @@ import { InstallHint } from '~/components/InstallHint'
 import { Modal } from '~/components/Modal'
 import { MountsView } from '~/components/Mounts'
 import { PageHeader } from '~/components/PageHeader'
+import { PageTabs } from '~/components/PageTabs'
 import { Pill, type Tone } from '~/components/Status'
 import { useToast } from '~/components/Toast'
 import { useGuardedApi } from '~/components/Unlock'
@@ -66,14 +67,14 @@ function DisksPage() {
   return (
     <>
       <PageHeader title={m.disks_page_title()} subtitle={mounts ? m.disks_page_subtitleMounts() : m.disks_page_subtitleSmart()} />
-      <div role="tablist" aria-label={m.disks_page_area()} className="flex flex-wrap gap-1.5">
-        <Link to="/disks" search={{}} role="tab" aria-selected={!mounts} className={`seg ${!mounts ? 'on' : ''}`}>
-          SMART
-        </Link>
-        <Link to="/disks" search={{ tab: 'mounts' }} role="tab" aria-selected={mounts} className={`seg ${mounts ? 'on' : ''}`}>
-          {m.disks_page_mountsTab()}
-        </Link>
-      </div>
+      <PageTabs
+        label={m.disks_page_area()}
+        current={mounts ? 'mounts' : 'smart'}
+        tabs={[
+          { key: 'smart', label: 'SMART', link: { to: '/disks', search: {} } },
+          { key: 'mounts', label: m.disks_page_mountsTab(), link: { to: '/disks', search: { tab: 'mounts' } } },
+        ]}
+      />
       {mounts ? <MountsView /> : <Smart />}
     </>
   )
@@ -131,7 +132,7 @@ function Smart() {
           </button>
         </div>
       )}
-      {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+      {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!report && !error && <p className="m-0 text-muted">{m.disks_smart_loading()}</p>}
       {report && !report.installed && (
         <section className="panel" aria-label={m.disks_smart_installLabel()}>
@@ -147,7 +148,7 @@ function Smart() {
               <span className="font-mono">{disk.name}</span> {disk.model ? `(${disk.model})` : ''}: {a.reasons.map(describeReason).join(' · ')}
             </p>
           ))}
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] text-[#c9d1d9]">
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] text-fg-2">
             {hints.map((h) => (
               <li key={h}>→ {hintText(h)}</li>
             ))}
@@ -190,7 +191,7 @@ function Smart() {
 }
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: Tone }) {
-  const color = tone === 'bad' ? 'text-[#ff8a80]' : tone === 'warn' ? 'text-[#e3b341]' : 'text-fg'
+  const color = tone === 'bad' ? 'text-bad-fg' : tone === 'warn' ? 'text-warn-fg' : 'text-fg'
   return (
     <div className="flex min-w-[96px] flex-col">
       <span className="label-caps">{label}</span>
@@ -272,7 +273,7 @@ function DiskCard({
         <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px]" aria-label={m.disks_card_findings()}>
           {a.reasons.map((r, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: derived findings in a fixed order
-            <li key={i} className={a.level === 'critical' ? 'text-[#ff8a80]' : 'text-[#e3b341]'}>
+            <li key={i} className={a.level === 'critical' ? 'text-bad-fg' : 'text-warn-fg'}>
               {describeReason(r)}
             </li>
           ))}
@@ -338,10 +339,10 @@ function DetailDialog({ disk: d, baseline, onClose }: { disk: SmartDisk | null; 
   const counters = trends
     ? (
         [
-          ['realloc', m.disks_card_reallocated(), '#e3b341'],
-          ['pending', m.disks_card_pending(), '#ff8a80'],
+          ['realloc', m.disks_card_reallocated(), 'var(--color-warn-fg)'],
+          ['pending', m.disks_card_pending(), 'var(--color-bad-fg)'],
           ['crc', m.disks_detail_crcErrors(), 'var(--color-accent-2)'],
-          ['media', m.disks_card_mediaErrors(), '#ff8a80'],
+          ['media', m.disks_card_mediaErrors(), 'var(--color-bad-fg)'],
         ] as const
       ).filter(([k]) => trends[k]?.length)
     : []
@@ -386,7 +387,7 @@ function DetailDialog({ disk: d, baseline, onClose }: { disk: SmartDisk | null; 
               <HistoryChart
                 detailed
                 label={`${d.name} ${m.disks_card_temperature()}`}
-                series={[{ label: m.disks_card_temperature(), color: '#e3b341', points: trends.temp }]}
+                series={[{ label: m.disks_card_temperature(), color: 'var(--color-warn-fg)', points: trends.temp }]}
                 span={span}
                 now={now}
                 format={(v) => `${Math.round(v)} °C`}
@@ -457,7 +458,7 @@ function DetailDialog({ disk: d, baseline, onClose }: { disk: SmartDisk | null; 
                   {d.attributes.map((x) => {
                     const lvl = attributeLevel(x, baseline)
                     return (
-                      <tr key={x.id} className={lvl === 'critical' ? 'text-[#ff8a80]' : lvl === 'warning' ? 'text-[#e3b341]' : ''}>
+                      <tr key={x.id} className={lvl === 'critical' ? 'text-bad-fg' : lvl === 'warning' ? 'text-warn-fg' : ''}>
                         <td className="font-mono text-[12px]">{x.id}</td>
                         <td className="text-[12px]">
                           {x.name}
@@ -480,7 +481,7 @@ function DetailDialog({ disk: d, baseline, onClose }: { disk: SmartDisk | null; 
               {d.selfTests.slice(0, 5).map((st, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: the drive's self-test log, newest first, without ids
                 <div key={i} className="flex gap-3 text-[12px]">
-                  <span className={st.passed ? 'text-[#7ee2a8]' : 'text-[#ff8a80]'}>{st.passed ? '✓' : '✗'}</span>
+                  <span className={st.passed ? 'text-ok-fg' : 'text-bad-fg'}>{st.passed ? '✓' : '✗'}</span>
                   <span className="w-[120px]">{st.type}</span>
                   <span className="grow">{st.status}</span>
                   {st.hours !== undefined && <span className="font-mono text-subtle">{m.disks_detail_atHours({ h: st.hours })}</span>}
@@ -507,7 +508,7 @@ function TempSensorNote({ gap }: { gap: TempSensorGap }) {
         <p className="m-0 text-muted">{m.disks_temp_noSensor({ disks })}</p>
       ) : (
         <>
-          <p className="m-0 text-[#e3b341]">{m.disks_temp_noModule({ disks })}</p>
+          <p className="m-0 text-warn-fg">{m.disks_temp_noModule({ disks })}</p>
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1">
             <span className="text-muted">{m.disks_temp_loadNow()}</span>
             <code className="font-mono text-[12px] break-all select-all">sudo modprobe drivetemp</code>

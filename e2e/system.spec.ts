@@ -24,8 +24,8 @@ test.describe
   .serial('System', () => {
     test('updates: news, packages, AUR, images and the system upgrade with live output', async ({ page }) => {
       await login(page)
-      await page.getByRole('navigation').getByRole('link', { name: 'System' }).click()
-      await expect(page.getByRole('heading', { name: 'System', exact: true })).toBeVisible()
+      await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Updates' }).click()
+      await expect(page.getByRole('heading', { name: 'Updates', exact: true, level: 1 })).toBeVisible()
 
       const news = page.getByRole('region', { name: 'Arch-News' })
       await expect(news).toContainText('Manual intervention for pacman 7.0.0')

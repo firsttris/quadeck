@@ -12,7 +12,10 @@ async function login(page: Page) {
 
 test('hardware: opened from the host card, spec sheet with slots, GPU line, USB path, warnings', async ({ page }) => {
   await login(page)
-  await page.getByRole('link', { name: /Hardware dieses Rechners/ }).click()
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: /nas-01/ })
+    .click() // the host in the top bar
   await expect(page).toHaveURL(/\/hardware/)
   await expect(page.getByRole('heading', { name: 'Hardware', level: 1 })).toBeVisible()
   const warnings = page.getByRole('region', { name: 'Hinweise zur Hardware' })

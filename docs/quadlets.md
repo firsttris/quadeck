@@ -1,13 +1,31 @@
 # Units and Quadlets
 
-## Units page
+## Services
 
-**Units** lists everything systemd runs for you: Quadlet units with their container, plain
-services, timers, sockets and containers without a unit. Three tabs show the same units from
-different sides: **Units** (the list), **Quadlet files** (the [editor](#quadlet-editor)) and
-**Usage over time** (CPU and RAM per container over days, [below](#usage-over-time)). Filters in
-the list: *All*, *Containers*, *Services*, *Timers* (this one opens the
-[timer editor](systemd.md#timers)), *Sockets* and *Failed*.
+**Services** lists everything systemd runs for you, one row per service: Quadlet units with their
+container, plain services, scheduled jobs and containers without a unit. A service is a systemd
+unit; a Quadlet file is how it is defined, a timer or socket how it starts. So a timer or socket
+that starts a listed service is part of that service's row: the *Starts* column says *at boot*,
+*by hand*, the schedule (*daily 03:30*) or *on connection*. *Kind* says what it is (container,
+network, volume, service, one-shot …).
+
+Filters: *All*, *Containers* (containers and every unit a Quadlet file makes), *System
+services*, *Scheduled* (this one opens the [timer editor](systemd.md#timers)) and *Problems only*.
+**New service** asks what to create: a container from a template, a docker-compose import, a
+systemd service or a scheduled job. The tab **Usage over time** compares containers over days
+([below](#usage-over-time)).
+
+A click on a name opens the service's page (`/units/<name>`):
+
+- **Overview**: the facts (how it starts and the next run, the app on the start page, image,
+  ports, network, type), CPU and memory while it runs, and why it failed.
+- **Configuration**: the Quadlet file in the [editor](#quadlet-editor), or the unit's files in the
+  [systemd editor](systemd.md).
+- **Log**: its journal, live.
+- **Usage**: CPU and memory over time (containers).
+
+**Quadlet files** (a button on the list) shows every file in `/etc/containers/systemd`, also those
+that have not produced a unit yet.
 
 Every Quadlet file has a row, also when systemd does not list its unit: a Quadlet without autostart
 that is stopped is unloaded by systemd after a `daemon-reload` (nothing wants it). Its row stays,
@@ -195,7 +213,7 @@ know what is left. `.network` files and other Quadlets the container referred to
 
 ## Podman settings
 
-The **Podman** tab on the System page (next to the container image updates):
+The **Podman** page, tab *Auto-update and configuration*:
 
 - **`podman-auto-update.timer`**: on/off and schedule. Custom schedules are written as a drop-in
   `/etc/systemd/system/podman-auto-update.timer.d/50-quadeck.conf` after

@@ -22,7 +22,7 @@ interface ChartDef {
 
 const ACCENT = 'var(--color-accent)'
 const VIOLET = 'var(--color-accent-2)'
-const AMBER = '#e3b341'
+const AMBER = 'var(--color-warn-fg)'
 
 const FORMAT: Record<Unit, (v: number) => string> = {
   pct: (v) => `${num(v * 100, v < 0.1 ? 1 : 0)} %`,
@@ -168,7 +168,7 @@ export function MetricCard({ id, snapshot, history, now, onOpen }: { id: MetricC
   return (
     <button
       type="button"
-      className="no-drag @container flex h-full min-h-[120px] w-full cursor-pointer flex-col rounded-[inherit] text-left transition-colors duration-200 hover:bg-[rgba(255,255,255,.025)]"
+      className="no-drag @container flex h-full min-h-[120px] w-full cursor-pointer flex-col rounded-[inherit] text-left transition-colors duration-200 hover:bg-white/[.025]"
       aria-label={m.overview_metrics_openHistory({ label: metricLabel(id) })}
       data-testid={`metric-card-${id}`}
       onClick={() => {

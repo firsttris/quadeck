@@ -72,7 +72,7 @@ export function Devices() {
     })
   }, [view, filter, query])
 
-  if (!view) return error ? <p className="m-0 text-[13px] text-[#e3b341]">{error}</p> : <p className="m-0 text-muted">{m.network_loading()}</p>
+  if (!view) return error ? <p className="m-0 text-[13px] text-warn-fg">{error}</p> : <p className="m-0 text-muted">{m.network_loading()}</p>
   const online = view.devices.filter((d) => d.online).length
   const fresh = view.devices.filter((d) => isNew(d, view.since)).length
   const current = view.devices.find((d) => d.key === open)

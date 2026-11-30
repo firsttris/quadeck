@@ -6,12 +6,11 @@ import type { Snapshot } from '~/shared/types'
 export type PaletteAction =
   | {
       kind: 'navigate'
-      to: '/' | '/services' | '/units' | '/journal' | '/system' | '/quadlets' | '/shares' | '/backups' | '/ssh' | '/disks' | '/files' | '/users' | '/hardware'
+      to: '/' | '/services' | '/units' | '/journal' | '/system' | '/quadlets' | '/shares' | '/backups' | '/ssh' | '/disks' | '/files' | '/users' | '/hardware' | '/podman' | '/settings'
       search?: Record<string, string>
     }
   | { kind: 'open'; url: string }
   | { kind: 'unit'; action: 'start' | 'stop' | 'restart'; name: string }
-  | { kind: 'motion'; level: 'off' | 'subtle' | 'strong' }
   | { kind: 'theme'; theme: Theme }
 
 export interface PaletteItem {
@@ -35,13 +34,6 @@ export function paletteItems(s: Omit<Snapshot, 'system'>, readonly: boolean): Pa
       keywords: 'dashboard widgets layout bearbeiten edit hinzufügen add',
       action: { kind: 'navigate', to: '/', search: { edit: '1' } },
     },
-    {
-      id: 'p:/services',
-      section: 'Seiten',
-      label: msg(m.services_page_title),
-      keywords: 'services dienste apps links lesezeichen bookmarks start launcher kacheln tiles',
-      action: { kind: 'navigate', to: '/services' },
-    },
     { id: 'p:/units', section: 'Seiten', label: 'Units', keywords: 'container dienste systemd quadlets services', action: { kind: 'navigate', to: '/units' } },
     { id: 'p:/units?failed', section: 'Seiten', label: msg(m.palette_page_failedUnits), keywords: 'failed fehler error', action: { kind: 'navigate', to: '/units', search: { filter: 'failed' } } },
     { id: 'p:/journal', section: 'Seiten', label: 'Journal', keywords: 'logs journalctl', action: { kind: 'navigate', to: '/journal' } },
@@ -54,18 +46,32 @@ export function paletteItems(s: Omit<Snapshot, 'system'>, readonly: boolean): Pa
       action: { kind: 'navigate', to: '/quadlets', search: { new: 'true' } },
     },
     {
-      id: 'p:/system?boot',
+      id: 'p:/hardware?boot',
       section: 'Seiten',
       label: msg(m.palette_page_bootRestart),
       keywords: 'neustart reboot boot systemd-boot bootctl kernel parameter cmdline uefi bios restart',
-      action: { kind: 'navigate', to: '/system', search: { tab: 'boot' } },
+      action: { kind: 'navigate', to: '/hardware', search: { tab: 'boot' } },
     },
     {
-      id: 'p:/system?podman',
+      id: 'p:/podman?settings',
       section: 'Seiten',
       label: msg(m.palette_page_podmanSettings),
       keywords: 'auto-update timer registries containers.conf podman settings',
-      action: { kind: 'navigate', to: '/system', search: { tab: 'podman' } },
+      action: { kind: 'navigate', to: '/podman', search: { tab: 'settings' } },
+    },
+    {
+      id: 'p:/podman',
+      section: 'Seiten',
+      label: msg(m.palette_page_podman),
+      keywords: 'podman images volumes aufräumen speicher prune secrets passwörter cleanup storage passwords',
+      action: { kind: 'navigate', to: '/podman' },
+    },
+    {
+      id: 'p:/settings',
+      section: 'Seiten',
+      label: msg(m.settings_title),
+      keywords: 'einstellungen darstellung farbschema sprache passkeys abmelden plugins settings appearance theme language logout',
+      action: { kind: 'navigate', to: '/settings' },
     },
     { id: 'p:/shares', section: 'Seiten', label: msg(m.shares_page_title), keywords: 'shares smb samba nfs exports netzlaufwerk freigaben network drive', action: { kind: 'navigate', to: '/shares' } },
     {
@@ -114,13 +120,6 @@ export function paletteItems(s: Omit<Snapshot, 'system'>, readonly: boolean): Pa
       keywords: 'system pakete deinstallieren entfernen verwaist orphans packages installed uninstall remove',
       action: { kind: 'navigate', to: '/system', search: { tab: 'packages' } },
     },
-    ...(['off', 'subtle', 'strong'] as const).map((level) => ({
-      id: `motion:${level}`,
-      section: 'Seiten' as const,
-      label: msg(m.motion_paletteItem, { level: msg({ off: m.motion_off, subtle: m.motion_subtle, strong: m.motion_strong }[level]) }),
-      keywords: 'animationen animation bewegung effekte motion effects aus dezent kräftig off subtle strong',
-      action: { kind: 'motion' as const, level },
-    })),
     ...THEMES.map((theme) => ({
       id: `theme:${theme}`,
       section: 'Seiten' as const,

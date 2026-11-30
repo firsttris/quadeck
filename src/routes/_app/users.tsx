@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useActions } from '~/components/Actions'
+import { AccessTabs } from '~/components/AreaTabs'
 import { BusyButton } from '~/components/Busy'
 import { Glyph } from '~/components/Glyph'
 import { Modal } from '~/components/Modal'
@@ -70,14 +71,15 @@ function UsersPage() {
 
   return (
     <>
-      <PageHeader title={m.users_title()} subtitle={m.users_subtitle()}>
+      <PageHeader title={m.access_title()} subtitle={m.users_subtitle()}>
         {!readonly && state && (
           <button type="button" className="btn sm primary" onClick={() => setCreating(true)}>
             <Glyph name="plus" size={13} /> {m.users_newUser()}
           </button>
         )}
       </PageHeader>
-      {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+      <AccessTabs current="users" />
+      {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!state && !error && <p className="m-0 text-muted">{m.users_loading()}</p>}
       {state && (
         <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-[320px_minmax(0,1fr)]">
@@ -89,7 +91,7 @@ function UsersPage() {
                 search={{ user: a.name }}
                 data-testid="account"
                 aria-current={selected?.name === a.name ? 'true' : undefined}
-                className={`flex items-center gap-3 border-b border-line px-[18px] py-[10px] last:border-b-0 hover:bg-[rgba(255,255,255,.03)] ${selected?.name === a.name ? 'bg-accent/10' : ''}`}
+                className={`flex items-center gap-3 border-b border-line px-[18px] py-[10px] last:border-b-0 hover:bg-white/3 ${selected?.name === a.name ? 'bg-accent/10' : ''}`}
               >
                 <Dot tone={a.locked ? 'bad' : 'ok'} label={a.locked ? m.users_locked() : m.users_active()} />
                 <div className="min-w-0 grow">
@@ -219,7 +221,7 @@ function AccountDetail({
           <label className={label}>
             {m.users_detail_fullName()}
             <input className="field" value={fullName} disabled={readonly} onChange={(e) => setFullName(e.target.value)} />
-            {fullNameProblem(fullName) && <span className="font-normal text-[#ff8a80]">{fullNameProblem(fullName)}</span>}
+            {fullNameProblem(fullName) && <span className="font-normal text-bad-fg">{fullNameProblem(fullName)}</span>}
           </label>
           <label className={label}>
             {m.users_detail_shell()}
@@ -280,7 +282,7 @@ function AccountDetail({
           <span className="text-muted">{a.hasPassword ? m.users_login_passwordSet() : m.users_login_noPassword()}</span>
           <span className="text-muted">{m.users_login_keys({ n: a.keys })}</span>
         </div>
-        {!a.hasPassword && !a.keys && !a.locked && <p className="m-0 text-[#e3b341]">{m.users_login_nothing()}</p>}
+        {!a.hasPassword && !a.keys && !a.locked && <p className="m-0 text-warn-fg">{m.users_login_nothing()}</p>}
         {!readonly && (
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn sm" onClick={() => onPassword(false)}>
@@ -377,7 +379,7 @@ function ConfirmChange({
     <Modal open onClose={onClose} title={pending.title} busy={busy}>
       <p className="m-0 text-[13px]">{describeChange(pending.change, state.adminGroup)}</p>
       {problem && (
-        <p role="alert" className="m-0 rounded-[10px] border border-[rgba(248,81,73,.5)] bg-[rgba(248,81,73,.08)] p-3 text-[13px] text-[#ffb4ab]">
+        <p role="alert" className="m-0 rounded-[10px] border border-bad-edge bg-bad-soft p-3 text-[13px] text-bad-fg">
           {problem}
         </p>
       )}
@@ -430,8 +432,8 @@ function PasswordDialog({ name, samba, onClose, onSave }: { name: string; samba:
           {m.users_password_repeat()}
           <input className="field" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
         </label>
-        {problem && <p className="m-0 text-[12px] text-[#e3b341]">{problem}</p>}
-        {again && pw !== again && <p className="m-0 text-[12px] text-[#e3b341]">{m.users_password_mismatch()}</p>}
+        {problem && <p className="m-0 text-[12px] text-warn-fg">{problem}</p>}
+        {again && pw !== again && <p className="m-0 text-[12px] text-warn-fg">{m.users_password_mismatch()}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn" disabled={busy} onClick={onClose}>
             {m.common_cancel()}
@@ -545,7 +547,7 @@ function CreateDialog({ state, onClose, onCreate }: { state: UsersState; onClose
             </div>
           </fieldset>
         )}
-        {problem && <p className="m-0 text-[12px] text-[#e3b341]">{problem}</p>}
+        {problem && <p className="m-0 text-[12px] text-warn-fg">{problem}</p>}
         {ready && <p className="m-0 text-[12px] text-muted">{describeChange(change, state.adminGroup)}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn" disabled={busy} onClick={onClose}>

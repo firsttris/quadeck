@@ -46,6 +46,8 @@ const DATA: RegExp[] = [
   /\$2[aby]\$\d\d\$/,
   // A bcrypt hash in the Caddyfile (random letters)
   /\$2[aby]\$\d\d\$/,
+  // What the demo plugins say about themselves in their plugin.json (written by their authors)
+  /Pi-hole|USV|apcupsd/,
 ]
 
 async function scan(page: Page, where: string): Promise<string[]> {
@@ -120,26 +122,48 @@ test.describe('English', () => {
     page.on('console', (m) => {
       if (m.type() === 'error' && /hydrat/i.test(m.text())) mismatches.push(m.text().slice(0, 300))
     })
+    // Page tabs are links: each part of a page has its own address here.
     const pages = [
       '/',
-      '/services',
       '/units',
       '/units?filter=timer',
-      '/units?filter=socket',
+      '/units?view=usage',
+      '/units/jellyfin',
+      '/units/jellyfin?tab=config',
+      '/units/jellyfin?tab=log',
+      '/units/jellyfin?tab=usage',
+      '/units/smb?tab=config',
+      '/units/backup-offsite',
+      '/podman',
+      '/podman?tab=secrets',
+      '/podman?tab=settings',
       '/journal',
+      '/journal?view=system',
       '/disks',
+      '/disks?tab=mounts',
       '/files',
       '/shares',
       '/backups',
       '/backups?tab=clients',
-      '/ssh',
       '/network',
+      '/network?tab=devices',
+      '/network?tab=ports',
+      '/network?tab=firewall',
+      '/network?tab=proxy',
+      '/network?tab=speed',
       '/system',
-      '/notifications',
-      '/users',
+      '/system?tab=packages',
       '/hardware',
+      '/hardware?tab=power',
+      '/hardware?tab=boot',
+      '/users',
+      '/ssh',
+      '/settings',
+      '/settings?tab=plugins',
+      '/settings?tab=account',
+      '/notifications',
       '/quadlets',
-      '/systemd',
+      '/systemd?new=true',
     ]
     for (const p of pages) {
       await page.goto(p)

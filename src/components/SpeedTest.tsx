@@ -117,7 +117,7 @@ const ARC = (() => {
 })()
 
 const COLORS: Record<Phase, [string, string]> = {
-  ping: ['#8b949e', '#c9d1d9'],
+  ping: ['var(--color-muted)', 'var(--color-fg-2)'],
   down: ['color-mix(in srgb, var(--color-accent) 78%, black)', 'var(--color-accent)'],
   up: ['color-mix(in srgb, var(--color-accent-2) 78%, black)', 'var(--color-accent-2)'],
 }
@@ -162,7 +162,7 @@ function Gauge({ live, idle }: { live: Live | null; idle?: SpeedResult }) {
         return (
           <g key={t}>
             <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgba(255,255,255,.25)" strokeWidth="1.5" />
-            <text x={tx} y={ty + 3} fill="#8b949e" style={{ textAnchor: 'middle', fontSize: 8, fontFamily: 'ui-monospace, monospace' }}>
+            <text x={tx} y={ty + 3} fill="var(--color-muted)" style={{ textAnchor: 'middle', fontSize: 8, fontFamily: 'ui-monospace, monospace' }}>
               {t >= 1000 ? `${t / 1000}G` : t}
             </text>
           </g>
@@ -172,10 +172,10 @@ function Gauge({ live, idle }: { live: Live | null; idle?: SpeedResult }) {
         <line x1="110" y1="110" x2={110 + R - 24} y2="110" stroke={c2} strokeWidth="3" strokeLinecap="round" />
       </g>
       <circle cx="110" cy="110" r="6" fill="var(--color-bg)" stroke={c2} strokeWidth="2" />
-      <text x="110" y="172" fill="#e6edf3" style={{ textAnchor: 'middle', fontSize: 24, fontWeight: 600, fontFamily: 'ui-monospace, monospace' }} data-testid="gauge-value">
+      <text x="110" y="172" fill="var(--color-fg)" style={{ textAnchor: 'middle', fontSize: 24, fontWeight: 600, fontFamily: 'ui-monospace, monospace' }} data-testid="gauge-value">
         {live?.phase === 'ping' ? `${num(live.value)}` : num(value)}
       </text>
-      <text x="110" y="187" fill="#8b949e" style={{ textAnchor: 'middle', fontSize: 9 }}>
+      <text x="110" y="187" fill="var(--color-muted)" style={{ textAnchor: 'middle', fontSize: 9 }}>
         {live?.phase === 'ping' ? 'ms' : `Mbit/s · ${num(mbyte(value))} MB/s`}
       </text>
     </svg>
@@ -278,7 +278,7 @@ export function SpeedTest() {
               return (
                 <li
                   key={p}
-                  className={`relative overflow-hidden rounded-full border px-3 py-1 ${state === 'now' ? 'border-accent/60 text-fg' : state === 'done' ? 'border-line text-[#7ee2a8]' : 'border-line text-muted'}`}
+                  className={`relative overflow-hidden rounded-full border px-3 py-1 ${state === 'now' ? 'border-accent/60 text-fg' : state === 'done' ? 'border-line text-ok-fg' : 'border-line text-muted'}`}
                 >
                   {state === 'now' && <span className="absolute inset-y-0 left-0 bg-accent/15" style={{ width: `${(live?.done ?? 0) * 100}%`, transition: 'width .2s linear' }} />}
                   <span className="relative">
@@ -308,7 +308,7 @@ export function SpeedTest() {
   return (
     <div className="flex flex-col gap-[18px]">
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+        <p role="alert" className="m-0 text-[13px] text-bad-fg">
           {error}
         </p>
       )}
@@ -318,7 +318,7 @@ export function SpeedTest() {
       </div>
       <p className="m-0 text-[12px] text-muted">{m.speed_units()}</p>
       {info?.alert && (
-        <p role="alert" className="m-0 rounded-[10px] border border-[rgba(210,153,34,.5)] bg-[rgba(210,153,34,.08)] p-3 text-[13px] text-[#e3b341]">
+        <p role="alert" className="m-0 rounded-[10px] border border-warn-edge bg-warn-soft p-3 text-[13px] text-warn-fg">
           {info.alert}
         </p>
       )}
@@ -408,7 +408,7 @@ function SpeedChart({ series }: { series: Info['series'] }) {
             label={m.speed_ping()}
             yMin={0}
             format={(v) => `${num(v)} ms`}
-            series={[{ label: m.speed_ping(), color: '#8b949e', points: series.ping }]}
+            series={[{ label: m.speed_ping(), color: 'var(--color-muted)', points: series.ping }]}
           />
         </>
       ) : (

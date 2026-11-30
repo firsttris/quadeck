@@ -106,7 +106,7 @@ export function MountsView() {
         <span className="font-mono">findmnt --verify</span>
         {m.disks_mounts_introAfter()}
       </p>
-      {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+      {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!state && !error && <p className="m-0 text-muted">{m.disks_mounts_reading()}</p>}
       {state && (
         <>
@@ -296,7 +296,7 @@ function EntryRow({
             <Pill tone="idle">{m.disks_mounts_pillNotMounted()}</Pill>
           )}
           {e.bootCritical ? (
-            <span className="text-[12px] text-[#e3b341]" title={m.disks_mounts_blocksBootTitle()}>
+            <span className="text-[12px] text-warn-fg" title={m.disks_mounts_blocksBootTitle()}>
               {m.disks_mounts_blocksBoot()}
             </span>
           ) : (
@@ -410,7 +410,7 @@ function Toggle({ checked, onChange, label, help, warn }: { checked: boolean; on
       <span className="flex flex-col">
         <span className="font-medium text-fg">{label}</span>
         <span className="text-[12px] text-muted">{help}</span>
-        {warn && <span className="text-[12px] text-[#e3b341]">{warn}</span>}
+        {warn && <span className="text-[12px] text-warn-fg">{warn}</span>}
       </span>
     </label>
   )
@@ -570,8 +570,8 @@ function EntryDialog({
             {formatEntry(input).replace(/\t/g, '  ')}
           </pre>
           {check && <Diagnostics items={check.diagnostics} />}
-          {check && check.bootCritical.length > 0 && <p className="m-0 text-[13px] text-[#e3b341]">{m.disks_mounts_wouldBlock()}</p>}
-          {check?.ok && !checking && <p className="m-0 text-[13px] text-[#7ee2a8]">{m.disks_mounts_checked()}</p>}
+          {check && check.bootCritical.length > 0 && <p className="m-0 text-[13px] text-warn-fg">{m.disks_mounts_wouldBlock()}</p>}
+          {check?.ok && !checking && <p className="m-0 text-[13px] text-ok-fg">{m.disks_mounts_checked()}</p>}
           {check?.diagnostics.some((d) => /Treiber für (\S+) fehlt|Driver for (\S+) is missing/.test(d.message)) && FS_PACKAGE[f.vfstype] && (
             <p className="m-0 text-[12px] text-muted">
               {m.disks_mounts_installPackage()} <span className="font-mono">sudo pacman -S {FS_PACKAGE[f.vfstype]}</span>
@@ -654,13 +654,13 @@ function ApplyDialog({
         <p className="m-0 mt-2 text-[12px] text-muted">{m.disks_mounts_rollback()}</p>
       </div>
       {critical && (
-        <label className="flex items-start gap-2 rounded-[10px] border border-[rgba(210,153,34,.5)] p-3 text-[13px] text-[#e3b341]">
+        <label className="flex items-start gap-2 rounded-[10px] border border-warn-edge p-3 text-[13px] text-warn-fg">
           <input type="checkbox" className="mt-[3px]" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
           <span>{m.disks_mounts_confirmCritical({ targets: check.bootCritical.join(', ') })}</span>
         </label>
       )}
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+        <p role="alert" className="m-0 text-[13px] text-bad-fg">
           {error}
         </p>
       )}

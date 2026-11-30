@@ -62,7 +62,7 @@ function SharesPage() {
   return (
     <>
       <PageHeader title={m.shares_page_title()} subtitle={m.shares_page_subtitle()} />
-      {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+      {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!state && !error && <p className="m-0 text-muted">{m.shares_page_loading()}</p>}
       {state && (
         <div className="grid grid-cols-1 gap-[18px] xl:grid-cols-2">
@@ -326,7 +326,7 @@ function SmbDialog({ open, original, onClose, onNext }: { open: boolean; origina
           </label>
         </div>
         {errors.length > 0 && s.name && (
-          <ul className="m-0 list-none p-0 text-[13px] text-[#ff8a80]" role="alert">
+          <ul className="m-0 list-none p-0 text-[13px] text-bad-fg" role="alert">
             {errors.map((e) => (
               <li key={e}>{e}</li>
             ))}
@@ -526,7 +526,7 @@ function NfsDialog({ open, original, onClose, onNext }: { open: boolean; origina
           {spec.path} {spec.clients.map((c) => `${c.host}(${c.options.join(',')})`).join(' ')}
         </p>
         {errors.length > 0 && (
-          <ul className="m-0 list-none p-0 text-[13px] text-[#ff8a80]" role="alert">
+          <ul className="m-0 list-none p-0 text-[13px] text-bad-fg" role="alert">
             {errors.map((e) => (
               <li key={e}>{e}</li>
             ))}
@@ -596,14 +596,14 @@ function PreviewDialog({
           </p>
           <DiffView before={preview.before} after={preview.after} />
           {preview.warnings.map((w) => (
-            <p key={w} className="m-0 text-[13px] text-[#e3b341]">
+            <p key={w} className="m-0 text-[13px] text-warn-fg">
               {w}
             </p>
           ))}
         </>
       )}
       {error && (
-        <p role="alert" className="m-0 text-[13px] text-[#ff8a80]">
+        <p role="alert" className="m-0 text-[13px] text-bad-fg">
           {error}
         </p>
       )}

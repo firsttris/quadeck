@@ -294,8 +294,8 @@ export function JournalBrowser({ filters, onChange }: { filters: SystemFilters; 
         ) : (
           <>
             <span data-testid="sys-count">{m.journal_sys_count({ count: String(entries.length), more: String(more) })}</span>
-            {errors > 0 && <span className="text-[#ff8a80]">{m.journal_sys_errors({ count: String(errors) })}</span>}
-            {warnings > 0 && <span className="text-[#e3b341]">{m.journal_sys_warnings({ count: String(warnings) })}</span>}
+            {errors > 0 && <span className="text-bad-fg">{m.journal_sys_errors({ count: String(errors) })}</span>}
+            {warnings > 0 && <span className="text-warn-fg">{m.journal_sys_warnings({ count: String(warnings) })}</span>}
           </>
         )}
         {filters.src && (
@@ -320,15 +320,15 @@ export function JournalBrowser({ filters, onChange }: { filters: SystemFilters; 
                 title={m.journal_sys_bucket({ from: dateTime(b.from), to: dateTime(b.to), count: String(n), errors: String(b.err) })}
               >
                 <span className="block bg-accent/50" style={{ height: `${(b.rest / Math.max(1, n)) * 100}%` }} />
-                <span className="block bg-[#e3b341]" style={{ height: `${(b.warn / Math.max(1, n)) * 100}%` }} />
-                <span className="block bg-[#ff8a80]" style={{ height: `${(b.err / Math.max(1, n)) * 100}%` }} />
+                <span className="block bg-warn-fg" style={{ height: `${(b.warn / Math.max(1, n)) * 100}%` }} />
+                <span className="block bg-bad-fg" style={{ height: `${(b.err / Math.max(1, n)) * 100}%` }} />
               </div>
             )
           })}
         </div>
       )}
 
-      {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+      {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
 
       <div className="panel overflow-hidden" role="list" aria-label={m.journal_sys_entries()} data-testid="sys-journal">
         {!loading && !error && entries.length === 0 && (
@@ -406,7 +406,7 @@ function EntryDialog({ entry, onClose, onFilter, onCopied }: { entry: SystemJour
   return (
     <Modal open title={m.journal_sys_detailTitle()} onClose={onClose} wide>
       <pre
-        className={`m-0 rounded-[8px] border border-line bg-surface p-3 font-mono text-[12.5px] whitespace-pre-wrap break-words ${entry.priority <= 3 ? 'text-[#ff8a80]' : entry.priority === 4 ? 'text-[#e3b341]' : ''}`}
+        className={`m-0 rounded-[8px] border border-line bg-surface p-3 font-mono text-[12.5px] whitespace-pre-wrap break-words ${entry.priority <= 3 ? 'text-bad-fg' : entry.priority === 4 ? 'text-warn-fg' : ''}`}
       >
         {entry.message}
       </pre>
@@ -422,7 +422,7 @@ function EntryDialog({ entry, onClose, onFilter, onCopied }: { entry: SystemJour
       </dl>
       <details>
         <summary className="cursor-pointer text-[13px] text-muted">{m.journal_sys_fields()}</summary>
-        {error && <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>}
+        {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
         {!fields && !error && <Spinner />}
         {fields && (
           <table className="tbl mt-2">

@@ -221,7 +221,7 @@ test('backups: switch off, the target first, then the plan; the notification rul
 test('backups: target for clients, a client connected first and planned after, tasks, disable and remove it', async ({ page }) => {
   await login(page)
   await page.goto('/backups')
-  await page.getByRole('tab', { name: 'Clients' }).click()
+  await page.getByRole('link', { name: 'Clients', exact: true }).click()
   await expect(page).toHaveURL('/backups?tab=clients')
   const target = page.getByRole('region', { name: 'Backup-Ziel' })
   await expect(target).toContainText('http://nas-01.local:8000')

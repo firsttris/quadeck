@@ -94,7 +94,7 @@ export function TerminalPage({ container, type }: { container?: string; type?: T
     })
   }
 
-  if (error) return <p className="m-0 text-[13px] text-[#e3b341]">{error}</p>
+  if (error) return <p className="m-0 text-[13px] text-warn-fg">{error}</p>
   if (!state) return <p className="m-0 text-muted">{m.terminal_loading()}</p>
 
   return (
@@ -114,7 +114,7 @@ export function TerminalPage({ container, type }: { container?: string; type?: T
             {tabs.map((t) => (
               <div
                 key={t.id}
-                className={`-mb-px flex items-center gap-2 rounded-t-[8px] border px-3 py-1.5 text-[13px] ${active === t.id ? 'border-edge border-b-[#0d1117] bg-[#0d1117]' : 'border-line text-subtle'}`}
+                className={`-mb-px flex items-center gap-2 rounded-t-[8px] border px-3 py-1.5 text-[13px] ${active === t.id ? 'border-edge border-b-[#0d1117] bg-well' : 'border-line text-subtle'}`}
               >
                 <button type="button" role="tab" aria-selected={active === t.id} className="flex items-center gap-2" onClick={() => setActive(t.id)}>
                   {t.kind === 'container' && <span className="rounded-[4px] bg-accent-2 px-1 text-[10px] font-semibold text-bg">CT</span>}
@@ -321,7 +321,7 @@ function TerminalView({ info, visible, font, full, type }: { info: TerminalInfo;
 
   return (
     <div className={visible ? 'flex min-h-0 flex-col' : 'hidden'} data-testid="terminal-view">
-      <div className="relative rounded-b-[10px] border border-t-0 border-edge bg-[#0d1117] p-2">
+      <div className="relative rounded-b-[10px] border border-t-0 border-edge bg-well p-2">
         <div ref={box} className={full ? 'h-[calc(100vh-150px)]' : 'h-[60vh] min-h-[320px]'} role="group" aria-label={m.terminal_screen({ label: info.label })} />
         {status === 'lost' && (
           <div className="absolute inset-x-0 bottom-3 flex justify-center">
