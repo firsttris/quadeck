@@ -92,6 +92,42 @@ export interface RemovalPlan {
   binds: string[]
 }
 
+/** A .build Quadlet: what it builds, from which Containerfile, and which containers run the image. */
+export interface BuildInfo {
+  /** ImageTag=: the name the image gets. */
+  tag?: string
+  /** File= as written, and as an absolute path where it can be worked out. */
+  file?: string
+  containerfile?: string
+  /** SetWorkingDirectory=: the build context. */
+  context?: string
+  /** Container Quadlets whose Image= is this build (by file name or by its tag). */
+  users: { name: string; unit: string }[]
+}
+
+const isAbs = (p?: string) => !!p && p.startsWith('/')
+const dirOf = (p: string) => p.replace(/\/[^/]*$/, '') || '/'
+
+/** The facts of a .build file; `dir` is the Quadlet directory (relative paths are resolved from there). */
+export function buildInfo(name: string, files: { name: string; content: string }[], dir: string): BuildInfo {
+  const self = files.find((f) => f.name === name)
+  if (!self || quadletType(name) !== 'build') return { users: [] }
+  const one = (k: string) => getValues(self.content, 'Build', k).filter(Boolean).at(-1)
+  const tag = one('ImageTag')
+  const file = one('File')
+  const context = one('SetWorkingDirectory')
+  const here = dirOf(`${dir}/${name}`)
+  // The Containerfile: absolute, or relative to the build context (an absolute path, or "file": next to the .build file).
+  const base = isAbs(context) ? context : context === 'file' || !context ? here : undefined
+  const containerfile = file ? (isAbs(file) ? file : base && !/^https?:/.test(file) ? `${base}/${file.replace(/^\.\//, '')}` : undefined) : base ? `${base}/Containerfile` : undefined
+  const short = name.split('/').pop()!
+  const users = files
+    .filter((f) => quadletType(f.name) === 'container')
+    .filter((f) => getValues(f.content, 'Container', 'Image').some((img) => img === short || img === name || (!!tag && img === tag)))
+    .map((f) => ({ name: f.name, unit: quadletUnit(f.name) }))
+  return { tag, file, containerfile, context, users }
+}
+
 const QUADLET_SECTION_OF: Partial<Record<QuadletType, string>> = { container: 'Container', pod: 'Pod' }
 const VOLUME_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/
 const IMAGE_NAME = /^[A-Za-z0-9][A-Za-z0-9._/:@-]*$/

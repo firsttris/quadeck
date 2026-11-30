@@ -105,6 +105,7 @@ export interface Privileged
   sshService(token: string | undefined, action: 'start' | 'restart' | 'enable'): Promise<SshState>
   smartSelfTest(token: string | undefined, disk: string, type: SelfTestType): Promise<SmartReport>
   makeDir(token: string | undefined, path: string): Promise<void>
+  makeFile(token: string | undefined, path: string): Promise<void>
   renamePath(token: string | undefined, path: string, newName: string): Promise<void>
   /** Text file for the editor; keys and secrets only when unlocked (423 otherwise). */
   readTextFile(token: string | undefined, path: string): Promise<TextFile>

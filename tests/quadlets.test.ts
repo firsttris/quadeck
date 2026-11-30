@@ -6,7 +6,7 @@ import { diffLines, hunks, MAX_EDITS } from '~/lib/diff'
 import { generatedUnit, generatorDiagnostics, missingReferences, SystemPodmanAdmin } from '~/server/quadlets/backend'
 import { composeToQuadlets } from '~/server/quadlets/compose'
 import { getValue, getValues, lintQuadlet, parseIni, setValues } from '~/shared/ini'
-import { assertQuadletName, quadletBoots, quadletUnit, removalPlan, withQuadletBoot } from '~/shared/quadlets'
+import { assertQuadletName, buildInfo, quadletBoots, quadletUnit, removalPlan, withQuadletBoot } from '~/shared/quadlets'
 import { getToml, setToml } from '~/shared/toml-edit'
 
 const FILE = `# Jellyfin
@@ -508,5 +508,38 @@ describe('start at boot', () => {
     await admin.setQuadletBoot('web.container', false)
     expect(calls).toEqual(['Reload'])
     expect(quadletBoots(readFileSync(join(dir, 'web.container'), 'utf8'))).toBe(false)
+  })
+})
+
+describe('build files', () => {
+  const D = '/etc/containers/systemd'
+  const files = [
+    { name: 'tools.build', content: '[Build]\nImageTag=localhost/tools:latest\nSetWorkingDirectory=/srv/tools\nFile=Containerfile\n' },
+    { name: 'tools.container', content: '[Container]\nImage=tools.build\n' },
+    { name: 'tools-cli.container', content: '[Container]\nImage=localhost/tools:latest\n' },
+    { name: 'web.container', content: '[Container]\nImage=docker.io/library/nginx\n' },
+    { name: 'sub/app.build', content: '[Build]\nFile=./Dockerfile\nSetWorkingDirectory=file\n' },
+    { name: 'remote.build', content: '[Build]\nFile=https://example.org/Containerfile\nSetWorkingDirectory=unit\n' },
+  ]
+
+  it('finds the image, the Containerfile and the containers that run it (by file name or by tag)', () => {
+    expect(buildInfo('tools.build', files, D)).toEqual({
+      tag: 'localhost/tools:latest',
+      file: 'Containerfile',
+      containerfile: '/srv/tools/Containerfile',
+      context: '/srv/tools',
+      users: [
+        { name: 'tools.container', unit: 'tools.service' },
+        { name: 'tools-cli.container', unit: 'tools-cli.service' },
+      ],
+    })
+  })
+
+  it("resolves a relative File= next to the .build file; a URL or the unit's directory stay as written", () => {
+    expect(buildInfo('sub/app.build', files, D)).toMatchObject({ containerfile: '/etc/containers/systemd/sub/Dockerfile', users: [] })
+    const remote = buildInfo('remote.build', files, D)
+    expect(remote.containerfile).toBeUndefined()
+    expect(remote.file).toBe('https://example.org/Containerfile')
+    expect(buildInfo('web.container', files, D)).toEqual({ users: [] })
   })
 })

@@ -10,6 +10,8 @@ import { msg } from '~/shared/i18n'
 import { lineOf, lintQuadlet, parseIni } from '~/shared/ini'
 import {
   assertQuadletName,
+  type BuildInfo,
+  buildInfo,
   type Diagnostic,
   EDITABLE_CONFIGS,
   type PodmanConfigFile,
@@ -34,6 +36,7 @@ export interface PodmanAdmin {
   quadlets(): Promise<QuadletFile[]>
   readQuadlet(name: string): Promise<string>
   removalPlan(name: string): Promise<RemovalPlan>
+  buildInfo(name: string): Promise<BuildInfo>
   validateQuadlet(name: string, content: string): Promise<ValidateResult>
   quadletHistory(name: string): Promise<Revision[]>
   quadletRevision(name: string, id: string): Promise<string>
@@ -332,6 +335,12 @@ export class SystemPodmanAdmin implements PodmanAdminBackend {
     return removalPlan(name, files)
   }
 
+  async buildInfo(name: string): Promise<BuildInfo> {
+    validName(name)
+    const files = await Promise.all((await this.quadlets()).map(async (f) => ({ name: f.name, content: await this.readQuadlet(f.name).catch(() => '') })))
+    return buildInfo(name, files, this.dir)
+  }
+
   async deleteQuadlet(name: string, also: RemoveAlso = {}) {
     validName(name)
     const path = join(this.dir, name)
@@ -546,6 +555,14 @@ export class FixturePodmanAdmin implements PodmanAdminBackend {
     const next = withQuadletBoot(content, enabled)
     if (next === content) return { unit: quadletUnit(name), restarted: false }
     return this.writeQuadlet(name, next, false, contentHash(content))
+  }
+  async buildInfo(name: string) {
+    validName(name)
+    return buildInfo(
+      name,
+      [...this.files].map(([n, f]) => ({ name: n, content: f.content })),
+      '/etc/containers/systemd',
+    )
   }
   async removalPlan(name: string) {
     validName(name)

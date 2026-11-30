@@ -211,6 +211,29 @@ For a `.container` the dialog offers two more boxes, both off by default:
 Folders on the host (`Volume=/srv/app:/config`) are never deleted; the dialog lists them so you
 know what is left. `.network` files and other Quadlets the container referred to stay as well.
 
+## Your own images
+
+A `.build` file builds an image from a Containerfile (Dockerfile); a container runs it with
+`Image=<name>.build`, and systemd builds it before the container starts. **New service › Container
+from a template** has both: *Build your own image (Containerfile)* writes
+
+```ini
+[Build]
+ImageTag=localhost/tools:latest
+SetWorkingDirectory=/srv/tools
+File=Containerfile
+```
+
+and *Container from your own image* the container with `Image=tools.build` and
+`AutoUpdate=local`. **New file** in the file explorer creates the Containerfile.
+
+The build's page (kind *Build*) shows the image name, the Containerfile with a link to it in the
+file explorer, the build context and the containers that use the image (by `Image=tools.build` or by
+the tag). **Rebuild** runs `systemctl restart tools-build.service` (systemd waits until the build is
+done), opens the log with the build's output and then, if ticked, restarts the containers that use
+the image. Without Quadeck, `podman auto-update` restarts containers with `AutoUpdate=local` when
+their image was rebuilt.
+
 ## Podman settings
 
 The **Podman** page, tab *Auto-update and configuration*:

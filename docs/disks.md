@@ -207,9 +207,10 @@ and symlinks are resolved before the check, so a link cannot lead out of an area
 
 ### Working with files
 
-Open folders, path bar, show or hide hidden files, sort by name, date or size. **New folder**
-(owned by the parent folder's owner), **Rename**, **Copy / Cut / Paste**,
-**Delete**, also with Ctrl+C/X/V, F7, Del and F2. Overwriting asks first; copying a folder into
+Open folders, path bar, show or hide hidden files, sort by name, date or size. **New folder** and
+**New file** (both owned by the parent folder's owner; a new file is empty and opens in the
+editor right away), **Rename**, **Copy / Cut / Paste**,
+**Delete**, also with Ctrl+C/X/V, F7, Shift+F7, Del and F2. Overwriting asks first; copying a folder into
 itself or deleting an area is refused.
 
 ### Two panes
@@ -223,6 +224,7 @@ between them follow that direction. The same works with the keyboard and the mou
 |---|---|
 | F5 / F6 | copy / move the selection to the other pane (inside the explorer F5 does not reload the page) |
 | F7 | new folder |
+| Shift+F7 | new file |
 | Del / F8 | delete |
 | F2 | rename |
 | drag a row onto the other pane | copy; hold Shift to move |

@@ -16,7 +16,7 @@ import type { NetworkState } from '~/shared/network'
 import type { ImageUpdatesReport, InstalledPackage, JobInfo, JobSpec, JobState, PackageCacheReport, PackageDetail, PackageOverview, RemovePreview, UpdatesReport } from '~/shared/packages'
 import type { CleanupKind, CleanupResult, PodmanStorage, PruneEvery } from '~/shared/podman-storage'
 import type { PowerSetting, PowerState } from '~/shared/power'
-import type { PodmanConfigName, PodmanSettings, QuadletFile, RemovalPlan, Revision, ValidateResult } from '~/shared/quadlets'
+import type { BuildInfo, PodmanConfigName, PodmanSettings, QuadletFile, RemovalPlan, Revision, ValidateResult } from '~/shared/quadlets'
 import type { SecretsState } from '~/shared/secrets'
 import type { ShareChange, SharePreview, ShareServiceAction, SharesState } from '~/shared/shares'
 import type { SmartReport } from '~/shared/smart'
@@ -140,6 +140,9 @@ export class HelperClient implements Privileged {
   removalPlan(name: string) {
     return this.call<RemovalPlan>('POST', '/quadlets/plan', { name })
   }
+  buildInfo(name: string) {
+    return this.call<BuildInfo>('POST', '/quadlets/build', { name })
+  }
   deleteQuadlet(token: string | undefined, name: string, also: RemoveAlso = {}) {
     return this.call<{ warnings: string[] }>('POST', '/quadlets/delete', { token, name, image: also.image === true, volumes: also.volumes === true }, 300_000)
   }
@@ -197,6 +200,9 @@ export class HelperClient implements Privileged {
   }
   async makeDir(token: string | undefined, path: string) {
     await this.call('POST', '/files/mkdir', { token, path })
+  }
+  async makeFile(token: string | undefined, path: string) {
+    await this.call('POST', '/files/mkfile', { token, path })
   }
   async renamePath(token: string | undefined, path: string, newName: string) {
     await this.call('POST', '/files/rename', { token, path, newName })

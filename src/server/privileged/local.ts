@@ -356,6 +356,9 @@ export class LocalPrivileged implements Privileged {
   removalPlan(name: string) {
     return this.admin.removalPlan(name)
   }
+  buildInfo(name: string) {
+    return this.admin.buildInfo(name)
+  }
   validateQuadlet(name: string, content: string) {
     return this.admin.validateQuadlet(name, content)
   }
@@ -448,6 +451,10 @@ export class LocalPrivileged implements Privileged {
   async makeDir(token: string | undefined, path: string) {
     this.gate.check(token)
     return this.files.makeDir(path)
+  }
+  async makeFile(token: string | undefined, path: string) {
+    this.gate.check(token)
+    return this.files.makeFile(path)
   }
   archivePreview(token: string | undefined, archive: string, toDir: string) {
     return this.files.archivePreview(archive, toDir, this.gate.unlockedUntil(token) !== null)

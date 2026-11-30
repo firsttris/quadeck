@@ -24,6 +24,8 @@ export const Route = createFileRoute('/api/quadlets/file')({
         const p = privileged()
         // What the delete dialog offers to remove as well.
         if (new URL(request.url).searchParams.has('removal')) return Response.json(await p.removalPlan(name))
+        // A .build file: its image, Containerfile and the containers that run it.
+        if (new URL(request.url).searchParams.has('build')) return Response.json(await p.buildInfo(name))
         const [content, history] = await Promise.all([p.readQuadlet(name), p.quadletHistory(name)])
         return Response.json({ name, content, history })
       }),

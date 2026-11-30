@@ -66,9 +66,9 @@ function Files() {
   // "+ Neuer Container" and "Compose-Import" on the units page open the dialogs right away.
   const [creating, setCreating] = useState(!!search.new)
   const [importing, setImporting] = useState(!!search.import)
-  const dropParam = () => {
-    if (search.new || search.import) void navigate({ to: '/quadlets', search: file ? { file } : {}, replace: true })
-  }
+  // Drops ?new / ?import once the dialog is closed. From the address as it is now: the dialog closes
+  // after "Open in editor" has already put the new file in it, and that file must stay.
+  const dropParam = () => void navigate({ to: '/quadlets', search: (s) => (s.file ? { file: s.file } : {}), replace: true })
 
   const loadList = useCallback(async () => {
     try {

@@ -82,4 +82,37 @@ WantedBy=multi-user.target
   { id: 'network', label: msg(m.network_title), type: 'network', content: (n) => `[Network]\nNetworkName=${n}\n` },
   { id: 'volume', label: 'Volume', type: 'volume', content: (n) => `[Volume]\nVolumeName=${n}\n` },
   { id: 'pod', label: 'Pod', type: 'pod', content: (n) => `[Pod]\nPodName=${n}\nPublishPort=8080:80\n\n[Install]\nWantedBy=multi-user.target\n` },
+  {
+    id: 'build',
+    label: msg(m.quadlets_template_build),
+    type: 'build',
+    content: (n) => `# Builds localhost/${n}:latest from /srv/${n}/Containerfile.
+# Rebuild on the service page with "Rebuild …"; a container uses it with Image=${n}.build
+[Build]
+ImageTag=localhost/${n}:latest
+SetWorkingDirectory=/srv/${n}
+File=Containerfile
+`,
+  },
+  {
+    id: 'from-build',
+    label: msg(m.quadlets_template_fromBuild),
+    type: 'container',
+    content: (n) => `[Unit]
+Description=${n}
+
+[Container]
+# The image of ${n}.build; it is built before the container starts.
+Image=${n}.build
+ContainerName=${n}
+# podman auto-update restarts the container when the image was rebuilt
+AutoUpdate=local
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+`,
+  },
 ]

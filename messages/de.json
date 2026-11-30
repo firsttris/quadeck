@@ -4501,5 +4501,40 @@
   "plugins_error_root": "Skripte laufen nur, wenn Quadeck nicht als root läuft.",
   "plugins_error_off": "Das Plugin ist ausgeschaltet (Einstellungen › Plugins).",
   "plugins_error_widget": "Dieses Widget hat das Plugin nicht (mehr).",
-  "service_notLoaded": "systemd führt diese Unit (noch) nicht; ihre Dateien lassen sich trotzdem bearbeiten."
+  "service_notLoaded": "systemd führt diese Unit (noch) nicht; ihre Dateien lassen sich trotzdem bearbeiten.",
+  "files_explorer_newFile": "Neue Datei",
+  "files_explorer_newFileKey": "Neue Datei (Umschalt+F7)",
+  "quadlets_template_build": "Eigenes Image bauen (Containerfile)",
+  "quadlets_template_fromBuild": "Container aus eigenem Image",
+  "build_title": "Build",
+  "build_image": "Image",
+  "build_noTag": "ohne ImageTag= (bekommt einen automatischen Namen)",
+  "build_containerfile": "Containerfile",
+  "build_openFiles": "Im Datei-Explorer öffnen",
+  "build_context": "Build-Kontext",
+  "build_usedBy": "Benutzt von",
+  "build_unused": "Kein Container nutzt dieses Image. In einem Container: Image={image}",
+  "build_done": "{tag} neu gebaut",
+  "build_failed": "Build fehlgeschlagen: {error} – die Ausgabe steht im Protokoll.",
+  "build_building": "Baut …",
+  "build_rebuild": "Neu bauen",
+  "build_rebuildTitle": "{name} neu bauen?",
+  "build_runs": "Ausgeführt wird",
+  "build_logHint": "Die Ausgabe des Builds erscheint im Protokoll.",
+  "build_restartUsers": [
+    {
+      "declarations": [
+        "input n",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "Danach den Container neu starten, der das Image nutzt:",
+        "nPlural=other": "Danach die {n} Container neu starten, die das Image nutzen:"
+      }
+    }
+  ],
+  "build_doneRestarted": "{tag} neu gebaut, neu gestartet: {names}"
 }
