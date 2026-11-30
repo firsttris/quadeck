@@ -8,16 +8,15 @@ import { useActions } from './Actions'
 import { Spinner } from './Busy'
 
 const EXAMPLE = `{
-  "name": "Pi-hole",
+  "name": "AdGuard",
   "version": "1.0.0",
   "widgets": [{
-    "id": "summary",
-    "title": "Pi-hole heute",
-    "source": { "http": "http://pihole.lan/api/stats/summary", "every": "60s" },
+    "id": "stats",
+    "source": { "http": "http://adguard.lan/control/stats", "every": "60s" },
     "view": "stats",
     "fields": [
-      { "label": "Anfragen", "value": "$.queries.total", "format": "number" },
-      { "label": "Blockiert", "value": "$.queries.percent_blocked", "format": "percent", "meter": true }
+      { "label": "DNS", "value": "$.num_dns_queries", "format": "number" },
+      { "label": "%", "value": "$.blocked_percent", "format": "percent", "meter": true }
     ]
   }]
 }`

@@ -80,6 +80,6 @@ test.describe
       await unlockIfAsked(page)
       await expect(page).toHaveURL('/units/hallo-welt?tab=config')
       await expect(page.getByRole('heading', { level: 1, name: /hallo-welt/ })).toBeVisible()
-      await expect(page.getByText('Hallo Welt').first()).toBeVisible()
+      await expect(page.getByLabel(/^Inhalt von .*hallo-welt\.service$/)).toHaveValue(/Description=Hallo Welt/)
     })
   })

@@ -46,6 +46,8 @@ const DATA: RegExp[] = [
   /\$2[aby]\$\d\d\$/,
   // A bcrypt hash in the Caddyfile (random letters)
   /\$2[aby]\$\d\d\$/,
+  // What the demo plugins say about themselves in their plugin.json (written by their authors)
+  /Pi-hole|USV|apcupsd/,
 ]
 
 async function scan(page: Page, where: string): Promise<string[]> {
