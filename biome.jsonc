@@ -14,6 +14,8 @@
       "!**/src/routeTree.gen.ts",
       "!**/src/paraglide",
       "!**/drizzle",
+      // a design draft, not app code
+      "!**/design",
       // data, not code
       "!**/fixtures",
       "!**/messages",
