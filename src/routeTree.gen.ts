@@ -21,8 +21,10 @@ import { Route as AppHardwareRouteImport } from './routes/_app/hardware'
 import { Route as AppJournalRouteImport } from './routes/_app/journal'
 import { Route as AppNetworkRouteImport } from './routes/_app/network'
 import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
+import { Route as AppPodmanRouteImport } from './routes/_app/podman'
 import { Route as AppQuadletsRouteImport } from './routes/_app/quadlets'
 import { Route as AppServicesRouteImport } from './routes/_app/services'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSharesRouteImport } from './routes/_app/shares'
 import { Route as AppSshRouteImport } from './routes/_app/ssh'
 import { Route as AppSystemRouteImport } from './routes/_app/system'
@@ -157,6 +159,11 @@ const AppNotificationsRoute = AppNotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPodmanRoute = AppPodmanRouteImport.update({
+  id: '/podman',
+  path: '/podman',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppQuadletsRoute = AppQuadletsRouteImport.update({
   id: '/quadlets',
   path: '/quadlets',
@@ -165,6 +172,11 @@ const AppQuadletsRoute = AppQuadletsRouteImport.update({
 const AppServicesRoute = AppServicesRouteImport.update({
   id: '/services',
   path: '/services',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSharesRoute = AppSharesRouteImport.update({
@@ -550,8 +562,10 @@ export interface FileRoutesByFullPath {
   '/journal': typeof AppJournalRoute
   '/network': typeof AppNetworkRoute
   '/notifications': typeof AppNotificationsRoute
+  '/podman': typeof AppPodmanRoute
   '/quadlets': typeof AppQuadletsRoute
   '/services': typeof AppServicesRoute
+  '/settings': typeof AppSettingsRoute
   '/shares': typeof AppSharesRoute
   '/ssh': typeof AppSshRoute
   '/system': typeof AppSystemRoute
@@ -638,8 +652,10 @@ export interface FileRoutesByTo {
   '/journal': typeof AppJournalRoute
   '/network': typeof AppNetworkRoute
   '/notifications': typeof AppNotificationsRoute
+  '/podman': typeof AppPodmanRoute
   '/quadlets': typeof AppQuadletsRoute
   '/services': typeof AppServicesRoute
+  '/settings': typeof AppSettingsRoute
   '/shares': typeof AppSharesRoute
   '/ssh': typeof AppSshRoute
   '/system': typeof AppSystemRoute
@@ -729,8 +745,10 @@ export interface FileRoutesById {
   '/_app/journal': typeof AppJournalRoute
   '/_app/network': typeof AppNetworkRoute
   '/_app/notifications': typeof AppNotificationsRoute
+  '/_app/podman': typeof AppPodmanRoute
   '/_app/quadlets': typeof AppQuadletsRoute
   '/_app/services': typeof AppServicesRoute
+  '/_app/settings': typeof AppSettingsRoute
   '/_app/shares': typeof AppSharesRoute
   '/_app/ssh': typeof AppSshRoute
   '/_app/system': typeof AppSystemRoute
@@ -821,8 +839,10 @@ export interface FileRouteTypes {
     | '/journal'
     | '/network'
     | '/notifications'
+    | '/podman'
     | '/quadlets'
     | '/services'
+    | '/settings'
     | '/shares'
     | '/ssh'
     | '/system'
@@ -909,8 +929,10 @@ export interface FileRouteTypes {
     | '/journal'
     | '/network'
     | '/notifications'
+    | '/podman'
     | '/quadlets'
     | '/services'
+    | '/settings'
     | '/shares'
     | '/ssh'
     | '/system'
@@ -999,8 +1021,10 @@ export interface FileRouteTypes {
     | '/_app/journal'
     | '/_app/network'
     | '/_app/notifications'
+    | '/_app/podman'
     | '/_app/quadlets'
     | '/_app/services'
+    | '/_app/settings'
     | '/_app/shares'
     | '/_app/ssh'
     | '/_app/system'
@@ -1236,6 +1260,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppNotificationsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/podman': {
+      id: '/_app/podman'
+      path: '/podman'
+      fullPath: '/podman'
+      preLoaderRoute: typeof AppPodmanRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/quadlets': {
       id: '/_app/quadlets'
       path: '/quadlets'
@@ -1248,6 +1279,13 @@ declare module '@tanstack/react-router' {
       path: '/services'
       fullPath: '/services'
       preLoaderRoute: typeof AppServicesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/shares': {
@@ -1779,8 +1817,10 @@ interface AppRouteChildren {
   AppJournalRoute: typeof AppJournalRoute
   AppNetworkRoute: typeof AppNetworkRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
+  AppPodmanRoute: typeof AppPodmanRoute
   AppQuadletsRoute: typeof AppQuadletsRoute
   AppServicesRoute: typeof AppServicesRoute
+  AppSettingsRoute: typeof AppSettingsRoute
   AppSharesRoute: typeof AppSharesRoute
   AppSshRoute: typeof AppSshRoute
   AppSystemRoute: typeof AppSystemRoute
@@ -1799,8 +1839,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppJournalRoute: AppJournalRoute,
   AppNetworkRoute: AppNetworkRoute,
   AppNotificationsRoute: AppNotificationsRoute,
+  AppPodmanRoute: AppPodmanRoute,
   AppQuadletsRoute: AppQuadletsRoute,
   AppServicesRoute: AppServicesRoute,
+  AppSettingsRoute: AppSettingsRoute,
   AppSharesRoute: AppSharesRoute,
   AppSshRoute: AppSshRoute,
   AppSystemRoute: AppSystemRoute,

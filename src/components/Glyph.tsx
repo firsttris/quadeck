@@ -45,6 +45,12 @@ export const GLYPHS: Record<string, string[]> = {
   file: ['M6 3h8l4 4v14H6z', 'M14 3v4h4'],
   folder: ['M3 6h6l2 2h10v11H3z', 'M3 10h18'],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
+  sidebar: ['M3 4h18v16H3z', 'M9 4v16'],
+  layers: ['M12 3l9 5-9 5-9-5z', 'M3 13l9 5 9-5', 'M3 17l9 5 9-5'],
+  cpu: ['M6 6h12v12H6z', 'M9 2v4', 'M15 2v4', 'M9 18v4', 'M15 18v4', 'M2 9h4', 'M2 15h4', 'M18 9h4', 'M18 15h4'],
+  upload: ['M12 16V4', 'M7 9l5-5 5 5', 'M4 20h16'],
+  clock: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18', 'M12 7v5l3 2'],
+  plug: ['M9 3v5', 'M15 3v5', 'M6 8h12v4a6 6 0 0 1-12 0z', 'M12 18v3'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
   people: ['M9 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8', 'M2 21v-1a7 7 0 0 1 14 0v1', 'M16 3.3a4 4 0 0 1 0 7.4', 'M22 21v-1a7 7 0 0 0-4-6.3'],
   bell: ['M6 16V11a6 6 0 0 1 12 0v5l2 2H4z', 'M10 20a2 2 0 0 0 4 0'],
@@ -70,8 +76,7 @@ export function Logo({ size = 34 }: { size?: number }) {
       style={{
         width: size,
         height: size,
-        background: 'linear-gradient(135deg,var(--color-accent),var(--color-accent-deep))',
-        boxShadow: '0 0 20px color-mix(in srgb, var(--color-accent) 35%, transparent)',
+        background: 'var(--color-accent)',
       }}
     >
       <svg

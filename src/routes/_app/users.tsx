@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useActions } from '~/components/Actions'
+import { AccessTabs } from '~/components/AreaTabs'
 import { BusyButton } from '~/components/Busy'
 import { Glyph } from '~/components/Glyph'
 import { Modal } from '~/components/Modal'
@@ -70,13 +71,14 @@ function UsersPage() {
 
   return (
     <>
-      <PageHeader title={m.users_title()} subtitle={m.users_subtitle()}>
+      <PageHeader title={m.access_title()} subtitle={m.users_subtitle()}>
         {!readonly && state && (
           <button type="button" className="btn sm primary" onClick={() => setCreating(true)}>
             <Glyph name="plus" size={13} /> {m.users_newUser()}
           </button>
         )}
       </PageHeader>
+      <AccessTabs current="users" />
       {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!state && !error && <p className="m-0 text-muted">{m.users_loading()}</p>}
       {state && (

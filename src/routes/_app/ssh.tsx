@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 import { useActions } from '~/components/Actions'
+import { AccessTabs } from '~/components/AreaTabs'
 import { BusyButton, useBusy } from '~/components/Busy'
 import { InstallHint } from '~/components/InstallHint'
 import { PageHeader } from '~/components/PageHeader'
@@ -40,7 +41,8 @@ function SshPage() {
 
   return (
     <>
-      <PageHeader title="SSH" subtitle={m.ssh_subtitle()} />
+      <PageHeader title={m.access_title()} subtitle={m.ssh_subtitle()} />
+      <AccessTabs current="ssh" />
       {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {state?.error && (
         <p role="alert" className="m-0 text-[13px] text-warn-fg">

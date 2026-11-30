@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { type ReactNode, useCallback, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { BootView } from '~/components/Boot'
 import { PageHeader } from '~/components/PageHeader'
+import { PageTabs } from '~/components/PageTabs'
 import { PowerUsage } from '~/components/PowerUsage'
 import { useToast } from '~/components/Toast'
 import { num } from '~/lib/format'
@@ -8,10 +10,10 @@ import { usePolling } from '~/lib/polling'
 import { m } from '~/paraglide/messages'
 import { gpuQuadletLine, type Hardware, pcieGen, type SensorRaw, sensorUnit, shortGpuName } from '~/shared/hardware'
 
-type Tab = 'overview' | 'power'
+type Tab = 'overview' | 'power' | 'boot'
 
 export const Route = createFileRoute('/_app/hardware')({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({ tab: s.tab === 'power' ? 'power' : undefined }),
+  validateSearch: (s: Record<string, unknown>): { tab?: Exclude<Tab, 'overview'> } => ({ tab: s.tab === 'power' || s.tab === 'boot' ? s.tab : undefined }),
   head: () => ({ meta: [{ title: 'Hardware · Quadeck' }] }),
   component: HardwarePage,
 })
@@ -85,18 +87,16 @@ function HardwarePage() {
   return (
     <>
       <PageHeader title={m.hardware_heading()} subtitle={s ? [s.product ?? s.board ?? s.vendor, s.chassis].filter(Boolean).join(' · ') || m.hardware_subtitle() : m.hardware_subtitle()} />
-      <div role="tablist" aria-label={m.hardware_area()} className="flex flex-wrap gap-1.5">
-        {(
-          [
-            ['overview', m.hardware_tab_overview()],
-            ['power', m.hardware_tab_power()],
-          ] as const
-        ).map(([k, label]) => (
-          <Link key={k} to="/hardware" search={k === 'overview' ? {} : { tab: k }} role="tab" aria-selected={tab === k} className={`seg ${tab === k ? 'on' : ''}`}>
-            {label}
-          </Link>
-        ))}
-      </div>
+      <PageTabs
+        label={m.hardware_area()}
+        current={tab}
+        tabs={[
+          { key: 'overview', label: m.hardware_tab_overview(), link: { to: '/hardware', search: {} } },
+          { key: 'power', label: m.hardware_tab_power(), link: { to: '/hardware', search: { tab: 'power' } } },
+          { key: 'boot', label: m.hardware_tab_boot(), link: { to: '/hardware', search: { tab: 'boot' } } },
+        ]}
+      />
+      {tab === 'boot' && <BootTab />}
       {tab === 'power' && <PowerUsage />}
       {tab === 'overview' && error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {tab === 'overview' && !hw && !error && <p className="m-0 text-muted">{m.hardware_reading()}</p>}
@@ -352,4 +352,16 @@ function Sensors({ list }: { list: SensorRaw[] }) {
       ))}
     </div>
   )
+}
+
+/** Boot entries, kernel parameters and restart; the reason for a pending restart comes from the package overview. */
+function BootTab() {
+  const [reason, setReason] = useState<string | undefined>()
+  useEffect(() => {
+    fetch('/api/system/overview')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((o: { rebootReason?: string } | null) => setReason(o?.rebootReason))
+      .catch(() => {})
+  }, [])
+  return <BootView rebootReason={reason} />
 }

@@ -1,14 +1,13 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useActions } from '~/components/Actions'
-import { BootView } from '~/components/Boot'
 import { BusyButton, Spinner, useBusy } from '~/components/Busy'
 import { ConfigFilesPanel } from '~/components/ConfigFiles'
 import { Glyph } from '~/components/Glyph'
 import { STATUS_LABEL, statusTone, useJobs } from '~/components/Jobs'
 import { ConfirmDialog, Modal } from '~/components/Modal'
 import { PageHeader } from '~/components/PageHeader'
-import { PodmanSettingsView } from '~/components/PodmanSettings'
+import { PageTabs } from '~/components/PageTabs'
 import { Pill } from '~/components/Status'
 import { pickMsg } from '~/i18n'
 import { api } from '~/lib/api'
@@ -30,11 +29,16 @@ import {
   type UpdatesReport,
 } from '~/shared/packages'
 
-type Tab = 'updates' | 'packages' | 'podman' | 'boot'
+type Tab = 'updates' | 'packages'
 
 export const Route = createFileRoute('/_app/system')({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({ tab: s.tab === 'packages' || s.tab === 'podman' || s.tab === 'boot' ? s.tab : undefined }),
-  head: () => ({ meta: [{ title: 'System · Quadeck' }] }),
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab | 'podman' | 'boot' } => ({ tab: s.tab === 'packages' || s.tab === 'podman' || s.tab === 'boot' ? s.tab : undefined }),
+  // Podman and boot used to be tabs here
+  beforeLoad: ({ search }) => {
+    if (search.tab === 'podman') throw redirect({ to: '/podman', search: { tab: 'settings' } })
+    if (search.tab === 'boot') throw redirect({ to: '/hardware', search: { tab: 'boot' } })
+  },
+  head: () => ({ meta: [{ title: 'Updates · Quadeck' }] }),
   component: SystemPage,
 })
 
@@ -68,7 +72,7 @@ function useData<T>(url: string) {
 }
 
 function SystemPage() {
-  const { tab = 'updates' } = Route.useSearch()
+  const tab = (Route.useSearch().tab ?? 'updates') as Tab
   const overview = useData<Overview>('/api/system/overview')
   const o = overview.data
   return (
@@ -79,42 +83,28 @@ function SystemPage() {
           o ? (o.manager ? m.system_page_subtitle({ manager: o.label, aur: o.aur?.helper ?? '', hasAur: String(!!o.aur?.helper) }) : m.system_page_noManager()) : m.system_page_defaultSubtitle()
         }
       />
-      <div role="tablist" aria-label={m.system_page_tabs()} className="flex flex-wrap gap-1.5">
-        <Link to="/system" search={{}} role="tab" aria-selected={tab === 'updates'} className={`seg ${tab === 'updates' ? 'on' : ''}`}>
-          {m.system_page_updates()}
-        </Link>
-        <Link to="/system" search={{ tab: 'packages' }} role="tab" aria-selected={tab === 'packages'} className={`seg ${tab === 'packages' ? 'on' : ''}`}>
-          {m.system_page_installed()}
-        </Link>
-        <Link to="/system" search={{ tab: 'podman' }} role="tab" aria-selected={tab === 'podman'} className={`seg ${tab === 'podman' ? 'on' : ''}`}>
-          {m.system_page_podman()}
-        </Link>
-        <Link to="/system" search={{ tab: 'boot' }} role="tab" aria-selected={tab === 'boot'} className={`seg ${tab === 'boot' ? 'on' : ''}`}>
-          {m.system_page_boot()}
-        </Link>
-      </div>
+      <PageTabs
+        label={m.system_page_tabs()}
+        current={tab}
+        tabs={[
+          { key: 'updates', label: m.system_page_updates(), link: { to: '/system', search: {} } },
+          { key: 'packages', label: m.system_page_installed(), link: { to: '/system', search: { tab: 'packages' } } },
+        ]}
+      />
       {overview.error && <p className="m-0 text-[13px] text-warn-fg">{overview.error}</p>}
-      {o?.rebootRequired && tab !== 'boot' && (
+      {o?.rebootRequired && (
         <section className="panel alertcard flex flex-wrap items-center gap-3 px-[18px] py-3" aria-label={m.system_page_rebootNeeded()}>
           <Glyph name="restart" />
           <div className="grow">
             <div className="font-medium">{m.system_page_rebootRecommended()}</div>
             <div className="text-[13px] text-muted">{o.rebootReason}</div>
           </div>
-          <Link to="/system" search={{ tab: 'boot' }} className="btn sm">
+          <Link to="/hardware" search={{ tab: 'boot' }} className="btn sm">
             {m.system_page_rebootDots()}
           </Link>
         </section>
       )}
-      {tab === 'updates' ? (
-        <Updates overview={o} onOverviewChanged={() => void overview.reload()} />
-      ) : tab === 'packages' ? (
-        <Packages overview={o} />
-      ) : tab === 'boot' ? (
-        <BootView rebootReason={o?.rebootReason} />
-      ) : (
-        <PodmanSettingsView />
-      )}
+      {tab === 'updates' ? <Updates overview={o} onOverviewChanged={() => void overview.reload()} /> : <Packages overview={o} />}
     </>
   )
 }

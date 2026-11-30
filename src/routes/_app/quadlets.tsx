@@ -24,7 +24,7 @@ export const Route = createFileRoute('/_app/quadlets')({
     import: s.import === true || s.import === 'true' || s.import === 1 ? true : undefined,
   }),
   beforeLoad: ({ search }) => {
-    if (search.tab === 'settings') throw redirect({ to: '/system', search: { tab: 'podman' } })
+    if (search.tab === 'settings') throw redirect({ to: '/podman', search: { tab: 'settings' } })
   },
   head: () => ({ meta: [{ title: 'Quadlet-Dateien · Quadeck' }] }),
   component: QuadletsPage,

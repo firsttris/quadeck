@@ -2,6 +2,7 @@ import { createRootRoute, HeadContent, Outlet, Scripts, useRouteContext } from '
 import type { ReactNode } from 'react'
 import { I18nProvider } from '~/i18n'
 import { getAuthState } from '~/lib/server-fns'
+import { SIDEBAR_INIT_SCRIPT } from '~/lib/sidebar'
 import { APP_BACKGROUND, THEME_INIT_SCRIPT } from '~/lib/theme'
 import { m } from '~/paraglide/messages'
 import css from '~/styles.css?url'
@@ -48,11 +49,11 @@ function NotFound() {
 function Document({ children }: { children: ReactNode }) {
   const lang = useRouteContext({ from: '__root__' }).auth.lang
   return (
-    // data-theme is set by the init script before React hydrates
+    // data-theme and data-sidebar are set by the init scripts before React hydrates
     <html lang={lang} suppressHydrationWarning>
       <head>
-        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: our own constant init script, it must run before the first paint */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: our own constant init scripts, they must run before the first paint */}
+        <script dangerouslySetInnerHTML={{ __html: `${THEME_INIT_SCRIPT};${SIDEBAR_INIT_SCRIPT}` }} />
         <HeadContent />
       </head>
       <body className="backdrop min-h-screen">

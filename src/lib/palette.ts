@@ -6,7 +6,7 @@ import type { Snapshot } from '~/shared/types'
 export type PaletteAction =
   | {
       kind: 'navigate'
-      to: '/' | '/services' | '/units' | '/journal' | '/system' | '/quadlets' | '/shares' | '/backups' | '/ssh' | '/disks' | '/files' | '/users' | '/hardware'
+      to: '/' | '/services' | '/units' | '/journal' | '/system' | '/quadlets' | '/shares' | '/backups' | '/ssh' | '/disks' | '/files' | '/users' | '/hardware' | '/podman' | '/settings'
       search?: Record<string, string>
     }
   | { kind: 'open'; url: string }
@@ -53,18 +53,32 @@ export function paletteItems(s: Omit<Snapshot, 'system'>, readonly: boolean): Pa
       action: { kind: 'navigate', to: '/quadlets', search: { new: 'true' } },
     },
     {
-      id: 'p:/system?boot',
+      id: 'p:/hardware?boot',
       section: 'Seiten',
       label: msg(m.palette_page_bootRestart),
       keywords: 'neustart reboot boot systemd-boot bootctl kernel parameter cmdline uefi bios restart',
-      action: { kind: 'navigate', to: '/system', search: { tab: 'boot' } },
+      action: { kind: 'navigate', to: '/hardware', search: { tab: 'boot' } },
     },
     {
-      id: 'p:/system?podman',
+      id: 'p:/podman?settings',
       section: 'Seiten',
       label: msg(m.palette_page_podmanSettings),
       keywords: 'auto-update timer registries containers.conf podman settings',
-      action: { kind: 'navigate', to: '/system', search: { tab: 'podman' } },
+      action: { kind: 'navigate', to: '/podman', search: { tab: 'settings' } },
+    },
+    {
+      id: 'p:/podman',
+      section: 'Seiten',
+      label: msg(m.palette_page_podman),
+      keywords: 'podman images volumes aufräumen speicher prune secrets passwörter cleanup storage passwords',
+      action: { kind: 'navigate', to: '/podman' },
+    },
+    {
+      id: 'p:/settings',
+      section: 'Seiten',
+      label: msg(m.settings_title),
+      keywords: 'einstellungen darstellung farbschema sprache passkeys abmelden plugins settings appearance theme language logout',
+      action: { kind: 'navigate', to: '/settings' },
     },
     { id: 'p:/shares', section: 'Seiten', label: msg(m.shares_page_title), keywords: 'shares smb samba nfs exports netzlaufwerk freigaben network drive', action: { kind: 'navigate', to: '/shares' } },
     {

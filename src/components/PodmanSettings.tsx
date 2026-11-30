@@ -7,8 +7,6 @@ import { getToml, setToml, type TomlValue } from '~/shared/toml-edit'
 import { useActions } from './Actions'
 import { BusyButton, Spinner, useBusy } from './Busy'
 import { Modal } from './Modal'
-import { PodmanSecretsCard } from './PodmanSecrets'
-import { PodmanStorageCard } from './PodmanStorage'
 import { DiffView } from './QuadletEditor'
 import { useToast } from './Toast'
 import { useGuardedApi } from './Unlock'
@@ -316,9 +314,6 @@ export function PodmanSettingsView() {
           <p className="m-0 text-[13px] text-muted">{m.podman_all_unsupported({ version: s.version ?? m.podman_all_unknownVersion() })}</p>
         )}
       </section>
-
-      <PodmanStorageCard />
-      <PodmanSecretsCard />
 
       {s.files.map((f) => (
         <ConfigCard key={f.name} file={f} readonly={readonly} onSaved={setS} />
