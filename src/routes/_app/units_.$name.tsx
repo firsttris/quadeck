@@ -78,7 +78,7 @@ function ServicePage() {
 function Crumbs({ name }: { name: string }) {
   return (
     <nav aria-label={m.service_crumbs()} className="-mb-2 flex items-center gap-1.5 text-[13px] text-muted">
-      <Link to="/units" className="text-subtle hover:text-fg">
+      <Link to="/units" activeOptions={{ exact: true }} className="text-subtle hover:text-fg">
         {m.units_title()}
       </Link>
       <span aria-hidden="true">›</span>

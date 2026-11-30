@@ -170,7 +170,7 @@ test.describe
         .getByRole('group', { name: 'Filter' })
         .getByRole('link', { name: /Container/ })
         .click()
-      await expect(page.getByRole('group', { name: 'Filter' }).getByRole('link', { name: /Container/ })).toHaveAttribute('aria-current', 'true')
+      await expect(page.getByRole('group', { name: 'Filter' }).getByRole('link', { name: /Container/ })).toHaveAttribute('aria-current', 'page')
       // the Quadlet row carries the container's health and CPU
       const jf = page.getByTestId('unit-row').filter({ hasText: 'docker.io/jellyfin' })
       await expect(jf).toContainText('gesund')

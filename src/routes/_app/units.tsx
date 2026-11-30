@@ -89,13 +89,13 @@ function Services() {
         <>
           <div role="group" aria-label={m.units_filter()} className="flex flex-wrap items-center gap-1.5">
             {filters().map(([k, label]) => (
-              <Link key={k} to="/units" search={k === 'all' ? {} : { filter: k }} className="seg" aria-current={filter === k ? 'true' : undefined} aria-pressed={filter === k}>
+              <Link key={k} to="/units" search={k === 'all' ? {} : { filter: k }} className="seg" activeOptions={{ exact: true }} aria-current={filter === k ? 'page' : undefined}>
                 {label}
                 <span className="tab-count">{counts[k]}</span>
               </Link>
             ))}
             {counts.failed! > 0 && (
-              <Link to="/units" search={filter === 'failed' ? {} : { filter: 'failed' }} className="seg" aria-current={filter === 'failed' ? 'true' : undefined} aria-pressed={filter === 'failed'}>
+              <Link to="/units" search={filter === 'failed' ? {} : { filter: 'failed' }} className="seg" activeOptions={{ exact: true }} aria-current={filter === 'failed' ? 'page' : undefined}>
                 <span className="dot bad" />
                 {m.units_onlyProblems()}
                 <span className="tab-count">{counts.failed}</span>

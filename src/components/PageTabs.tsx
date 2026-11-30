@@ -11,7 +11,8 @@ export function PageTabs({ label, tabs, current }: { label: string; tabs: PageTa
   return (
     <nav aria-label={label} className="tabbar">
       {tabs.map((t) => (
-        <Link key={t.key} {...t.link} className="tab" aria-current={t.key === current ? 'page' : undefined}>
+        // exact: the router would otherwise also mark a tab without search parameters on every other tab
+        <Link key={t.key} {...t.link} activeOptions={{ exact: true }} className="tab" aria-current={t.key === current ? 'page' : undefined}>
           {t.label}
           {t.count !== undefined && <span className="tab-count">{t.count}</span>}
         </Link>

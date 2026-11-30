@@ -212,7 +212,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
       <div className={`fixed inset-0 z-40 bg-black/55 transition-opacity md:hidden ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`} onClick={onClose} aria-hidden="true" />
       <aside aria-label={m.shell_nav_navigation()} className={`sidebar ${open ? 'open' : ''}`}>
         <div className="sidebar-brand">
-          <Link to="/" className="flex min-w-0 grow items-center gap-2.5 text-fg no-underline" aria-label="Quadeck">
+          <Link to="/" activeOptions={{ exact: true }} className="flex min-w-0 grow items-center gap-2.5 text-fg no-underline" aria-label="Quadeck">
             <Logo size={26} />
             <span className="nav-label font-cond text-[18px] font-semibold">Quadeck</span>
           </Link>
@@ -228,6 +228,8 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
                 <Link
                   key={n.to}
                   to={n.to}
+                  // the router alone would mark "/" on every page; which entry is current is decided here
+                  activeOptions={{ exact: true, includeSearch: false }}
                   className={`navbtn ${here(n) ? 'on' : ''}`}
                   aria-current={here(n) ? 'page' : undefined}
                   title={rail ? (n.badge > 0 ? `${n.label} (${n.badge})` : n.label) : undefined}
@@ -241,7 +243,13 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
           ))}
         </nav>
         <div className="border-t border-line px-2 py-2">
-          <Link to="/settings" className={`navbtn ${settings ? 'on' : ''}`} aria-current={settings ? 'page' : undefined} title={rail ? m.shell_nav_settings() : undefined}>
+          <Link
+            to="/settings"
+            activeOptions={{ exact: true, includeSearch: false }}
+            className={`navbtn ${settings ? 'on' : ''}`}
+            aria-current={settings ? 'page' : undefined}
+            title={rail ? m.shell_nav_settings() : undefined}
+          >
             <Glyph name="settings" />
             <span className="nav-label grow">{m.shell_nav_settings()}</span>
           </Link>

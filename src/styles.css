@@ -597,6 +597,7 @@
   /* the chosen filter: quiet fill, not an inverted pill */
   .seg.on,
   .seg[aria-pressed='true'],
+  .seg[aria-current='page'],
   .seg[aria-checked='true'] {
     background: var(--color-raised);
     border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-rim-strong));
