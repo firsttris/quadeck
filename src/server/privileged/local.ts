@@ -449,6 +449,10 @@ export class LocalPrivileged implements Privileged {
     this.gate.check(token)
     return this.files.makeDir(path)
   }
+  async makeFile(token: string | undefined, path: string) {
+    this.gate.check(token)
+    return this.files.makeFile(path)
+  }
   archivePreview(token: string | undefined, archive: string, toDir: string) {
     return this.files.archivePreview(archive, toDir, this.gate.unlockedUntil(token) !== null)
   }

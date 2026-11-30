@@ -222,4 +222,27 @@ test.describe
       const [secret] = await Promise.all([page.waitForEvent('download'), unlock(page)])
       expect(secret.suggestedFilename()).toMatch(/env$/) // Chromium drops the leading dot
     })
+
+    test('a new file: created empty, opens in the editor, saved; a name that is taken is refused', async ({ page }) => {
+      await login(page)
+      await page.goto('/files?path=%2Fsrv%2Fscripts')
+      const files = page.getByRole('region', { name: 'Ordnerinhalt' })
+      await files.getByRole('button', { name: 'Neue Datei' }).click()
+      const name = page.getByRole('dialog', { name: 'Neue Datei' })
+      await name.getByLabel('Name').fill('backup.sh')
+      await expect(name.getByRole('button', { name: 'Speichern' })).toBeDisabled() // taken
+      await name.getByLabel('Name').fill('Containerfile')
+      await name.getByRole('button', { name: 'Speichern' }).click()
+      await unlock(page)
+      // it opens right away, empty
+      const editor = page.getByRole('dialog', { name: 'Containerfile' })
+      const text = editor.getByLabel('Inhalt von Containerfile')
+      await expect(text).toHaveValue('')
+      await text.fill('FROM docker.io/library/alpine:3\nRUN apk add --no-cache curl\n')
+      await editor.getByRole('button', { name: 'Weiter' }).click()
+      await page.getByRole('dialog', { name: 'Änderungen an Containerfile speichern?' }).getByRole('button', { name: 'Speichern' }).click()
+      await expect(page.getByRole('status')).toContainText('Containerfile gespeichert')
+      await editor.getByRole('button', { name: 'Abbrechen' }).click()
+      await expect(files.getByTestId('file-row').filter({ hasText: 'Containerfile' })).toBeVisible()
+    })
   })

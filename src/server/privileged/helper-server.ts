@@ -128,6 +128,10 @@ export const HELPER_ROUTES: Record<string, Handler> = {
     await p.makeDir(str(b.token), str(b.path) ?? '')
     return { ok: true }
   },
+  '/files/mkfile': async (b, p) => {
+    await p.makeFile(str(b.token), str(b.path) ?? '')
+    return { ok: true }
+  },
   '/files/rename': async (b, p) => {
     await p.renamePath(str(b.token), str(b.path) ?? '', str(b.newName) ?? '')
     return { ok: true }

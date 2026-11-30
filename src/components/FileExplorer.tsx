@@ -150,7 +150,7 @@ export function FileExplorer({ path, right, onNavigate, onTwoPanes }: { path?: s
     a.remove()
   }
   const [dialog, setDialog] = useState<
-    null | { kind: 'mkdir' } | { kind: 'rename'; entry: FileEntry } | { kind: 'delete' } | { kind: 'overwrite'; names: string[]; toDir: string; run: () => Promise<unknown> }
+    null | { kind: 'mkdir' } | { kind: 'mkfile' } | { kind: 'rename'; entry: FileEntry } | { kind: 'delete' } | { kind: 'overwrite'; names: string[]; toDir: string; run: () => Promise<unknown> }
   >(null)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: once on mount: open the first root when no path was given
@@ -258,7 +258,7 @@ export function FileExplorer({ path, right, onNavigate, onTwoPanes }: { path?: s
       }
     } else if (e.key === 'F5' || e.key === 'F6') {
       // nothing selected: still not a page reload
-    } else if (e.key === 'F7') setDialog({ kind: 'mkdir' })
+    } else if (e.key === 'F7') setDialog({ kind: e.shiftKey ? 'mkfile' : 'mkdir' })
     else if ((e.key === 'Delete' || e.key === 'F8') && sel) setDialog({ kind: 'delete' })
     else if (e.key === 'F2' && sel === 1) renameSelected()
     else return
@@ -400,6 +400,9 @@ export function FileExplorer({ path, right, onNavigate, onTwoPanes }: { path?: s
             <button type="button" className="btn sm" onClick={() => setDialog({ kind: 'mkdir' })}>
               <Glyph name="plus" size={13} /> {m.files_explorer_newFolder()}
             </button>
+            <button type="button" className="btn sm" onClick={() => setDialog({ kind: 'mkfile' })} title={m.files_explorer_newFileKey()}>
+              <Glyph name="file" size={13} /> {m.files_explorer_newFile()}
+            </button>
             <span className="mx-1 h-5 w-px bg-line" />
             <button type="button" className="btn sm" disabled={!pane.selected.size} onClick={() => setClip({ mode: 'copy', paths: pane.selPaths })}>
               {m.common_copy()}
@@ -488,14 +491,19 @@ export function FileExplorer({ path, right, onNavigate, onTwoPanes }: { path?: s
       {archive?.kind === 'unpack' && <UnpackDialog archive={archive.archive} here={archive.here} other={archive.other} onClose={() => setArchive(null)} />}
       {archive?.kind === 'pack' && <PackDialog dir={archive.dir} paths={archive.paths} onClose={() => setArchive(null)} />}
       <NameDialog
-        open={dialog?.kind === 'mkdir' || dialog?.kind === 'rename'}
-        title={dialog?.kind === 'rename' ? m.files_explorer_renameTitle({ name: dialog.entry.name }) : m.files_explorer_newFolder()}
+        open={dialog?.kind === 'mkdir' || dialog?.kind === 'mkfile' || dialog?.kind === 'rename'}
+        title={dialog?.kind === 'rename' ? m.files_explorer_renameTitle({ name: dialog.entry.name }) : dialog?.kind === 'mkfile' ? m.files_explorer_newFile() : m.files_explorer_newFolder()}
         initial={dialog?.kind === 'rename' ? dialog.entry.name : ''}
         taken={pane.names}
         busyLabel={dialog?.kind === 'rename' ? m.common_saving() : m.common_creating()}
         onClose={() => setDialog(null)}
         onSubmit={async (name) => {
-          const body = dialog?.kind === 'rename' ? { rename: { path: joinPath(pane.cur, dialog.entry.name), name } } : { mkdir: joinPath(pane.cur, name) }
+          const body =
+            dialog?.kind === 'rename'
+              ? { rename: { path: joinPath(pane.cur, dialog.entry.name), name } }
+              : dialog?.kind === 'mkfile'
+                ? { mkfile: joinPath(pane.cur, name) }
+                : { mkdir: joinPath(pane.cur, name) }
           try {
             const r = await guarded('/api/files', { body })
             if (!r) return
@@ -503,6 +511,8 @@ export function FileExplorer({ path, right, onNavigate, onTwoPanes }: { path?: s
             pane.setSelected(new Set())
             await Promise.all([pane.load(), two && target.cur === pane.cur ? target.load() : undefined])
             say(dialog?.kind === 'rename' ? m.files_explorer_renamed({ name }) : m.files_explorer_created({ name }))
+            // a new file opens for writing right away
+            if (dialog?.kind === 'mkfile') setOpen(joinPath(pane.cur, name))
           } catch (e) {
             say((e as Error).message, 'bad')
           }

@@ -39,6 +39,8 @@ export interface FilesBackend extends FilesAdmin {
   /** A file for the text editor. Keys and secrets (isSensitivePath) only with `allowSensitive` (unlocked). */
   readTextFile(path: string, allowSensitive: boolean): Promise<TextFile>
   makeDir(path: string): Promise<void>
+  /** An empty file (refused when the name exists), owned like the folder it is in. */
+  makeFile(path: string): Promise<void>
   renamePath(path: string, newName: string): Promise<void>
   /** Saves an edited text file: same owner, mode and line endings; refused when it changed since `expected`. */
   writeTextFile(path: string, content: string, expected: string): Promise<TextFile>
@@ -273,6 +275,25 @@ export class SystemFiles implements FilesBackend {
     chownSync(real, parent.uid, parent.gid)
   }
 
+  async makeFile(path: string) {
+    const bad = validateName(baseName(path))
+    if (bad) throw new HttpError(400, bad)
+    const { real } = resolveInRoots(path, this.rootsFn(), { parentOnly: true })
+    // "wx": never over an existing file or a link someone put there
+    let fd: number
+    try {
+      fd = openSync(real, 'wx', 0o664)
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code
+      if (code === 'EEXIST') throw new HttpError(409, msg(m.files_error_exists, { name: baseName(path) }))
+      if (code === 'ENOENT') throw new HttpError(404, msg(m.files_error_parentNotFound, { path: parentOf(path) }))
+      throw e
+    }
+    closeSync(fd)
+    const parent = statSync(parentOf(real))
+    chownSync(real, parent.uid, parent.gid)
+  }
+
   async renamePath(path: string, newName: string) {
     const bad = validateName(newName)
     if (bad) throw new HttpError(400, bad)
@@ -460,6 +481,17 @@ export class FixtureFiles implements FilesBackend {
     if (!parent?.children) throw new HttpError(404, msg(m.files_error_parentNotFound, { path: parentOf(path) }))
     if (parent.children.has(baseName(path))) throw new HttpError(409, msg(m.files_error_exists, { name: baseName(path) }))
     parent.children.set(baseName(path), { type: 'dir', size: 0, mtime: Date.now(), owner: parent.owner, children: new Map() })
+  }
+
+  async makeFile(path: string) {
+    const bad = validateName(baseName(path))
+    if (bad) throw new HttpError(400, bad)
+    const root = this.rootOf(path)
+    if (path === root) throw new HttpError(403, msg(m.files_error_rootItself))
+    const parent = this.node(parentOf(path))
+    if (!parent?.children) throw new HttpError(404, msg(m.files_error_parentNotFound, { path: parentOf(path) }))
+    if (parent.children.has(baseName(path))) throw new HttpError(409, msg(m.files_error_exists, { name: baseName(path) }))
+    parent.children.set(baseName(path), { type: 'file', size: 0, mtime: Date.now(), owner: parent.owner, content: '' })
   }
 
   async renamePath(path: string, newName: string) {

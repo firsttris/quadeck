@@ -198,6 +198,9 @@ export class HelperClient implements Privileged {
   async makeDir(token: string | undefined, path: string) {
     await this.call('POST', '/files/mkdir', { token, path })
   }
+  async makeFile(token: string | undefined, path: string) {
+    await this.call('POST', '/files/mkfile', { token, path })
+  }
   async renamePath(token: string | undefined, path: string, newName: string) {
     await this.call('POST', '/files/rename', { token, path, newName })
   }

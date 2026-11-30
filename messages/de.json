@@ -4501,5 +4501,7 @@
   "plugins_error_root": "Skripte laufen nur, wenn Quadeck nicht als root läuft.",
   "plugins_error_off": "Das Plugin ist ausgeschaltet (Einstellungen › Plugins).",
   "plugins_error_widget": "Dieses Widget hat das Plugin nicht (mehr).",
-  "service_notLoaded": "systemd führt diese Unit (noch) nicht; ihre Dateien lassen sich trotzdem bearbeiten."
+  "service_notLoaded": "systemd führt diese Unit (noch) nicht; ihre Dateien lassen sich trotzdem bearbeiten.",
+  "files_explorer_newFile": "Neue Datei",
+  "files_explorer_newFileKey": "Neue Datei (Umschalt+F7)"
 }
