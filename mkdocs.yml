@@ -23,7 +23,8 @@ nav:
   - Overview: README.md
   - Getting started:
       - Installation: installation.md
-      - Overview and services: dashboard.md
+      - Start page and apps: dashboard.md
+      - Plugins: plugins.md
   - Services:
       - Units and Quadlets: quadlets.md
       - systemd editor and timers: systemd.md

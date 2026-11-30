@@ -2,7 +2,19 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { actionBusyLabel, useActions } from '~/components/Actions'
 import { BusyButton, useBusy } from '~/components/Busy'
-import { AlertsWidget, BackupsWidget, ContainersWidget, DevicesWidget, DiskWidget, LinksWidget, LoginsWidget, ServiceWidget, SpeedWidget, UpdatesWidget } from '~/components/DashWidgets'
+import {
+  AlertsWidget,
+  BackupsWidget,
+  ContainersWidget,
+  DevicesWidget,
+  DiskWidget,
+  LinksWidget,
+  LoginsWidget,
+  PluginWidgetView,
+  ServiceWidget,
+  SpeedWidget,
+  UpdatesWidget,
+} from '~/components/DashWidgets'
 import { type DefaultItem, EditableGrid, type GridSpec } from '~/components/EditableGrid'
 import { Glyph } from '~/components/Glyph'
 import { MetricCard, type MetricCardId, MetricDialog } from '~/components/MetricCards'
@@ -18,6 +30,7 @@ import { useLive } from '~/lib/live'
 import { getDashboardLayout } from '~/lib/server-fns'
 import { m } from '~/paraglide/messages'
 import type { DashboardLayout, GridItem, IconSize, LayoutScope } from '~/shared/layout'
+import type { PluginInfo } from '~/shared/plugins'
 import type { Disk, Share, Snapshot, Unit } from '~/shared/types'
 import { failureReason } from '~/shared/units'
 import { BUILTIN_CARDS, type BuiltinCard, defaultConfig, INSTANCE_KINDS, type InstanceKind, isBuiltinCard, WIDGETS, type WidgetInstance } from '~/shared/widgets'
@@ -92,6 +105,7 @@ const INSTANCE_DEFAULTS: Record<InstanceKind, Record<string, Omit<DefaultItem, '
   logins: below,
   links: below,
   note: below,
+  plugin: below,
 }
 
 const PAGE_GRID_BASE = { breakpoints: { lg: 960, md: 640, xs: 0 }, cols: { lg: 12, md: 6, xs: 1 }, rowHeight: 20, margin: [16, 16] as [number, number] }
@@ -119,10 +133,12 @@ function Overview() {
     if (w?.kind === 'containers') return w.config.metric === 'cpu' ? m.widgets_containers_titleCpu() : m.widgets_containers_titleRam()
     if (w?.kind === 'service' && w.config.unit) return w.config.unit.replace(/\.service$/, '')
     if (w?.kind === 'links' && w.config.title) return w.config.title
+    if (w?.kind === 'plugin') return pluginTitles[`${w.config.plugin}/${w.config.widget}`] ?? widgetName('plugin')
     if (w) return widgetName(w.kind)
     return isBuiltinCard(id) ? widgetName(id) : id
   }
   const failed = snapshot.units.filter((u) => u.active === 'failed')
+  const pluginTitles = usePluginTitles(layout.widgets.some((w) => w.kind === 'plugin'))
 
   useEditKey(() => setEditing((v) => !v))
 
@@ -193,7 +209,7 @@ function Overview() {
       setCatalog(false)
       // a new note opens for writing, a new disk asks which one
       if (w.kind === 'note') setNoteEdit(w.id)
-      if (w.kind === 'disk' || w.kind === 'service' || w.kind === 'links') setConfiguring(w.id)
+      if (w.kind === 'disk' || w.kind === 'service' || w.kind === 'links' || w.kind === 'plugin') setConfiguring(w.id)
     } catch (e) {
       say((e as Error).message, 'bad')
     }
@@ -256,6 +272,7 @@ function Overview() {
     else if (w.kind === 'speed') nodes[w.id] = <SpeedWidget />
     else if (w.kind === 'logins') nodes[w.id] = <LoginsWidget />
     else if (w.kind === 'links') nodes[w.id] = <LinksWidget config={w.config} />
+    else if (w.kind === 'plugin') nodes[w.id] = <PluginWidgetView config={w.config} title={pluginTitles[`${w.config.plugin}/${w.config.widget}`] ?? widgetName('plugin')} />
   }
   const configured = layout.widgets.find((w) => w.id === configuring && w.kind !== 'note' && WIDGETS[w.kind].configurable) as Configurable | undefined
   const unitChoices = snapshot.units
@@ -352,6 +369,23 @@ function Overview() {
       />
     </>
   )
+}
+
+/** "Plugin · widget" names for the plugin widgets on the page (their own title, not the kind). */
+function usePluginTitles(any: boolean): Record<string, string> {
+  const [titles, setTitles] = useState<Record<string, string>>({})
+  useEffect(() => {
+    if (!any) return
+    fetch('/api/plugins')
+      .then((r) => (r.ok ? (r.json() as Promise<{ plugins: PluginInfo[] }>) : { plugins: [] }))
+      .then((d) =>
+        setTitles(
+          Object.fromEntries(d.plugins.flatMap((p) => (p.manifest?.widgets ?? []).map((w) => [`${p.dir}/${w.id}`, w.title === p.manifest!.name ? w.title : `${p.manifest!.name} · ${w.title}`]))),
+        ),
+      )
+      .catch(() => {})
+  }, [any])
+  return titles
 }
 
 // ---------- what needs attention ----------

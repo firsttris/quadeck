@@ -9,10 +9,11 @@ import { m } from '~/paraglide/messages'
 import type { DeviceView } from '~/shared/devices'
 import type { NotifyState } from '~/shared/notify'
 import type { ImageUpdatesReport, PackageOverview, UpdatesReport } from '~/shared/packages'
+import type { PluginData } from '~/shared/plugins'
 import type { SpeedResult } from '~/shared/speedtest'
 import type { SshState } from '~/shared/ssh'
 import type { Snapshot } from '~/shared/types'
-import { type ContainersConfig, type DiskConfig, type LinksConfig, type ServiceConfig, topContainers } from '~/shared/widgets'
+import { type ContainersConfig, type DiskConfig, type LinksConfig, type PluginWidgetConfig, type ServiceConfig, topContainers } from '~/shared/widgets'
 import { actionBusyLabel, useActions } from './Actions'
 import { BusyButton } from './Busy'
 import { TrendLine } from './DiskUsage'
@@ -483,6 +484,68 @@ export function LinksWidget({ config }: { config: LinksConfig }) {
             </li>
           ))}
         </ul>
+      )}
+    </section>
+  )
+}
+
+// ---------- plugin widget ----------
+
+/** A plugin's widget: the server fetches its data on the plugin's interval; this draws the rows. */
+export function PluginWidgetView({ config, title }: { config: PluginWidgetConfig; title: string }) {
+  const [data, setData] = useState<PluginData | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!config.plugin || !config.widget) return
+    let stop = false
+    const load = () =>
+      api<PluginData>(`/api/plugins/data?plugin=${encodeURIComponent(config.plugin)}&widget=${encodeURIComponent(config.widget)}`, { method: 'GET' })
+        .then((d) => {
+          if (stop) return
+          setData(d)
+          setError('')
+        })
+        .catch((e: Error) => !stop && setError(e.message))
+    void load()
+    const t = setInterval(load, 30_000)
+    return () => {
+      stop = true
+      clearInterval(t)
+    }
+  }, [config.plugin, config.widget])
+  return (
+    <section className="flex flex-col gap-2 p-[18px]" aria-label={title} data-testid="plugin-widget">
+      <div className="flex items-center gap-2">
+        <h2 className="h2 grow truncate">{title}</h2>
+        <span className="chip q">{m.widgets_plugin_chip()}</span>
+      </div>
+      {!config.plugin ? (
+        <p className="m-0 text-[13px] text-muted">{m.widgets_plugin_notChosen()}</p>
+      ) : error ? (
+        <p className="m-0 text-[13px] text-warn-fg">{error}</p>
+      ) : !data ? (
+        <p className="m-0 text-[13px] text-muted">{m.service_loading()}</p>
+      ) : (
+        <>
+          {data.error && <p className="m-0 text-[12px] text-warn-fg">{m.widgets_plugin_stale({ error: data.error })}</p>}
+          {data.rows.length === 0 && !data.error && <p className="m-0 text-[13px] text-muted">{m.widgets_plugin_empty()}</p>}
+          <dl className="m-0 flex flex-col">
+            {data.rows.map((r, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: rows come in the plugin's order and may repeat a label
+              <div key={i} className="flex flex-col gap-1 border-t border-line py-1.5 first:border-0">
+                <div className="flex items-baseline gap-3 text-[13px]">
+                  <dt className="min-w-0 grow truncate text-subtle">{r.label}</dt>
+                  <dd className="m-0 font-mono text-[12.5px] whitespace-nowrap tabular-nums">{r.value}</dd>
+                </div>
+                {r.meter !== undefined && (
+                  <div className="h-1 overflow-hidden rounded-full bg-raised" role="meter" aria-label={r.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(r.meter * 100)}>
+                    <div className="h-full bg-accent" style={{ width: `${(r.meter * 100).toFixed(1)}%` }} />
+                  </div>
+                )}
+              </div>
+            ))}
+          </dl>
+        </>
       )}
     </section>
   )

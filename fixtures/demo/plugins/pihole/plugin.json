@@ -1,0 +1,17 @@
+{
+  "name": "Pi-hole",
+  "version": "0.2.0",
+  "description": "Anfragen und Blockquote von Pi-hole 6 (REST-API).",
+  "widgets": [
+    {
+      "id": "summary",
+      "title": "Pi-hole heute",
+      "source": { "http": "http://pihole.lan/api/stats/summary", "every": "60s" },
+      "view": "stats",
+      "fields": [
+        { "label": "Anfragen", "value": "$.queries.total", "format": "number" },
+        { "label": "Blockiert", "value": "$.queries.percent_blocked", "format": "percent", "meter": true }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "status": "Netzbetrieb",
+  "load": 23,
+  "battery": { "charge": 100, "runtime_min": 41 },
+  "events": [
+    { "text": "Selbsttest bestanden", "when": "So 03:00" },
+    { "text": "Netz wieder da", "when": "12.11. 18:42" },
+    { "text": "Auf Akku (4 s)", "when": "12.11. 18:42" }
+  ]
+}

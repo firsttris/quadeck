@@ -68,6 +68,8 @@ import { Route as ApiMetricsHistoryRouteImport } from './routes/api/metrics/hist
 import { Route as ApiNetworkIndexRouteImport } from './routes/api/network/index'
 import { Route as ApiNetworkDevicesRouteImport } from './routes/api/network/devices'
 import { Route as ApiNotificationsIndexRouteImport } from './routes/api/notifications/index'
+import { Route as ApiPluginsIndexRouteImport } from './routes/api/plugins/index'
+import { Route as ApiPluginsDataRouteImport } from './routes/api/plugins/data'
 import { Route as ApiPodmanSecretsRouteImport } from './routes/api/podman/secrets'
 import { Route as ApiPodmanSettingsRouteImport } from './routes/api/podman/settings'
 import { Route as ApiPodmanStorageRouteImport } from './routes/api/podman/storage'
@@ -395,6 +397,16 @@ const ApiNotificationsIndexRoute = ApiNotificationsIndexRouteImport.update({
   path: '/api/notifications/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPluginsIndexRoute = ApiPluginsIndexRouteImport.update({
+  id: '/api/plugins/',
+  path: '/api/plugins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPluginsDataRoute = ApiPluginsDataRouteImport.update({
+  id: '/api/plugins/data',
+  path: '/api/plugins/data',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPodmanSecretsRoute = ApiPodmanSecretsRouteImport.update({
   id: '/api/podman/secrets',
   path: '/api/podman/secrets',
@@ -604,6 +616,7 @@ export interface FileRoutesByFullPath {
   '/api/metrics/containers': typeof ApiMetricsContainersRoute
   '/api/metrics/history': typeof ApiMetricsHistoryRoute
   '/api/network/devices': typeof ApiNetworkDevicesRoute
+  '/api/plugins/data': typeof ApiPluginsDataRoute
   '/api/podman/secrets': typeof ApiPodmanSecretsRoute
   '/api/podman/settings': typeof ApiPodmanSettingsRoute
   '/api/podman/storage': typeof ApiPodmanStorageRoute
@@ -630,6 +643,7 @@ export interface FileRoutesByFullPath {
   '/api/links/': typeof ApiLinksIndexRoute
   '/api/network/': typeof ApiNetworkIndexRoute
   '/api/notifications/': typeof ApiNotificationsIndexRoute
+  '/api/plugins/': typeof ApiPluginsIndexRoute
   '/api/power/': typeof ApiPowerIndexRoute
   '/api/quadlets/': typeof ApiQuadletsIndexRoute
   '/api/shares/': typeof ApiSharesIndexRoute
@@ -696,6 +710,7 @@ export interface FileRoutesByTo {
   '/api/metrics/containers': typeof ApiMetricsContainersRoute
   '/api/metrics/history': typeof ApiMetricsHistoryRoute
   '/api/network/devices': typeof ApiNetworkDevicesRoute
+  '/api/plugins/data': typeof ApiPluginsDataRoute
   '/api/podman/secrets': typeof ApiPodmanSecretsRoute
   '/api/podman/settings': typeof ApiPodmanSettingsRoute
   '/api/podman/storage': typeof ApiPodmanStorageRoute
@@ -722,6 +737,7 @@ export interface FileRoutesByTo {
   '/api/links': typeof ApiLinksIndexRoute
   '/api/network': typeof ApiNetworkIndexRoute
   '/api/notifications': typeof ApiNotificationsIndexRoute
+  '/api/plugins': typeof ApiPluginsIndexRoute
   '/api/power': typeof ApiPowerIndexRoute
   '/api/quadlets': typeof ApiQuadletsIndexRoute
   '/api/shares': typeof ApiSharesIndexRoute
@@ -790,6 +806,7 @@ export interface FileRoutesById {
   '/api/metrics/containers': typeof ApiMetricsContainersRoute
   '/api/metrics/history': typeof ApiMetricsHistoryRoute
   '/api/network/devices': typeof ApiNetworkDevicesRoute
+  '/api/plugins/data': typeof ApiPluginsDataRoute
   '/api/podman/secrets': typeof ApiPodmanSecretsRoute
   '/api/podman/settings': typeof ApiPodmanSettingsRoute
   '/api/podman/storage': typeof ApiPodmanStorageRoute
@@ -816,6 +833,7 @@ export interface FileRoutesById {
   '/api/links/': typeof ApiLinksIndexRoute
   '/api/network/': typeof ApiNetworkIndexRoute
   '/api/notifications/': typeof ApiNotificationsIndexRoute
+  '/api/plugins/': typeof ApiPluginsIndexRoute
   '/api/power/': typeof ApiPowerIndexRoute
   '/api/quadlets/': typeof ApiQuadletsIndexRoute
   '/api/shares/': typeof ApiSharesIndexRoute
@@ -884,6 +902,7 @@ export interface FileRouteTypes {
     | '/api/metrics/containers'
     | '/api/metrics/history'
     | '/api/network/devices'
+    | '/api/plugins/data'
     | '/api/podman/secrets'
     | '/api/podman/settings'
     | '/api/podman/storage'
@@ -910,6 +929,7 @@ export interface FileRouteTypes {
     | '/api/links/'
     | '/api/network/'
     | '/api/notifications/'
+    | '/api/plugins/'
     | '/api/power/'
     | '/api/quadlets/'
     | '/api/shares/'
@@ -976,6 +996,7 @@ export interface FileRouteTypes {
     | '/api/metrics/containers'
     | '/api/metrics/history'
     | '/api/network/devices'
+    | '/api/plugins/data'
     | '/api/podman/secrets'
     | '/api/podman/settings'
     | '/api/podman/storage'
@@ -1002,6 +1023,7 @@ export interface FileRouteTypes {
     | '/api/links'
     | '/api/network'
     | '/api/notifications'
+    | '/api/plugins'
     | '/api/power'
     | '/api/quadlets'
     | '/api/shares'
@@ -1069,6 +1091,7 @@ export interface FileRouteTypes {
     | '/api/metrics/containers'
     | '/api/metrics/history'
     | '/api/network/devices'
+    | '/api/plugins/data'
     | '/api/podman/secrets'
     | '/api/podman/settings'
     | '/api/podman/storage'
@@ -1095,6 +1118,7 @@ export interface FileRouteTypes {
     | '/api/links/'
     | '/api/network/'
     | '/api/notifications/'
+    | '/api/plugins/'
     | '/api/power/'
     | '/api/quadlets/'
     | '/api/shares/'
@@ -1143,6 +1167,7 @@ export interface RootRouteChildren {
   ApiMetricsContainersRoute: typeof ApiMetricsContainersRoute
   ApiMetricsHistoryRoute: typeof ApiMetricsHistoryRoute
   ApiNetworkDevicesRoute: typeof ApiNetworkDevicesRoute
+  ApiPluginsDataRoute: typeof ApiPluginsDataRoute
   ApiPodmanSecretsRoute: typeof ApiPodmanSecretsRoute
   ApiPodmanSettingsRoute: typeof ApiPodmanSettingsRoute
   ApiPodmanStorageRoute: typeof ApiPodmanStorageRoute
@@ -1169,6 +1194,7 @@ export interface RootRouteChildren {
   ApiLinksIndexRoute: typeof ApiLinksIndexRoute
   ApiNetworkIndexRoute: typeof ApiNetworkIndexRoute
   ApiNotificationsIndexRoute: typeof ApiNotificationsIndexRoute
+  ApiPluginsIndexRoute: typeof ApiPluginsIndexRoute
   ApiPowerIndexRoute: typeof ApiPowerIndexRoute
   ApiQuadletsIndexRoute: typeof ApiQuadletsIndexRoute
   ApiSharesIndexRoute: typeof ApiSharesIndexRoute
@@ -1601,6 +1627,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNotificationsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/plugins/': {
+      id: '/api/plugins/'
+      path: '/api/plugins'
+      fullPath: '/api/plugins/'
+      preLoaderRoute: typeof ApiPluginsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/plugins/data': {
+      id: '/api/plugins/data'
+      path: '/api/plugins/data'
+      fullPath: '/api/plugins/data'
+      preLoaderRoute: typeof ApiPluginsDataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/podman/secrets': {
       id: '/api/podman/secrets'
       path: '/api/podman/secrets'
@@ -1919,6 +1959,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMetricsContainersRoute: ApiMetricsContainersRoute,
   ApiMetricsHistoryRoute: ApiMetricsHistoryRoute,
   ApiNetworkDevicesRoute: ApiNetworkDevicesRoute,
+  ApiPluginsDataRoute: ApiPluginsDataRoute,
   ApiPodmanSecretsRoute: ApiPodmanSecretsRoute,
   ApiPodmanSettingsRoute: ApiPodmanSettingsRoute,
   ApiPodmanStorageRoute: ApiPodmanStorageRoute,
@@ -1945,6 +1986,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLinksIndexRoute: ApiLinksIndexRoute,
   ApiNetworkIndexRoute: ApiNetworkIndexRoute,
   ApiNotificationsIndexRoute: ApiNotificationsIndexRoute,
+  ApiPluginsIndexRoute: ApiPluginsIndexRoute,
   ApiPowerIndexRoute: ApiPowerIndexRoute,
   ApiQuadletsIndexRoute: ApiQuadletsIndexRoute,
   ApiSharesIndexRoute: ApiSharesIndexRoute,

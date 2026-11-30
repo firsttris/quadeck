@@ -116,14 +116,7 @@ function FormView({ name, text, onChange }: { name: string; text: string; onChan
   return (
     <div className="flex flex-col gap-5">
       {sections.map(([section, keys]) => (
-        <fieldset key={section} className="m-0 grid grid-cols-1 gap-3 rounded-[10px] border border-edge p-4 2xl:grid-cols-2">
-          <legend className="px-1 font-mono text-[13px] text-accent">[{section}]</legend>
-          {Object.entries(keys)
-            .filter(([, d]) => d.form)
-            .map(([k, d]) => (
-              <Field key={k} section={section} k={k} doc={d} text={text} onChange={onChange} />
-            ))}
-        </fieldset>
+        <FormSection key={section} section={section} keys={keys} text={text} onChange={onChange} />
       ))}
       {other.length > 0 && (
         <p className="m-0 text-[12px] text-muted">
@@ -131,6 +124,46 @@ function FormView({ name, text, onChange }: { name: string; text: string; onChan
         </p>
       )}
     </div>
+  )
+}
+
+/** The fields everyone needs, per section; the rest of a section waits behind "More options" until set. */
+const PRIMARY: Record<string, string[]> = {
+  Container: ['Image', 'PublishPort', 'Volume', 'Environment'],
+  Network: ['Subnet', 'Gateway'],
+  Volume: ['Device', 'Type'],
+  Pod: ['PublishPort'],
+  Unit: ['Description'],
+  Service: ['Restart'],
+  Install: ['WantedBy'],
+}
+
+function FormSection({ section, keys, text, onChange }: { section: string; keys: Record<string, KeyDoc>; text: string; onChange: (t: string) => void }) {
+  const all = Object.entries(keys).filter(([, d]) => d.form)
+  // Which fields are in view is decided when the file opens, so a field never jumps away while typing.
+  const [front] = useState(() => new Set(all.filter(([k]) => getValues(text, section, k).some((v) => v !== '') || PRIMARY[section]?.includes(k)).map(([k]) => k)))
+  const shown = all.filter(([k]) => front.has(k))
+  const more = all.filter(([k]) => !front.has(k))
+  const [opened, setOpened] = useState(false)
+  return (
+    <fieldset className="m-0 grid grid-cols-1 gap-3 rounded-[10px] border border-edge p-4 2xl:grid-cols-2">
+      <legend className="px-1 font-mono text-[13px] text-accent">[{section}]</legend>
+      {shown.map(([k, d]) => (
+        <Field key={k} section={section} k={k} doc={d} text={text} onChange={onChange} />
+      ))}
+      {more.length > 0 && (
+        <details className="col-span-full" open={opened} onToggle={(e) => setOpened(e.currentTarget.open)}>
+          <summary className="cursor-pointer py-1 text-[13px] font-medium text-subtle hover:text-fg">
+            {m.quadlets_editor_moreOptions({ n: more.length })} <span className="font-mono text-[12px] text-muted">{more.map(([k]) => k).join(', ')}</span>
+          </summary>
+          <div className="mt-3 grid grid-cols-1 gap-3 2xl:grid-cols-2">
+            {more.map(([k, d]) => (
+              <Field key={k} section={section} k={k} doc={d} text={text} onChange={onChange} />
+            ))}
+          </div>
+        </details>
+      )}
+    </fieldset>
   )
 }
 
