@@ -120,6 +120,8 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
         onClick={() => setSidebarCollapsed(!collapsed)}
         aria-label={collapsed ? m.shell_bar_expand() : m.shell_bar_collapse()}
         aria-expanded={!collapsed}
+        aria-controls="sidebar"
+        aria-keyshortcuts="Control+B"
         title={`${collapsed ? m.shell_bar_expand() : m.shell_bar_collapse()} (${m.shell_bar_collapseKey()})`}
       >
         <Glyph name="sidebar" size={18} />
@@ -171,6 +173,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'b') {
         const t = e.target as HTMLElement | null
         if (t?.closest('input, textarea, [contenteditable], .xterm')) return
+        if (document.querySelector('dialog[open]') || !window.matchMedia('(min-width: 768px)').matches) return
         e.preventDefault()
         setSidebarCollapsed(document.documentElement.dataset.sidebar !== 'collapsed')
       }
@@ -185,6 +188,9 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const closeButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!open) return
+    const wide = window.matchMedia('(min-width: 768px)')
+    const grow = () => wide.matches && onClose()
+    wide.addEventListener('change', grow)
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', key)
     document.documentElement.style.overflow = 'hidden'
@@ -195,6 +201,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
     for (const el of behind) el.inert = true
     closeButton.current?.focus()
     return () => {
+      wide.removeEventListener('change', grow)
       window.removeEventListener('keydown', key)
       document.documentElement.style.overflow = ''
       for (const el of behind) el.inert = false
@@ -210,7 +217,7 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <>
       <div className={`fixed inset-0 z-40 bg-black/55 transition-opacity md:hidden ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`} onClick={onClose} aria-hidden="true" />
-      <aside aria-label={m.shell_nav_navigation()} className={`sidebar ${open ? 'open' : ''}`}>
+      <aside id="sidebar" aria-label={m.shell_nav_navigation()} className={`sidebar ${open ? 'open' : ''}`}>
         <div className="sidebar-brand">
           <Link to="/" activeOptions={{ exact: true }} className="flex min-w-0 grow items-center gap-2.5 text-fg no-underline" aria-label="Quadeck">
             <Logo size={26} />

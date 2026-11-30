@@ -146,7 +146,16 @@ export function LiveJournal({ unit, prio = 'all', onUnit, onPrio }: { unit?: str
         <label className="sr-only" htmlFor="jsearch">
           {m.journal_fullText()}
         </label>
-        <input id="jsearch" className="field !w-48 !py-1.5 text-[13px]" placeholder={m.journal_search()} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input
+          id="jsearch"
+          type="search"
+          autoComplete="off"
+          spellCheck="false"
+          className="field !w-48 !py-1.5 text-[13px]"
+          placeholder={m.journal_search()}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
         <span className={`live ${status === 'live' ? '' : 'off'}`}>
           {pickMsg({ live: m.journal_status_live, paused: m.journal_status_paused, error: m.journal_status_error, connecting: m.journal_status_connecting }, status)}
         </span>
@@ -162,6 +171,10 @@ export function LiveJournal({ unit, prio = 'all', onUnit, onPrio }: { unit?: str
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
         }}
         data-testid="journal"
+        role="log"
+        aria-label={m.shell_nav_journal()}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling log is reached with the keyboard to scroll it
+        tabIndex={0}
       >
         {shown.length === 0 && <p className="m-0 px-4 py-2 text-[13px] text-muted">{status === 'connecting' ? m.journal_loading() : m.journal_empty()}</p>}
         {shown.map((l) => (

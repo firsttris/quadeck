@@ -557,7 +557,7 @@
     }
   ],
   "journal_unitGroup": "Unit",
-  "journal_allUnits": "Alle Units",
+  "journal_allUnits": "Alle Dienste",
   "journal_prioGroup": "Priorität",
   "journal_prio_all": "Alle",
   "journal_prio_err": "Fehler",
@@ -2649,7 +2649,21 @@
   "secrets_subtitle": "Passwörter und Tokens für Container – Podman bewahrt sie auf, die Quadlet-Datei nennt nur den Namen",
   "secrets_loading": "Lese Secrets …",
   "secrets_new": "Neues Secret …",
-  "secrets_plainTitle": "{n} Passwörter stehen im Klartext in Quadlet-Dateien",
+  "secrets_plainTitle": [
+    {
+      "declarations": [
+        "input n",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "{n} Passwort steht im Klartext in Quadlet-Dateien",
+        "nPlural=other": "{n} Passwörter stehen im Klartext in Quadlet-Dateien"
+      }
+    }
+  ],
   "secrets_line": "Zeile {line}",
   "secrets_move": "In Secret verschieben …",
   "secrets_moveFor": "{key} aus {file} in ein Secret verschieben",
@@ -3267,7 +3281,7 @@
   "ini_lint_unknownKey": "Unbekannter Schlüssel {key} in [{main}]",
   "ini_lint_duplicateKey": "{key} ist mehrfach gesetzt – es gilt der letzte Wert (Zeile {line})",
   "ini_lint_unexpectedValue": "{key}={value}: erwartet {list}",
-  "ini_lint_plainSecret": "{key} steht im Klartext in der Datei – besser als Podman-Secret ablegen (System → Podman → Secrets)",
+  "ini_lint_plainSecret": "{key} steht im Klartext in der Datei – besser als Podman-Secret ablegen (Podman → Secrets)",
   "ini_lint_sectionMissing": "Abschnitt [{main}] fehlt",
   "ini_lint_imageMissing": "Image= fehlt",
   "ini_lint_yamlMissing": "Yaml= fehlt",
@@ -4478,5 +4492,7 @@
   "widgets_plugin_stale": "Letzter Abruf fehlgeschlagen: {error}",
   "widgets_plugin_empty": "Keine Werte.",
   "widgets_plugin_which": "Widget",
-  "widgets_plugin_none": "Kein Plugin ist eingeschaltet:"
+  "widgets_plugin_none": "Kein Plugin ist eingeschaltet:",
+  "widgets_backups_checking": "Wird geprüft …",
+  "plugins_error_request": "Name des Plugins und an oder aus fehlen."
 }

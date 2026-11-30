@@ -196,7 +196,7 @@ export function TextView({
     ta.scrollTop = (jump - 4) * 19.5
   }, [jump])
   return (
-    <div className="flex overflow-hidden rounded-[10px] border border-edge bg-bg font-mono text-[13px] leading-[19.5px]">
+    <div className="flex overflow-hidden rounded-[10px] border border-edge bg-bg font-mono text-[13px] leading-[19.5px] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent">
       <div ref={gutter} aria-hidden className="select-none overflow-hidden border-r border-line px-2 py-2.5 text-right text-subtle" style={{ height }}>
         {Array.from({ length: count }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: line numbers

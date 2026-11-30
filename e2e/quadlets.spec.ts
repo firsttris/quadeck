@@ -93,10 +93,13 @@ test.describe
       await expect(page.getByTestId('quadlet-file').filter({ hasText: 'backend.network' })).toBeVisible()
     })
 
-    test('new container from the units page opens the dialog in the editor', async ({ page }) => {
+    test('"New service › Container from a template" opens the dialog in the editor', async ({ page }) => {
       await login(page)
       await page.goto('/units')
-      await page.getByRole('link', { name: '+ Neuer Container' }).click()
+      await page.getByRole('button', { name: 'Neuer Dienst' }).click()
+      const menu = page.getByRole('menu', { name: 'Neuer Dienst' })
+      await expect(menu.getByRole('menuitem')).toHaveText(['Container aus Vorlage …', 'Aus docker-compose importieren …', 'systemd-Dienst …', 'Geplanter Job …'])
+      await menu.getByRole('menuitem', { name: 'Container aus Vorlage …' }).click()
       const dialog = page.getByRole('dialog', { name: 'Neue Quadlet-Datei' })
       await expect(dialog).toBeVisible()
       await dialog.getByRole('button', { name: 'Abbrechen' }).click()

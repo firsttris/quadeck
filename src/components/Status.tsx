@@ -24,7 +24,7 @@ export function healthTone(h: Health): Tone {
 export function unitTone(u: Pick<Unit, 'active' | 'sub'>): Tone {
   if (u.active === 'failed') return 'bad'
   if (u.active === 'activating' || u.active === 'deactivating' || u.active === 'reloading') return 'warn'
-  if (u.active === 'active') return 'ok'
+  if (u.active === 'active') return u.sub === 'waiting' ? 'idle' : 'ok'
   return 'idle'
 }
 

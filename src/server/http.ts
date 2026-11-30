@@ -46,7 +46,8 @@ export async function readText(request: Request, limit: number): Promise<string>
   return readLimited(request.body, limit)
 }
 
-async function readLimited(body: ReadableStream<Uint8Array> | null, limit: number): Promise<string> {
+/** Reads a stream as text and stops (cancelling it) as soon as it grows past the limit. */
+export async function readLimited(body: ReadableStream<Uint8Array> | null, limit: number): Promise<string> {
   if (!body) return ''
   const reader = body.getReader()
   const chunks: Uint8Array[] = []

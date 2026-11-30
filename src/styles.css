@@ -39,6 +39,8 @@
   --color-rim: #2a323d;
   --color-rim-strong: #3a4350;
   --color-dim: #4a525e;
+  /* borders of fields and switches: 3:1 against the surface (WCAG 1.4.11) */
+  --color-control-edge: #606772;
   --color-ok: #3fb950;
   --color-warn: #d29922;
   --color-bad: #f85149;
@@ -317,6 +319,12 @@
     border: 0;
     cursor: pointer;
   }
+  @media (max-width: 767px) {
+    .iconbtn {
+      width: 44px;
+      height: 44px;
+    }
+  }
   .iconbtn:hover {
     background: var(--color-surface);
     color: var(--color-fg);
@@ -560,7 +568,7 @@
     height: 20px;
     margin: 0;
     border-radius: 99px;
-    background: var(--color-rim-strong);
+    background: var(--color-control-edge);
     cursor: pointer;
     transition: background 0.15s;
   }
@@ -722,6 +730,10 @@
     padding: 2px 16px;
     font: 12.5px/1.7 var(--font-mono);
   }
+  .jl {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 22px;
+  }
   .jl:hover {
     background: var(--color-surface);
   }
@@ -740,7 +752,7 @@
   .field {
     box-sizing: border-box;
     width: 100%;
-    border: 1px solid var(--color-dim);
+    border: 1px solid var(--color-control-edge);
     background: var(--color-sunken);
     border-radius: 8px;
     padding: 10px 12px;
@@ -1019,6 +1031,8 @@ dialog.modal[open]::backdrop {
   --color-rim: #313a4c;
   --color-rim-strong: #404b60;
   --color-dim: #50596c;
+  /* borders of fields and switches: 3:1 against the surface (WCAG 1.4.11) */
+  --color-control-edge: #666e7f;
   --color-faint: #818a9b;
   --color-muted: #8e98a9;
   --color-subtle: #9ca7bd;
@@ -1040,6 +1054,8 @@ dialog.modal[open]::backdrop {
   --color-rim: #203150;
   --color-rim-strong: #314262;
   --color-dim: #3f5173;
+  /* borders of fields and switches: 3:1 against the surface (WCAG 1.4.11) */
+  --color-control-edge: #586885;
   --color-faint: #73829d;
   --color-muted: #7e90b0;
   --color-subtle: #8ea3c9;
@@ -1061,6 +1077,8 @@ dialog.modal[open]::backdrop {
   --color-rim: #342d44;
   --color-rim-strong: #453d58;
   --color-dim: #544d65;
+  /* borders of fields and switches: 3:1 against the surface (WCAG 1.4.11) */
+  --color-control-edge: #686378;
   --color-faint: #847e94;
   --color-muted: #928ca3;
   --color-subtle: #a59db9;
@@ -1082,6 +1100,8 @@ dialog.modal[open]::backdrop {
   --color-rim: #392f27;
   --color-rim-strong: #4c4036;
   --color-dim: #5a4f47;
+  /* borders of fields and switches: 3:1 against the surface (WCAG 1.4.11) */
+  --color-control-edge: #6f6660;
   --color-faint: #898079;
   --color-muted: #988d86;
   --color-subtle: #aca096;

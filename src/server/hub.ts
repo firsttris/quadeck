@@ -422,7 +422,8 @@ export class Hub {
       // Only the target set up (no folders yet): nothing runs, nothing to warn about.
       const server = !!st.plan && backupActive(st.plan)
       if (!server && !stale.length) {
-        this.backup = undefined
+        // checked and not set up (undefined means: not checked yet)
+        this.backup = { server: false, since: Date.now(), stale: [] }
         return
       }
       const backups = st.runs.filter((r) => r.kind === 'backup')

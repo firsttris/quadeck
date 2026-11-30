@@ -557,7 +557,7 @@
     }
   ],
   "journal_unitGroup": "Unit",
-  "journal_allUnits": "All units",
+  "journal_allUnits": "All services",
   "journal_prioGroup": "Priority",
   "journal_prio_all": "All",
   "journal_prio_err": "Errors",
@@ -2649,7 +2649,21 @@
   "secrets_subtitle": "Passwords and tokens for containers – Podman keeps them, the Quadlet file only names them",
   "secrets_loading": "Reading secrets …",
   "secrets_new": "New secret …",
-  "secrets_plainTitle": "{n} passwords are in plain text in Quadlet files",
+  "secrets_plainTitle": [
+    {
+      "declarations": [
+        "input n",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "{n} password is in plain text in Quadlet files",
+        "nPlural=other": "{n} passwords are in plain text in Quadlet files"
+      }
+    }
+  ],
   "secrets_line": "line {line}",
   "secrets_move": "Move to a secret …",
   "secrets_moveFor": "Move {key} from {file} to a secret",
@@ -3267,7 +3281,7 @@
   "ini_lint_unknownKey": "Unknown key {key} in [{main}]",
   "ini_lint_duplicateKey": "{key} is set more than once – the last value applies (line {line})",
   "ini_lint_unexpectedValue": "{key}={value}: expected {list}",
-  "ini_lint_plainSecret": "{key} is in plain text in the file – better keep it as a Podman secret (System → Podman → Secrets)",
+  "ini_lint_plainSecret": "{key} is in plain text in the file – better keep it as a Podman secret (Podman → Secrets)",
   "ini_lint_sectionMissing": "Section [{main}] is missing",
   "ini_lint_imageMissing": "Image= is missing",
   "ini_lint_yamlMissing": "Yaml= is missing",
@@ -4478,5 +4492,7 @@
   "widgets_plugin_stale": "Last fetch failed: {error}",
   "widgets_plugin_empty": "No values.",
   "widgets_plugin_which": "Widget",
-  "widgets_plugin_none": "No plugin is on:"
+  "widgets_plugin_none": "No plugin is on:",
+  "widgets_backups_checking": "Checking …",
+  "plugins_error_request": "The plugin name and on or off are missing."
 }

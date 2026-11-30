@@ -7,6 +7,7 @@ import { join, sep } from 'node:path'
 import { localeOf } from '~/shared/i18n'
 import { PLUGIN_DIR_NAME, type PluginData, type PluginInfo, type PluginManifest, type PluginWidget, parseManifest, widgetRows } from '~/shared/plugins'
 import { config } from './config'
+import { readLimited } from './http'
 import { getSetting, setSetting } from './settings'
 
 const KEY = 'plugins.enabled'
@@ -73,11 +74,12 @@ function inside(plugin: string, rel: string): string {
 async function readSource(plugin: string, w: PluginWidget): Promise<unknown> {
   const s = w.source
   if (s.kind === 'http') {
-    const r = await fetch(s.url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { accept: 'application/json' }, redirect: 'follow' })
+    // no redirects: the address in plugin.json is the one that was switched on
+    const r = await fetch(s.url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { accept: 'application/json' }, redirect: 'manual' })
+    if (r.status >= 300 && r.status < 400) throw new Error(`HTTP ${r.status}: redirects are not followed`)
     if (!r.ok) throw new Error(`HTTP ${r.status}`)
-    const text = await r.text()
-    if (text.length > MAX_BYTES) throw new Error('answer too large')
-    return JSON.parse(text)
+    if (Number(r.headers.get('content-length')) > MAX_BYTES) throw new Error('answer too large')
+    return JSON.parse(await readLimited(r.body, MAX_BYTES).catch(tooLarge('answer')))
   }
   const file = inside(plugin, s.path)
   if (s.kind === 'file') {
@@ -87,36 +89,59 @@ async function readSource(plugin: string, w: PluginWidget): Promise<unknown> {
   // exec: never with root rights. The normal install runs the web app as its own user.
   if (process.getuid?.() === 0) throw new Error('scripts only run when Quadeck does not run as root')
   const proc = Bun.spawn([file], { cwd: join(pluginsDir(), plugin), stdout: 'pipe', stderr: 'pipe', stdin: 'ignore', env: { PATH: process.env.PATH ?? '/usr/bin:/bin', LANG: 'C.UTF-8' } })
-  const timer = setTimeout(() => proc.kill(), TIMEOUT_MS)
+  // TERM after the timeout, KILL if it does not end
+  const term = setTimeout(() => proc.kill('SIGTERM'), TIMEOUT_MS)
+  const kill = setTimeout(() => proc.kill('SIGKILL'), TIMEOUT_MS + 2000)
   try {
-    const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited])
+    const [out, err, code] = await Promise.all([
+      readLimited(proc.stdout, MAX_BYTES).catch((e) => {
+        proc.kill('SIGKILL')
+        return tooLarge('output')(e)
+      }),
+      readLimited(proc.stderr, 64 * 1024).catch(() => ''),
+      proc.exited,
+    ])
     if (code !== 0) throw new Error(err.trim().split('\n').at(-1) || `exit ${code}`)
-    if (out.length > MAX_BYTES) throw new Error('output too large')
     return JSON.parse(out)
   } finally {
-    clearTimeout(timer)
+    clearTimeout(term)
+    clearTimeout(kill)
   }
 }
 
-const cache = new Map<string, { data: PluginData; until: number; pending?: Promise<PluginData> }>()
+const tooLarge =
+  (what: string) =>
+  (e: unknown): never => {
+    throw (e as { status?: number }).status === 413 ? new Error(`${what} too large`) : e
+  }
 
-/** The rows of one widget, from the cache while it is fresh (the widget's own interval). */
+const cache = new Map<string, { data: unknown; at: number; error?: string; until: number; pending?: Promise<void> }>()
+
+/** The rows of one widget. The source is asked at most once per interval, whatever the language of the viewers. */
 export async function pluginData(plugin: string, widget: string, lang?: 'de' | 'en'): Promise<PluginData> {
   if (!enabledSet().has(plugin)) throw new Error('plugin is switched off')
   const w = readManifest(plugin).widgets.find((x) => x.id === widget)
   if (!w) throw new Error('unknown widget')
-  const key = `${plugin}/${widget}/${lang ?? ''}`
-  const hit = cache.get(key)
+  const key = `${plugin}/${widget}`
   const now = Date.now()
-  if (hit && hit.until > now) return hit.data
-  if (hit?.pending) return hit.pending
-  const pending = readSource(plugin, w)
-    .then((data): PluginData => ({ rows: widgetRows(w, data, localeOf(lang)), at: Date.now() }))
-    .catch((e: Error): PluginData => ({ rows: hit?.data.rows ?? [], at: hit?.data.at ?? 0, error: e.message }))
-    .then((data) => {
-      cache.set(key, { data, until: Date.now() + (data.error ? Math.min(w.source.every, 30_000) : w.source.every) })
-      return data
-    })
-  cache.set(key, { data: hit?.data ?? { rows: [], at: 0 }, until: 0, pending })
-  return pending
+  let hit = cache.get(key)
+  if (!hit || (hit.until <= now && !hit.pending)) {
+    const prev = hit
+    const entry = { data: prev?.data, at: prev?.at ?? 0, error: prev?.error, until: Number.POSITIVE_INFINITY, pending: undefined as Promise<void> | undefined }
+    entry.pending = readSource(plugin, w)
+      .then((data) => {
+        Object.assign(entry, { data, at: Date.now(), error: undefined, until: Date.now() + w.source.every })
+      })
+      .catch((e: Error) => {
+        Object.assign(entry, { error: e.message, until: Date.now() + Math.min(w.source.every, 30_000) })
+      })
+      .finally(() => {
+        entry.pending = undefined
+      })
+    cache.set(key, entry)
+    hit = entry
+  }
+  if (hit.pending) await hit.pending
+  const rows = hit.data === undefined ? [] : widgetRows(w, hit.data, localeOf(lang))
+  return { rows, at: hit.at, ...(hit.error ? { error: hit.error } : {}) }
 }

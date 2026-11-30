@@ -709,7 +709,7 @@ test.describe
       await expect(page.getByTestId('journal')).toBeVisible()
       // the whole journal stays on the Journal page
       await page.goto('/journal')
-      await page.getByRole('button', { name: 'Alle Units' }).click()
+      await page.getByRole('button', { name: 'Alle Dienste' }).click()
       await expect(page.getByTestId('journal')).toContainText("Failed with result 'oom-kill'")
       await page.getByRole('button', { name: 'Fehler' }).click()
       await expect(page.getByTestId('journal')).not.toContainText('Playback started')

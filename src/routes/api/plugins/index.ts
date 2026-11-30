@@ -18,7 +18,7 @@ export const Route = createFileRoute('/api/plugins/')({
       POST: authed(async ({ request }, session) => {
         assertWritable()
         const b = await readJson<{ name?: unknown; enabled?: unknown }>(request)
-        if (typeof b.name !== 'string' || typeof b.enabled !== 'boolean') throw new HttpError(400, msg(m.api_shares_nothingToChange))
+        if (typeof b.name !== 'string' || typeof b.enabled !== 'boolean') throw new HttpError(400, msg(m.plugins_error_request))
         await privileged().check(unlockToken(session.id))
         try {
           setPluginEnabled(b.name, b.enabled)

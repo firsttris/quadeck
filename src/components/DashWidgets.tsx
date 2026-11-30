@@ -114,7 +114,9 @@ export function BackupsWidget({ backup }: { backup: Snapshot['backup'] }) {
   return (
     <section className="flex flex-col gap-2 p-[18px]" aria-label={m.widgets_backups_name()} data-testid="backups-widget">
       <Head title={m.widgets_backups_name()} />
-      {!backup?.server && !stale.length ? (
+      {backup === undefined ? (
+        <p className="m-0 text-[13px] text-muted">{m.widgets_backups_checking()}</p>
+      ) : !backup.server && !stale.length ? (
         <p className="m-0 text-[13px] text-muted">{m.widgets_backups_none()}</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">

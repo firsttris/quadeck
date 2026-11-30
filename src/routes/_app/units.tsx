@@ -38,6 +38,7 @@ function Services() {
   // Problems first, then containers, then by name.
   shown.sort((a, b) => Number(!!failed(b)) - Number(!!failed(a)) || Number(!!b.container) - Number(!!a.container) || rowName(a).localeCompare(rowName(b)))
   const counts = Object.fromEntries(FILTER_KEYS.map((k) => [k, rows.filter((r) => matches(r, k)).length]))
+  counts.timer = snapshot.units.filter((u) => u.kind === 'timer').length // the schedule view lists timers, not services
   const usage = view === 'usage'
   const newItems: MenuItem[] = [
     { label: m.units_new_container(), onSelect: () => void navigate({ to: '/quadlets', search: { new: true } }) },
@@ -168,6 +169,8 @@ function ServiceRow({
   const memory = u?.memory ?? c?.memUsage
   // One button for what is usually wanted; everything else in the menu.
   const primary: 'restart' | 'start' = active || u?.active === 'failed' ? 'restart' : 'start'
+  // a network or volume is set up once, a timer is run from its schedule (or "Run now" under Scheduled)
+  const noPrimary = kind === 'network' || kind === 'volume' || kind === 'timer'
   const items = useServiceMenu(row, () => setRemoving(true))
   return (
     <tr data-testid="unit-row">
@@ -218,7 +221,7 @@ function ServiceRow({
       </td>
       <td className="max-sm:hidden">
         <div className="flex justify-end gap-1.5">
-          {!readonly && (
+          {!readonly && !noPrimary && (
             <BusyButton
               className="btn sm"
               busy={busy === name}
