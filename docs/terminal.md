@@ -1,6 +1,6 @@
 # Terminal
 
-**Terminal** (in the sidebar under *Server*) is a shell on the server in the browser – like SSH,
+**Terminal** (in the sidebar under *Host*) is a shell on the server in the browser – like SSH,
 without a client – and a shell inside running containers (`podman exec`). It is the most powerful
 thing Quadeck can do, so it is **off by default** and bound to the unlock.
 

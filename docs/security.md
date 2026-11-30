@@ -28,7 +28,7 @@ Every change on the server (start, stop, save, install, delete) is locked until 
 with the password of a **Linux administrator**: root or a member of `wheel` or `sudo`. The check
 happens inside the helper against `/etc/shadow` with the system's `crypt(3)`, so the web app never
 sees the password hash, and the unlock token the helper hands out is bound to the session. The
-unlock lasts 15 minutes (`QUADECK_UNLOCK_MINUTES`) with a countdown in the sidebar; **Lock**
+unlock lasts 15 minutes (`QUADECK_UNLOCK_MINUTES`) with a countdown in the top bar; **Lock**
 ends it early. A failed unlock is rate-limited like a login.
 
 `QUADECK_UNLOCK=none` switches the unlock off (every logged-in user may change everything);
@@ -39,7 +39,7 @@ as root in one process (installations from before the helper).
 
 - One admin password, hashed with argon2id, set on the first start through `/setup` with a token
   that only root and the `quadeck` user can read (`quadeck setup-token`). `quadeck passwd` resets it.
-- Passkeys as a second way in, next to the password: **Passkeys** in the sidebar adds one (after
+- Passkeys as a second way in, next to the password: *Settings › Account › Manage passkeys* adds one (after
   the admin password once more, so a stolen session cannot plant its own), renames or deletes
   it. A passkey login needs user verification (fingerprint, face or device PIN) and is throttled
   like a password login. WebAuthn only works over HTTPS with a host name (or on `localhost`), so
