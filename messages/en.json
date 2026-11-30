@@ -4494,5 +4494,12 @@
   "widgets_plugin_which": "Widget",
   "widgets_plugin_none": "No plugin is on:",
   "widgets_backups_checking": "Checking …",
-  "plugins_error_request": "The plugin name and on or off are missing."
+  "plugins_error_request": "The plugin name and on or off are missing.",
+  "plugins_error_unknown": "There is no such plugin.",
+  "plugins_error_outside": "{path} is outside the plugin folder.",
+  "plugins_error_redirect": "HTTP {status}: redirects are not followed.",
+  "plugins_error_tooLarge": "{what}: too large (more than 512 KiB).",
+  "plugins_error_root": "Scripts only run when Quadeck does not run as root.",
+  "plugins_error_off": "The plugin is switched off (Settings › Plugins).",
+  "plugins_error_widget": "The plugin has no such widget (any more)."
 }

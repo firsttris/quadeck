@@ -4,7 +4,8 @@
 
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { join, sep } from 'node:path'
-import { localeOf } from '~/shared/i18n'
+import { m } from '~/paraglide/messages'
+import { localeOf, msg } from '~/shared/i18n'
 import { PLUGIN_DIR_NAME, type PluginData, type PluginInfo, type PluginManifest, type PluginWidget, parseManifest, widgetRows } from '~/shared/plugins'
 import { config } from './config'
 import { readLimited } from './http'
@@ -54,7 +55,7 @@ function readManifest(name: string): PluginManifest {
 }
 
 export function setPluginEnabled(name: string, enabled: boolean) {
-  if (!PLUGIN_DIR_NAME.test(name) || !existsSync(join(pluginsDir(), name))) throw new Error('unknown plugin')
+  if (!PLUGIN_DIR_NAME.test(name) || !existsSync(join(pluginsDir(), name))) throw new Error(msg(m.plugins_error_unknown))
   if (enabled) readManifest(name) // a broken plugin cannot be switched on
   const on = enabledSet()
   if (enabled) on.add(name)
@@ -67,7 +68,7 @@ export function setPluginEnabled(name: string, enabled: boolean) {
 function inside(plugin: string, rel: string): string {
   const base = realpathSync(join(pluginsDir(), plugin))
   const full = realpathSync(join(base, rel))
-  if (!full.startsWith(base + sep)) throw new Error(`${rel} is outside the plugin folder`)
+  if (!full.startsWith(base + sep)) throw new Error(msg(m.plugins_error_outside, { path: rel }))
   return full
 }
 
@@ -76,18 +77,18 @@ async function readSource(plugin: string, w: PluginWidget): Promise<unknown> {
   if (s.kind === 'http') {
     // no redirects: the address in plugin.json is the one that was switched on
     const r = await fetch(s.url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { accept: 'application/json' }, redirect: 'manual' })
-    if (r.status >= 300 && r.status < 400) throw new Error(`HTTP ${r.status}: redirects are not followed`)
+    if (r.status >= 300 && r.status < 400) throw new Error(msg(m.plugins_error_redirect, { status: r.status }))
     if (!r.ok) throw new Error(`HTTP ${r.status}`)
-    if (Number(r.headers.get('content-length')) > MAX_BYTES) throw new Error('answer too large')
-    return JSON.parse(await readLimited(r.body, MAX_BYTES).catch(tooLarge('answer')))
+    if (Number(r.headers.get('content-length')) > MAX_BYTES) throw new Error(msg(m.plugins_error_tooLarge, { what: 'HTTP' }))
+    return JSON.parse(await readLimited(r.body, MAX_BYTES).catch(tooLarge('HTTP')))
   }
   const file = inside(plugin, s.path)
   if (s.kind === 'file') {
-    if (statSync(file).size > MAX_BYTES) throw new Error('file too large')
+    if (statSync(file).size > MAX_BYTES) throw new Error(msg(m.plugins_error_tooLarge, { what: s.path }))
     return JSON.parse(readFileSync(file, 'utf8'))
   }
   // exec: never with root rights. The normal install runs the web app as its own user.
-  if (process.getuid?.() === 0) throw new Error('scripts only run when Quadeck does not run as root')
+  if (process.getuid?.() === 0) throw new Error(msg(m.plugins_error_root))
   const proc = Bun.spawn([file], { cwd: join(pluginsDir(), plugin), stdout: 'pipe', stderr: 'pipe', stdin: 'ignore', env: { PATH: process.env.PATH ?? '/usr/bin:/bin', LANG: 'C.UTF-8' } })
   // TERM after the timeout, KILL if it does not end
   const term = setTimeout(() => proc.kill('SIGTERM'), TIMEOUT_MS)
@@ -96,7 +97,7 @@ async function readSource(plugin: string, w: PluginWidget): Promise<unknown> {
     const [out, err, code] = await Promise.all([
       readLimited(proc.stdout, MAX_BYTES).catch((e) => {
         proc.kill('SIGKILL')
-        return tooLarge('output')(e)
+        return tooLarge(s.path)(e)
       }),
       readLimited(proc.stderr, 64 * 1024).catch(() => ''),
       proc.exited,
@@ -112,16 +113,16 @@ async function readSource(plugin: string, w: PluginWidget): Promise<unknown> {
 const tooLarge =
   (what: string) =>
   (e: unknown): never => {
-    throw (e as { status?: number }).status === 413 ? new Error(`${what} too large`) : e
+    throw (e as { status?: number }).status === 413 ? new Error(msg(m.plugins_error_tooLarge, { what })) : e
   }
 
 const cache = new Map<string, { data: unknown; at: number; error?: string; until: number; pending?: Promise<void> }>()
 
 /** The rows of one widget. The source is asked at most once per interval, whatever the language of the viewers. */
 export async function pluginData(plugin: string, widget: string, lang?: 'de' | 'en'): Promise<PluginData> {
-  if (!enabledSet().has(plugin)) throw new Error('plugin is switched off')
+  if (!enabledSet().has(plugin)) throw new Error(msg(m.plugins_error_off))
   const w = readManifest(plugin).widgets.find((x) => x.id === widget)
-  if (!w) throw new Error('unknown widget')
+  if (!w) throw new Error(msg(m.plugins_error_widget))
   const key = `${plugin}/${widget}`
   const now = Date.now()
   let hit = cache.get(key)
