@@ -506,6 +506,35 @@
     outline-offset: -2px;
     border-radius: 6px;
   }
+  /* A notice in the page (Notice): something to know or to do, with an optional action on the right. */
+  .notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-edge);
+    border-radius: 10px;
+    background: var(--color-panel);
+    font-size: 14px;
+  }
+  .notice > svg {
+    flex: none;
+  }
+  .notice.warn {
+    border-color: var(--color-warn-edge);
+    background: var(--color-warn-soft);
+  }
+  .notice.warn > svg {
+    color: var(--color-warn-fg);
+  }
+  .notice.bad {
+    border-color: var(--color-bad-edge);
+    background: var(--color-bad-soft);
+  }
+  .notice.bad > svg {
+    color: var(--color-bad-fg);
+  }
   /* On/off switch on a checkbox (role="switch") */
   .switch {
     appearance: none;

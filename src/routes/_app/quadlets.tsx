@@ -1,13 +1,13 @@
-import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 import { useActions } from '~/components/Actions'
 import { BusyButton } from '~/components/Busy'
 import { Glyph } from '~/components/Glyph'
 import { Modal } from '~/components/Modal'
+import { PageHeader } from '~/components/PageHeader'
 import { QuadletEditor } from '~/components/QuadletEditor'
 import { Dot, unitTone } from '~/components/Status'
 import { useToast } from '~/components/Toast'
-import { UnitsHeader } from '~/components/UnitsHeader'
 import { useGuardedApi } from '~/components/Unlock'
 import { api } from '~/lib/api'
 import { useLiveState } from '~/lib/live'
@@ -16,7 +16,7 @@ import { m } from '~/paraglide/messages'
 import { type ComposeResult, QUADLET_NAME, QUADLET_TYPES, type QuadletFile, type QuadletType, type Revision } from '~/shared/quadlets'
 
 export const Route = createFileRoute('/_app/quadlets')({
-  // Podman settings used to be a tab here; they now live on the System page.
+  // Podman settings used to be a tab here; they now live on the Podman page.
   validateSearch: (s: Record<string, unknown>): { tab?: 'settings'; file?: string; new?: true; import?: true } => ({
     tab: s.tab === 'settings' ? 'settings' : undefined,
     file: typeof s.file === 'string' && QUADLET_NAME.test(s.file) ? s.file : undefined,
@@ -33,7 +33,14 @@ export const Route = createFileRoute('/_app/quadlets')({
 function QuadletsPage() {
   return (
     <>
-      <UnitsHeader tab="files" />
+      <nav aria-label={m.service_crumbs()} className="-mb-2 flex items-center gap-1.5 text-[13px] text-muted">
+        <Link to="/units" className="text-subtle hover:text-fg">
+          {m.units_title()}
+        </Link>
+        <span aria-hidden="true">›</span>
+        <span className="text-fg">{m.units_quadletFiles()}</span>
+      </nav>
+      <PageHeader title={m.units_quadletFiles()} subtitle={m.quadlets_page_subtitle()} />
       <Files />
     </>
   )

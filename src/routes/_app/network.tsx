@@ -256,7 +256,7 @@ function PortRow({ p }: { p: ListeningPort }) {
           {!p.process && !p.container && <span className="text-[12px] text-muted">{m.network_ports_kernel()}</span>}
         </div>
         {p.unit && (
-          <Link to="/systemd" search={{ unit: p.unit }} className="font-mono text-[11px] text-subtle hover:underline">
+          <Link to="/units/$name" params={{ name: p.unit.replace(/\.service$/, '') }} search={{ tab: 'config' }} className="font-mono text-[11px] text-subtle hover:underline">
             {p.unit}
           </Link>
         )}

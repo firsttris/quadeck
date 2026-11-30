@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRows, matches } from '~/lib/unit-rows'
+import { buildRows, findRow, matches, rowSlug } from '~/lib/unit-rows'
 import type { Container, Unit } from '~/shared/types'
 import { withQuadletFiles } from '~/shared/units'
 
@@ -38,11 +38,38 @@ describe('unit rows', () => {
 
   it('filters', () => {
     const names = (f: Parameters<typeof matches>[1]) => rows.filter((r) => matches(r, f)).map((r) => r.unit?.name ?? r.container!.name)
-    expect(names('container')).toEqual(['jellyfin.service', 'scratch', 'crashed'])
+    // Podman's part: containers and every unit a Quadlet file generates
+    expect(names('container')).toEqual(['jellyfin.service', 'media-network.service', 'scratch', 'crashed'])
     expect(names('service')).toEqual(['smb.service', 'broken.service'])
     expect(names('timer')).toEqual(['backup.timer'])
     expect(names('failed')).toEqual(['broken.service', 'crashed'])
     expect(names('all')).toHaveLength(7)
+  })
+
+  it('puts a timer or socket into the row of the service it starts', () => {
+    const r = buildRows(
+      [
+        unit('backup.service', { type: 'oneshot', active: 'inactive', sub: 'dead' }),
+        unit('backup.timer', { kind: 'timer', timer: { unit: 'backup.service', calendar: '*-*-* 03:00:00' } }),
+        unit('sshd.service'),
+        unit('sshd.socket', { kind: 'socket', socket: { listen: ['[::]:22 (Stream)'], triggers: 'sshd.service' } }),
+        unit('lonely.timer', { kind: 'timer', timer: { unit: 'gone.service' } }),
+      ],
+      [],
+    )
+    expect(r.map((x) => x.key)).toEqual(['backup.service', 'sshd.service', 'lonely.timer'])
+    expect(r[0]!.timer?.name).toBe('backup.timer')
+    expect(r[1]!.socket?.name).toBe('sshd.socket')
+    expect(r.filter((x) => matches(x, 'timer')).map((x) => x.key)).toEqual(['backup.service', 'lonely.timer'])
+    expect(r.filter((x) => matches(x, 'service')).map((x) => x.key)).toEqual(['backup.service', 'sshd.service'])
+  })
+
+  it('finds a row by its page address', () => {
+    expect(findRow(rows, 'jellyfin')?.key).toBe('jellyfin.service')
+    expect(findRow(rows, 'backup.timer')?.key).toBe('backup.timer')
+    expect(findRow(rows, 'scratch')?.key).toBe('ct:scratch')
+    expect(rows.map(rowSlug)).toContain('media-network')
+    expect(findRow(rows, 'nope')).toBeUndefined()
   })
 
   it('shows a container whose unit systemd does not list as its own row', () => {

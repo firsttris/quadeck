@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 export interface MenuItem {
@@ -13,10 +13,10 @@ export interface MenuItem {
 }
 
 /**
- * "⋯" menu for a table row. Rendered into <body> with fixed coordinates, so a
+ * "⋯" menu for a table row (or a labelled button with `trigger`). Rendered into <body> with fixed coordinates, so a
  * scrolling table does not cut it off. Arrow keys, Home/End, Escape, click outside.
  */
-export function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
+export function RowMenu({ label, items, trigger, className = 'btn sm !px-2' }: { label: string; items: MenuItem[]; trigger?: ReactNode; className?: string }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; right: number; up: boolean } | null>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -77,12 +77,14 @@ export function RowMenu({ label, items }: { label: string; items: MenuItem[] }) 
 
   return (
     <>
-      <button ref={button} type="button" className="btn sm !px-2" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="5" cy="12" r="1.8" />
-          <circle cx="12" cy="12" r="1.8" />
-          <circle cx="19" cy="12" r="1.8" />
-        </svg>
+      <button ref={button} type="button" className={className} aria-label={trigger ? undefined : label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {trigger ?? (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.8" />
+            <circle cx="12" cy="12" r="1.8" />
+            <circle cx="19" cy="12" r="1.8" />
+          </svg>
+        )}
       </button>
       {open &&
         pos &&

@@ -255,7 +255,11 @@ export function TimersView() {
                               : [{ label: m.timers_list_changeSchedule(), onSelect: () => setScheduling(t) }]),
                           ...(t.service ? [{ label: m.common_journal(), onSelect: () => void navigate({ to: '/journal', search: { unit: t.service! } }) }] : []),
                           { label: m.timers_list_showFiles(), onSelect: () => void showFiles(t) },
-                          { label: m.timers_list_editUnit(), onSelect: () => void navigate({ to: '/systemd', search: { unit: t.name } }), separator: true },
+                          {
+                            label: m.timers_list_editUnit(),
+                            onSelect: () => void navigate({ to: '/units/$name', params: { name: t.name.replace(/\.service$/, '') }, search: { tab: 'config' } }),
+                            separator: true,
+                          },
                         ]}
                       />
                     </div>
@@ -282,12 +286,12 @@ export function TimersView() {
         <pre className="m-0 max-h-[60vh] overflow-auto rounded-lg bg-sunken p-3 font-mono text-[12px] whitespace-pre-wrap">{files?.text}</pre>
         <div className="flex flex-wrap justify-end gap-2">
           {files && (
-            <Link to="/systemd" search={{ unit: files.timer.name }} className="btn">
+            <Link to="/units/$name" params={{ name: files.timer.name.replace(/\.service$/, '') }} search={{ tab: 'config' }} className="btn">
               {m.timers_list_inEditor({ name: files.timer.name })}
             </Link>
           )}
           {files?.timer.service && (
-            <Link to="/systemd" search={{ unit: files.timer.service }} className="btn">
+            <Link to="/units/$name" params={{ name: files.timer.service.replace(/\.service$/, '') }} search={{ tab: 'config' }} className="btn">
               {m.timers_list_inEditor({ name: files.timer.service })}
             </Link>
           )}

@@ -40,6 +40,7 @@ import { Route as ApiJournalSystemRouteImport } from './routes/api/journal-syste
 import { Route as ApiLangRouteImport } from './routes/api/lang'
 import { Route as ApiUnitsRouteImport } from './routes/api/units'
 import { Route as ApiUnlockRouteImport } from './routes/api/unlock'
+import { Route as AppUnitsNameRouteImport } from './routes/_app/units_.$name'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as ApiAuthPasskeysRouteImport } from './routes/api/auth/passkeys'
@@ -253,6 +254,11 @@ const ApiUnlockRoute = ApiUnlockRouteImport.update({
   id: '/api/unlock',
   path: '/api/unlock',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppUnitsNameRoute = AppUnitsNameRouteImport.update({
+  id: '/units_/$name',
+  path: '/units/$name',
+  getParentRoute: () => AppRoute,
 } as any)
 const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
   id: '/api/auth/login',
@@ -581,6 +587,7 @@ export interface FileRoutesByFullPath {
   '/api/lang': typeof ApiLangRoute
   '/api/units': typeof ApiUnitsRoute
   '/api/unlock': typeof ApiUnlockRoute
+  '/units/$name': typeof AppUnitsNameRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/passkeys': typeof ApiAuthPasskeysRouteWithChildren
@@ -672,6 +679,7 @@ export interface FileRoutesByTo {
   '/api/units': typeof ApiUnitsRoute
   '/api/unlock': typeof ApiUnlockRoute
   '/': typeof AppIndexRoute
+  '/units/$name': typeof AppUnitsNameRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/passkeys': typeof ApiAuthPasskeysRouteWithChildren
@@ -765,6 +773,7 @@ export interface FileRoutesById {
   '/api/units': typeof ApiUnitsRoute
   '/api/unlock': typeof ApiUnlockRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/units_/$name': typeof AppUnitsNameRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/passkeys': typeof ApiAuthPasskeysRouteWithChildren
@@ -858,6 +867,7 @@ export interface FileRouteTypes {
     | '/api/lang'
     | '/api/units'
     | '/api/unlock'
+    | '/units/$name'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/passkeys'
@@ -949,6 +959,7 @@ export interface FileRouteTypes {
     | '/api/units'
     | '/api/unlock'
     | '/'
+    | '/units/$name'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/passkeys'
@@ -1041,6 +1052,7 @@ export interface FileRouteTypes {
     | '/api/units'
     | '/api/unlock'
     | '/_app/'
+    | '/_app/units_/$name'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/passkeys'
@@ -1392,6 +1404,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/unlock'
       preLoaderRoute: typeof ApiUnlockRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/units_/$name': {
+      id: '/_app/units_/$name'
+      path: '/units/$name'
+      fullPath: '/units/$name'
+      preLoaderRoute: typeof AppUnitsNameRouteImport
+      parentRoute: typeof AppRoute
     }
     '/api/auth/login': {
       id: '/api/auth/login'
@@ -1829,6 +1848,7 @@ interface AppRouteChildren {
   AppUnitsRoute: typeof AppUnitsRoute
   AppUsersRoute: typeof AppUsersRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppUnitsNameRoute: typeof AppUnitsNameRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -1851,6 +1871,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppUnitsRoute: AppUnitsRoute,
   AppUsersRoute: AppUsersRoute,
   AppIndexRoute: AppIndexRoute,
+  AppUnitsNameRoute: AppUnitsNameRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
