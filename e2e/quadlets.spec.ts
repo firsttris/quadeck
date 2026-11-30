@@ -24,11 +24,16 @@ test.describe
   .serial('Quadlets', () => {
     test('edit in the form, same file in the text view, save with diff and restart, history', async ({ page }) => {
       await login(page)
-      await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Units' }).click()
-      await page.getByRole('tab', { name: 'Quadlet-Dateien' }).click()
+      await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste' }).click()
+      // every Quadlet file, also those without a unit yet
+      await page.getByRole('link', { name: 'Quadlet-Dateien' }).click()
       await expect(page).toHaveURL(/\/quadlets/)
       await expect(page.getByTestId('quadlet-file')).toHaveCount(5)
-      await page.getByTestId('quadlet-file').filter({ hasText: 'jellyfin.container' }).click()
+      // a service is edited on its own page
+      await page.getByRole('link', { name: 'Dienste', exact: true }).first().click()
+      await page.getByTestId('unit-row').getByRole('link', { name: 'jellyfin', exact: true }).click()
+      await page.getByRole('link', { name: 'Konfiguration' }).click()
+      await expect(page).toHaveURL('/units/jellyfin?tab=config')
       const editor = page.getByRole('region', { name: 'Editor jellyfin.container' })
       await expect(editor).toContainText('erzeugt jellyfin.service')
 

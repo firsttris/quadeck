@@ -21,7 +21,7 @@ async function unlockIfAsked(page: Page) {
 
 test('podman storage: what uses what, delete one volume, clean up with preview, cleanup timer', async ({ page }) => {
   await login(page)
-  await page.goto('/system?tab=podman')
+  await page.goto('/podman')
   const card = page.getByRole('region', { name: 'Speicher & Aufräumen' })
   await expect(card).toContainText('/var/lib/containers/storage')
   await expect(card).toContainText(/Platte zu 78/)
@@ -83,7 +83,7 @@ test('podman storage: what uses what, delete one volume, clean up with preview, 
   await expect(page.getByText('quadeck-podman-prune.timer').first()).toBeVisible()
 
   // and off again (the timers spec expects the demo's own timers only)
-  await page.goto('/system?tab=podman')
+  await page.goto('/podman')
   await card.getByRole('checkbox', { name: /^Regelmäßig aufräumen/ }).click()
   await unlockIfAsked(page)
   await expect(page.getByRole('status')).toContainText('Regelmäßiges Aufräumen entfernt')
@@ -99,7 +99,7 @@ test('podman storage: shows that Podman is working while it deletes', async ({ p
     await new Promise((r) => setTimeout(r, 1500))
     await route.fulfill({ json: { results: [], skipped: 0, storage: state } })
   })
-  await page.goto('/system?tab=podman')
+  await page.goto('/podman')
   state = await (await page.request.get('/api/podman/storage')).json()
   const card = page.getByRole('region', { name: 'Speicher & Aufräumen' })
 

@@ -24,7 +24,8 @@ test.describe
   .serial('SSH', () => {
     test('status, host fingerprints, keys with last use, logins and failed attempts', async ({ page }) => {
       await login(page)
-      await page.getByRole('link', { name: 'SSH' }).click()
+      await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Zugang' }).click()
+      await page.getByRole('link', { name: 'SSH', exact: true }).click()
       await expect(page.getByRole('region', { name: 'Zugang' })).toContainText('sshd.service läuft')
       await expect(page.getByTestId('host-key')).toHaveCount(2)
       const keys = page.getByRole('region', { name: 'Schlüssel' })

@@ -72,7 +72,8 @@ export function rowDetail(r: Row) {
     if (why) return why
   }
   if (c) return c.image
-  if (u?.socket?.listen.length) return m.units_listens({ addrs: u.socket.listen.map((l) => l.replace(/ \((Stream|Datagram|SequentialPacket)\)$/, '')).join(', ') })
+  if (u?.socket?.listen.length)
+    return `${m.units_listens({ addrs: u.socket.listen.map((l) => l.replace(/ \((Stream|Datagram|SequentialPacket)\)$/, '')).join(', ') })}${u.socket.triggers ? ` → ${u.socket.triggers}` : ''}`
   if (u?.quadlet) return u.quadlet.file
   return u && u.description !== u.name ? u.description : ''
 }

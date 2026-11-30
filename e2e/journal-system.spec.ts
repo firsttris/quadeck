@@ -76,7 +76,7 @@ test('journal → system: search over time, areas, source, priority and boots; d
   await expect(list).toContainText('Keine Einträge für diese Filter')
 
   // Back to the live view: it still follows the units.
-  await page.getByRole('link', { name: 'Live' }).click()
+  await page.getByRole('link', { name: 'Live', exact: true }).click()
   await expect(page).toHaveURL('/journal')
   await expect(page.getByTestId('journal')).toBeVisible()
 })

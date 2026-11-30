@@ -20,8 +20,8 @@ async function unlock(page: Page) {
 
 test('boot: entries, warnings, timeout, default, kernel parameters, one-time reboot', async ({ page }) => {
   await login(page)
-  await page.goto('/system')
-  await page.getByRole('tab', { name: 'Boot und Neustart' }).click()
+  await page.goto('/hardware')
+  await page.getByRole('link', { name: 'Boot und Neustart' }).click()
   await expect(page).toHaveURL(/tab=boot/)
   await expect(page.getByRole('region', { name: 'Hinweise zum Start' })).toContainText('älter als das installierte systemd')
   await expect(page.getByTestId('boot-entry')).toHaveCount(3)
@@ -88,7 +88,7 @@ test('boot: entries, warnings, timeout, default, kernel parameters, one-time reb
 
 test('boot entries: edit the default as a copy, check it live, test it once, rename, delete', async ({ page }) => {
   await login(page)
-  await page.goto('/system?tab=boot')
+  await page.goto('/hardware?tab=boot')
   const rows = page.getByTestId('boot-entry')
   await expect(rows).toHaveCount(3)
 

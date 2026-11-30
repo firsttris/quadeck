@@ -35,10 +35,11 @@ test.describe
       await page.getByRole('button', { name: 'Passwort festlegen' }).click()
       await expect(page).toHaveURL('/')
 
-      // no visible title: the page starts with the widgets (the heading is there for screen readers)
-      await expect(page.getByRole('heading', { name: 'Übersicht', level: 1 })).toHaveCount(1)
-      await expect(page.getByText('live über Podman-Socket und D-Bus')).toBeHidden() // desktop: the sidebar has the host
-      // Alarm card for the OOM-killed Quadlet
+      // no visible title: the page starts with what needs attention (the heading is there for screen readers)
+      await expect(page.getByRole('heading', { name: 'Start', level: 1 })).toHaveCount(1)
+      // the top bar has the host
+      await expect(page.getByRole('banner').getByRole('link', { name: /nas-01/ })).toBeVisible()
+      // What needs attention: the OOM-killed Quadlet, one line with the reason
       const alarm = page.getByRole('region', { name: 'Fehlgeschlagen: immich-ml.service' })
       await expect(alarm).toContainText('OOM-Kill: Speicherlimit MemoryMax=2G erreicht')
       // Services discovered from Caddy and matched to containers
@@ -81,6 +82,7 @@ test.describe
       await page.getByRole('button', { name: 'Anmelden' }).click()
       await expect(page.getByRole('alert')).toHaveText('Passwort ist falsch')
       await login(page)
+      await page.goto('/settings?tab=account')
       await page.getByRole('button', { name: 'Abmelden' }).click()
       await expect(page).toHaveURL('/login')
       await page.goto('/units')
@@ -131,7 +133,7 @@ test.describe
       await expect(dialog.getByRole('alert')).toHaveText('Passwort ist falsch')
       await dialog.getByLabel('Passwort').fill(PASSWORD)
       await dialog.getByRole('button', { name: 'Entsperren' }).click()
-      await expect(page.getByRole('button', { name: /Entsperrt · 1[45]:/ })).toBeVisible()
+      await expect(page.getByRole('button', { name: /Entsperrt, noch 1[45]:/ })).toBeVisible()
       // Lock again
       await page.getByRole('button', { name: /Entsperrt/ }).click()
       await expect(page.getByRole('button', { name: /Gesperrt/ })).toBeVisible()
@@ -146,10 +148,10 @@ test.describe
       await dialog.getByRole('button', { name: 'Abbrechen' }).click()
       await expect(dialog).toBeHidden()
       await expect(page.getByRole('dialog')).toHaveCount(0) // no confirmation, no action
-      await expect(page.getByTestId('unit-row').filter({ hasText: 'caddy.service' })).toContainText('running')
+      await expect(page.getByTestId('unit-row').filter({ hasText: 'docker.io/library/caddy' })).toContainText('läuft')
     })
 
-    test('restart a failed unit from the alarm card goes through systemd after confirmation', async ({ page }) => {
+    test('restart a failed unit from the attention list goes through systemd after confirmation', async ({ page }) => {
       await login(page)
       const alarm = page.getByRole('region', { name: 'Fehlgeschlagen: immich-ml.service' })
       await alarm.getByRole('button', { name: 'Neu starten' }).click()
@@ -163,13 +165,17 @@ test.describe
 
     test('container with Quadlet unit is stopped via systemd, container without unit via Podman', async ({ page }) => {
       await login(page)
-      await page.getByRole('link', { name: /Units/ }).click()
-      // Containers are the default filter; the Quadlet row carries the container's health and CPU
+      await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste' }).click()
+      await page
+        .getByRole('group', { name: 'Filter' })
+        .getByRole('link', { name: /Container/ })
+        .click()
       await expect(page.getByRole('group', { name: 'Filter' }).getByRole('link', { name: /Container/ })).toHaveAttribute('aria-current', 'true')
-      const jf = page.getByTestId('unit-row').filter({ hasText: 'jellyfin.service' })
-      await expect(jf).toContainText('healthy')
+      // the Quadlet row carries the container's health and CPU
+      const jf = page.getByTestId('unit-row').filter({ hasText: 'docker.io/jellyfin' })
+      await expect(jf).toContainText('gesund')
       await expect(jf).toContainText('12 %')
-      await expect(page.getByTestId('unit-row').filter({ hasText: 'scratch' })).toContainText('podman')
+      await expect(page.getByTestId('unit-row').filter({ hasText: 'scratch' })).toContainText('ohne Unit')
       await page.getByRole('button', { name: 'Aktionen für scratch' }).click()
       await page.getByRole('menuitem', { name: 'Stoppen …' }).click()
       await unlock(page)
@@ -185,14 +191,14 @@ test.describe
       await expect(page.getByRole('dialog')).toBeHidden()
     })
 
-    test('phone: slim bar instead of the sidebar, grouped menu opens and closes on navigation', async ({ page }) => {
+    test('phone: the top bar instead of the sidebar, grouped menu opens and closes on navigation', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 })
       await login(page)
       const nav = page.getByRole('navigation', { name: 'Bereiche' })
       await expect(nav).toBeHidden()
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-      // phones have no sidebar: the host name stays in the small strip above the widgets
-      await expect(page.getByText('nas-01 · live über Podman-Socket und D-Bus')).toBeInViewport()
+      // phones have no sidebar: the host name stays in the top bar
+      await expect(page.getByRole('banner').getByRole('link', { name: /nas-01/ })).toBeInViewport()
       await page.getByRole('button', { name: 'Menü öffnen' }).click()
       await expect(nav).toBeVisible()
       await expect(nav.getByRole('group', { name: 'Speicher' })).toContainText('Festplatten')
@@ -260,7 +266,7 @@ test.describe
       // In view mode tiles are links again
       await expect(page.getByTestId('service-tile').filter({ hasText: 'Jellyfin' })).toHaveAttribute('href', 'https://jellyfin.home.example')
 
-      await page.getByRole('button', { name: 'Bearbeiten' }).click()
+      await page.getByRole('button', { name: 'Anpassen' }).click()
       // back from the catalog
       await page.getByRole('button', { name: 'Widget hinzufügen' }).first().click()
       const catalog = page.getByRole('dialog', { name: 'Widget hinzufügen' })
@@ -277,7 +283,7 @@ test.describe
     test('widget catalog: what is there, add a note, write, edit, remove; it stays across reloads', async ({ page }) => {
       await login(page)
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
-      await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click()
+      await page.getByRole('button', { name: 'Anpassen', exact: true }).click()
       await page.getByRole('button', { name: 'Widget hinzufügen' }).first().click()
       const catalog = page.getByRole('dialog', { name: 'Widget hinzufügen' })
       // built-in cards that are shown can't be added twice
@@ -312,7 +318,7 @@ test.describe
       await expect(page.getByRole('region', { name: 'Gäste-WLAN' })).toContainText('Neues Passwort ab Montag')
 
       // removing a note with text asks first
-      await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click()
+      await page.getByRole('button', { name: 'Anpassen', exact: true }).click()
       await page.getByRole('button', { name: 'Gäste-WLAN entfernen' }).click()
       const confirm = page.getByRole('dialog', { name: 'Gäste-WLAN entfernen?' })
       await expect(confirm.getByRole('button', { name: 'Abbrechen' })).toBeFocused()
@@ -330,10 +336,10 @@ test.describe
       // the demo database is new: Updates and Backups are there from the start
       const updates = page.getByTestId('updates-widget')
       await expect(updates).toContainText('Systempakete')
-      await expect(updates.getByRole('link', { name: 'Zur System-Seite' })).toHaveAttribute('href', '/system')
+      await expect(updates.getByRole('link', { name: 'Zu den Updates' })).toHaveAttribute('href', '/system')
       await expect(page.getByTestId('backups-widget')).toContainText('Server-Backup')
 
-      await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click()
+      await page.getByRole('button', { name: 'Anpassen', exact: true }).click()
       const open = async () => {
         await page.getByRole('button', { name: 'Widget hinzufügen' }).first().click()
         return page.getByRole('dialog', { name: 'Widget hinzufügen' })
@@ -377,7 +383,7 @@ test.describe
     test('more widgets: one service with its buttons, a link group, network devices, speed test, logins', async ({ page }) => {
       await login(page)
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
-      await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click()
+      await page.getByRole('button', { name: 'Anpassen', exact: true }).click()
       const add = async (name: string) => {
         await page.getByRole('button', { name: 'Widget hinzufügen' }).first().click()
         await page
@@ -392,7 +398,7 @@ test.describe
       await svc.getByLabel('Unit').selectOption('jellyfin.service')
       await svc.getByRole('button', { name: 'Speichern' }).click()
       const jelly = page.getByRole('region', { name: 'jellyfin' })
-      await expect(jelly).toContainText('active')
+      await expect(jelly).toContainText('aktiv')
       await expect(jelly.getByRole('button', { name: 'Neu starten' })).toBeVisible()
       await expect(jelly.getByRole('link', { name: 'Journal' })).toHaveAttribute('href', '/journal?unit=jellyfin.service')
 
@@ -429,7 +435,7 @@ test.describe
     test('edit a service: rename, hide and restore, back to automatic', async ({ page }) => {
       await login(page)
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
-      await page.getByRole('button', { name: 'Bearbeiten' }).click()
+      await page.getByRole('button', { name: 'Anpassen' }).click()
       await page.getByRole('button', { name: 'Jellyfin bearbeiten' }).click()
       const dialog = page.getByRole('dialog', { name: 'Jellyfin bearbeiten' })
       await dialog.getByLabel('Name').fill('Kino')
@@ -482,7 +488,7 @@ test.describe
       await page.mouse.up()
       await expect(groupOf('grid-item-ct:jellyfin')).toHaveAttribute('aria-label', from!)
 
-      await page.getByRole('button', { name: 'Bearbeiten' }).click()
+      await page.getByRole('button', { name: 'Anpassen' }).click()
       await expect(page.getByText('Kachel auf eine andere Gruppe ziehen')).toBeVisible()
       await drag()
       await expect(page.getByRole('group', { name: to!, exact: true })).toHaveClass(/outline-dashed/) // drop target shown
@@ -507,7 +513,7 @@ test.describe
       const card = page.getByTestId('grid-item-services')
       const innerOverflow = () => card.locator('.grid-item-scroll').evaluate((el) => el.scrollHeight - el.clientHeight)
       await expect.poll(innerOverflow).toBeLessThanOrEqual(1)
-      await page.getByRole('button', { name: 'Bearbeiten' }).click()
+      await page.getByRole('button', { name: 'Anpassen' }).click()
       // the card's own handles (the tiles inside have their own corner handles)
       await expect(card.locator(':scope > .react-resizable-handle-e')).toHaveCount(1)
       await expect(card.locator(':scope > .react-resizable-handle-se')).toHaveCount(0)
@@ -530,7 +536,7 @@ test.describe
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
       const icon = page.getByTestId('service-tile').filter({ hasText: 'Jellyfin' }).locator('[data-size]')
       await expect(icon.locator('svg')).toBeVisible() // the fallback glyph
-      await page.getByRole('button', { name: 'Bearbeiten' }).click()
+      await page.getByRole('button', { name: 'Anpassen' }).click()
       await page.getByRole('button', { name: 'Jellyfin bearbeiten' }).click()
       let dialog = page.getByRole('dialog', { name: 'Jellyfin bearbeiten' })
       await dialog.getByLabel('Icon suchen').fill('plex')
@@ -555,11 +561,11 @@ test.describe
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
       const sizes = page.getByRole('radiogroup', { name: 'Icon-Größe' })
       await expect(sizes).toHaveCount(0) // not outside edit mode
-      const icons = page.getByRole('region', { name: 'Services' }).locator('[data-size]')
+      const icons = page.getByRole('region', { name: 'Apps' }).locator('[data-size]')
       const box = async () => (await page.getByTestId('service-tile').filter({ hasText: 'Jellyfin' }).locator('[data-size]').boundingBox())!.width
       const medium = await box()
 
-      await page.getByRole('button', { name: 'Bearbeiten' }).click()
+      await page.getByRole('button', { name: 'Anpassen' }).click()
       await expect(sizes.getByRole('radio', { name: 'Mittel' })).toHaveAttribute('aria-checked', 'true')
       await sizes.getByRole('radio', { name: 'Groß' }).click()
       await expect(sizes.getByRole('radio', { name: 'Groß' })).toHaveAttribute('aria-checked', 'true')
@@ -575,7 +581,7 @@ test.describe
       const frame = (await tile.boundingBox())!
       expect(host.y + host.height).toBeLessThanOrEqual(frame.y + frame.height)
 
-      await page.getByRole('button', { name: 'Bearbeiten' }).click()
+      await page.getByRole('button', { name: 'Anpassen' }).click()
       await sizes.getByRole('radio', { name: 'Klein' }).click()
       await expect.poll(box).toBeLessThan(medium)
       await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
@@ -584,91 +590,44 @@ test.describe
       await page.getByRole('button', { name: 'Fertig' }).click()
     })
 
-    test('services page: only the services and links, with search; the widget stays on the overview', async ({ page }) => {
+    test('motion: no setting of its own; the system\'s "reduce motion" stops it, spinners keep turning', async ({ browser, page }) => {
       await login(page)
-      await page.getByRole('img', { name: 'live verbunden' }).waitFor()
-      const widget = page.getByTestId('grid-item-services')
-      await expect(widget.getByTestId('service-tile').filter({ hasText: 'Jellyfin' })).toBeVisible()
-      await widget.getByRole('link', { name: 'Services-Seite' }).click()
-      await expect(page).toHaveURL('/services')
-      await expect(page.getByRole('heading', { name: 'Services & Links', level: 1 })).toBeVisible()
-      await expect(page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Services & Links' })).toHaveAttribute('aria-current', 'page')
-      // no widgets here, only the tiles in their groups
-      await expect(page.getByTestId('gauge-cpu')).toHaveCount(0)
-      const tiles = page.getByTestId('service-tile')
-      await expect(tiles.filter({ hasText: 'Jellyfin' })).toHaveAttribute('href', 'https://jellyfin.home.example')
-      expect(await page.getByTestId('tile-group').count()).toBeGreaterThan(1)
-      // A wide screen makes the one-row tiles wider than 260 px: they keep the compact layout,
-      // name and host stay inside the tile instead of being cut off at the bottom.
-      await page.setViewportSize({ width: 2600, height: 1000 })
-      const cut = () =>
-        tiles.evaluateAll((els) =>
-          // name and host are flex items with overflow hidden: when they don't fit they shrink and clip
-          // (a couple of pixels for the descenders always overflow)
-          els.filter((e) => [...e.querySelectorAll<HTMLElement>('.truncate')].some((t) => t.clientHeight < t.scrollHeight - 4)).map((e) => e.textContent),
-        )
-      await expect.poll(async () => (await tiles.first().boundingBox())!.width).toBeGreaterThan(260)
-      expect(await cut()).toEqual([])
-      await page.setViewportSize({ width: 1280, height: 720 })
-
-      const search = page.getByRole('searchbox', { name: 'Services durchsuchen' })
-      await search.fill('jelly')
-      await expect(page.getByTestId('tile-group')).toHaveCount(0)
-      await expect(tiles).toHaveCount(1)
-      await expect(tiles).toHaveAttribute('href', 'https://jellyfin.home.example')
-      await search.fill('gibt-es-nicht')
-      await expect(page.getByText('Kein Service passt zu „gibt-es-nicht“.')).toBeVisible()
-      await search.fill('')
-      await expect(tiles.filter({ hasText: 'Home Assistant' })).toBeVisible()
-
-      // edit mode: the same tools as in the widget, the search steps aside
-      await page.getByRole('button', { name: 'Bearbeiten' }).click()
-      await expect(search).toHaveCount(0)
-      await expect(page.getByRole('radiogroup', { name: 'Icon-Größe' })).toBeVisible()
-      await expect(tiles.filter({ hasText: 'Jellyfin' })).toHaveAttribute('role', 'button')
-      await page.getByRole('button', { name: 'Fertig' }).click()
-    })
-
-    test('animations: off, subtle, strong in the sidebar and the palette; kept per browser; "reduce motion" means off', async ({ page }) => {
-      await login(page)
-      const html = page.locator('html')
-      await expect(html).toHaveAttribute('data-motion', 'subtle') // default
-      const group = page.getByRole('radiogroup', { name: 'Animationen' })
-      await expect(group.getByRole('radio', { name: 'Dezent' })).toHaveAttribute('aria-checked', 'true')
-      await group.getByRole('radio', { name: 'Kräftig' }).click()
-      await expect(html).toHaveAttribute('data-motion', 'strong')
-      await expect(page.getByText('Einblenden, Leuchten, Schimmer und Hover-Effekte.')).toBeVisible()
-      await page.reload()
-      await expect(html).toHaveAttribute('data-motion', 'strong') // set before the first paint
-      await expect(page.getByRole('radiogroup', { name: 'Animationen' }).getByRole('radio', { name: 'Kräftig' })).toHaveAttribute('aria-checked', 'true')
-      // from the command palette
+      await expect(page.getByRole('radiogroup', { name: 'Animationen' })).toHaveCount(0)
       await page.keyboard.press('Control+k')
-      await page.getByRole('combobox', { name: 'Suchen' }).fill('animationen aus')
-      await page.keyboard.press('Enter')
-      await expect(html).toHaveAttribute('data-motion', 'off')
-      // nothing moves when off: the status dots and the progress shimmer stand still
+      await page.getByRole('combobox', { name: 'Suchen' }).fill('animationen')
+      await expect(page.getByRole('listbox').getByRole('option', { name: /Animationen:/ })).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      // normally the page fades in
       expect(
         await page
-          .locator('.dot')
+          .locator('main > *')
+          .first()
+          .evaluate((el) => getComputedStyle(el).animationName),
+      ).toBe('page-in')
+
+      const ctx = await browser.newContext({ reducedMotion: 'reduce' })
+      const still = await ctx.newPage()
+      await login(still)
+      expect(
+        await still
+          .locator('main > *')
           .first()
           .evaluate((el) => getComputedStyle(el).animationName),
       ).toBe('none')
-      await page.getByRole('radiogroup', { name: 'Animationen' }).getByRole('radio', { name: 'Dezent' }).click()
-      await expect(html).toHaveAttribute('data-motion', 'subtle')
-    })
-
-    test('animations: without a choice, the system\'s "reduce motion" turns them off', async ({ browser }) => {
-      const ctx = await browser.newContext({ reducedMotion: 'reduce' })
-      const page = await ctx.newPage()
-      await login(page)
-      await page.evaluate(() => localStorage.removeItem('quadeck-motion'))
-      await page.reload()
-      await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+      // a spinner says that something is happening: it keeps turning
+      await still.evaluate(() => {
+        const sp = document.createElement('span')
+        sp.className = 'spinner'
+        sp.id = 'probe'
+        document.body.append(sp)
+      })
+      expect(await still.locator('#probe').evaluate((el) => getComputedStyle(el).animationName)).toBe('spin')
       await ctx.close()
     })
 
-    test('color themes: swatches in the sidebar and the palette; the whole UI follows; kept per browser', async ({ page }) => {
+    test('color themes: swatches in the settings and the palette; the whole UI follows; kept per browser', async ({ page }) => {
       await login(page)
+      await page.goto('/settings')
       const html = page.locator('html')
       const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim())
       const pageBg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
@@ -679,12 +638,11 @@ test.describe
       await expect(group.getByRole('radio', { name: 'Quadeck' })).toHaveAttribute('aria-checked', 'true')
       await group.getByRole('radio', { name: 'Amethyst' }).click()
       await expect(html).toHaveAttribute('data-theme', 'amethyst')
-      await expect(page.getByText('Farbschema: Amethyst')).toBeVisible()
       expect(await accent()).toBe('#b4a0ff')
       expect(await pageBg()).not.toBe(before) // the surfaces change too, not only the accent
-      // the current page in the navigation uses the new accent (after its 0.15s color transition)
-      const active = page.getByRole('navigation').locator('.navbtn.on').first()
-      await expect(active).toHaveCSS('color', 'rgb(212, 200, 255)')
+      // the icon of the current page in the navigation uses the new accent (after its color transition)
+      const active = page.getByRole('complementary').locator('.navbtn.on svg').first()
+      await expect(active).toHaveCSS('color', 'rgb(180, 160, 255)')
       await page.reload()
       await expect(html).toHaveAttribute('data-theme', 'amethyst') // set before the first paint
       // hydrated (the server renders the default swatch as checked): only now Ctrl+K has a listener
@@ -726,46 +684,31 @@ test.describe
       await page.getByRole('button', { name: 'Fertig' }).click()
     })
 
-    test('animations: healthy lights stand still on subtle and only breathe on strong; warnings and errors pulse', async ({ page }) => {
+    test('services: filters, one page per service, its log', async ({ page }) => {
       await login(page)
-      await page.goto('/journal')
-      const live = page.locator('.live:not(.off)') // following the journal
-      await expect(live).toBeVisible()
-      const anim = (sel: string, pseudo?: string) =>
-        page
-          .locator(sel)
-          .first()
-          .evaluate((el, p) => getComputedStyle(el, p).animationName, pseudo ?? null)
-      await expect(page.locator('html')).toHaveAttribute('data-motion', 'subtle')
-      expect(await anim('.live', '::before')).toBe('none')
-      await page.goto('/')
-      expect(await anim('.dot.ok')).toBe('none')
-      expect(await anim('.dot.bad')).toBe('alarm') // the failed demo unit on its alarm card
-
-      await page.evaluate(() => localStorage.setItem('quadeck-motion', 'strong'))
-      await page.reload()
-      await expect(page.locator('html')).toHaveAttribute('data-motion', 'strong')
-      expect(await anim('.dot.ok')).toBe('breathe')
-      expect(await anim('.dot.bad')).toBe('alarm')
-      await page.goto('/journal')
-      await expect(live).toBeVisible()
-      expect(await anim('.live', '::before')).toBe('breathe')
-      await page.evaluate(() => localStorage.removeItem('quadeck-motion'))
-    })
-
-    test('units filter and journal', async ({ page }) => {
-      await login(page)
-      await page.getByRole('link', { name: /Units/ }).click()
-      await expect(page.getByTestId('unit-row')).toHaveCount(8) // default filter: containers
-      await page.getByRole('link', { name: /^Alle/ }).click()
-      await expect(page.getByTestId('unit-row')).toHaveCount(19) // 18 units (2 of them sockets) + 1 container without unit
-      await page.getByRole('link', { name: /Fehlgeschlagen/ }).click()
+      await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste' }).click()
+      await expect(page.getByTestId('unit-row')).toHaveCount(16) // all: timers and sockets that start a listed service are part of its row
+      await page
+        .getByRole('group', { name: 'Filter' })
+        .getByRole('link', { name: /^Container/ })
+        .click()
+      await expect(page.getByTestId('unit-row')).toHaveCount(9) // containers and the units their Quadlet files make
+      await page.getByRole('link', { name: /Nur Probleme/ }).click()
       await expect(page).toHaveURL(/filter=failed/)
       await expect(page.getByTestId('unit-row')).toHaveCount(1) // immich-ml was restarted above
-      await expect(page.getByTestId('unit-row')).toContainText('Prozess endete mit Exit 1')
+      const row = page.getByTestId('unit-row')
+      await expect(row).toContainText('Prozess endete mit Exit 1')
+      await expect(row).toContainText('So 04:00') // started by its timer
 
-      await page.getByTestId('unit-row').getByRole('link', { name: 'backup-offsite.service' }).click() // the name opens the journal
-      await expect(page).toHaveURL(/\/journal\?unit=backup-offsite.service/)
+      await row.getByRole('link', { name: 'backup-offsite' }).click() // the name opens the service's page
+      await expect(page).toHaveURL('/units/backup-offsite')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('backup-offsite')
+      await expect(page.getByRole('alert')).toContainText('Prozess endete mit Exit 1')
+      await page.getByRole('navigation', { name: 'Bereiche des Dienstes' }).getByRole('link', { name: 'Protokoll' }).click()
+      await expect(page).toHaveURL('/units/backup-offsite?tab=log')
+      await expect(page.getByTestId('journal')).toBeVisible()
+      // the whole journal stays on the Journal page
+      await page.goto('/journal')
       await page.getByRole('button', { name: 'Alle Units' }).click()
       await expect(page.getByTestId('journal')).toContainText("Failed with result 'oom-kill'")
       await page.getByRole('button', { name: 'Fehler' }).click()

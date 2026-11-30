@@ -394,13 +394,13 @@ function usePluginTitles(any: boolean): Record<string, string> {
 function Attention({ units, snapshot }: { units: Unit[]; snapshot: Snapshot }) {
   const { run, busy, busyAction, readonly } = useActions()
   return (
-    <section className="attention" aria-label={m.overview_alert_list()}>
+    <div className="attention" role="group" aria-label={m.overview_alert_list()}>
       {units.map((unit) => {
         const reason = failureReason(unit)
         const container = snapshot.containers.find((c) => c.unit === unit.name)
         const name = unit.name.replace(/\.service$/, '')
         return (
-          <div key={unit.name} className="attention-row" role="group" aria-label={m.overview_alert_label({ name: unit.name })}>
+          <section key={unit.name} className="attention-row" aria-label={m.overview_alert_label({ name: unit.name })}>
             <Pill tone="bad">{m.overview_alert_pill()}</Pill>
             <div className="min-w-0 grow basis-[260px]">
               <Link to="/units/$name" params={{ name }} className="font-mono text-[13px] font-medium text-fg hover:text-accent">
@@ -420,10 +420,10 @@ function Attention({ units, snapshot }: { units: Unit[]; snapshot: Snapshot }) {
                 {m.common_restart()}
               </BusyButton>
             )}
-          </div>
+          </section>
         )
       })}
-    </section>
+    </div>
   )
 }
 

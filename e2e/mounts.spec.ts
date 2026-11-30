@@ -25,7 +25,7 @@ test.describe
     test('list: own entries with state, system entries read-only, free devices', async ({ page }) => {
       await login(page)
       await page.goto('/disks')
-      await page.getByRole('tab', { name: 'Einhängen' }).click()
+      await page.getByRole('link', { name: 'Einhängen' }).click()
       await expect(page).toHaveURL(/tab=mounts/)
       await expect(entry(page, '/mnt/disk1')).toContainText('eingehängt')
       await expect(entry(page, '/mnt/disk3')).toContainText('blockiert den Start, wenn sie fehlt')

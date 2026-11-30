@@ -15,8 +15,28 @@ async function login(page: Page) {
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
-const PAGES = ['/', '/services', '/units', '/journal', '/disks', '/files', '/shares', '/backups', '/network', '/users', '/ssh', '/notifications', '/hardware', '/terminal']
-const SYSTEM_TABS = ['', 'packages', 'podman', 'boot']
+const PAGES = [
+  '/',
+  '/units',
+  '/units/jellyfin',
+  '/units/jellyfin?tab=config',
+  '/podman',
+  '/podman?tab=secrets',
+  '/journal',
+  '/disks',
+  '/files',
+  '/shares',
+  '/backups',
+  '/network',
+  '/users',
+  '/ssh',
+  '/settings',
+  '/notifications',
+  '/hardware',
+  '/hardware?tab=boot',
+  '/terminal',
+]
+const SYSTEM_TABS = ['', 'packages']
 
 test('phone: no page is wider than the screen', async ({ page }) => {
   test.setTimeout(120_000)
@@ -30,7 +50,7 @@ test('phone: no page is wider than the screen', async ({ page }) => {
   // the system page renders a wide table per tab
   for (const tab of SYSTEM_TABS) {
     await page.goto(tab ? `/system?tab=${tab}` : '/system')
-    await expect(page.getByRole('tablist')).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Bereich' })).toBeVisible()
     await page.waitForTimeout(1500)
     expect(await overflow(page), `/system ${tab || 'updates'}`).toBeLessThanOrEqual(0)
   }

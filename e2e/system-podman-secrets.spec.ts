@@ -21,7 +21,7 @@ async function unlockIfAsked(page: Page) {
 
 test('podman secrets: create, move a plain-text password out of a Quadlet, delete', async ({ page }) => {
   await login(page)
-  await page.goto('/system?tab=podman')
+  await page.goto('/podman?tab=secrets')
   const card = page.getByRole('region', { name: 'Secrets' })
   const rows = card.getByTestId('secret-row')
   await expect(rows).toHaveCount(1)
