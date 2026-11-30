@@ -18,7 +18,7 @@ import { actionBusyLabel, useActions } from './Actions'
 import { BusyButton } from './Busy'
 import { TrendLine } from './DiskUsage'
 import { useJobs } from './Jobs'
-import { Dot, Pill } from './Status'
+import { containerState, Dot, Pill, unitState } from './Status'
 import { useToast } from './Toast'
 
 function Head({ title, children }: { title: string; children?: React.ReactNode }) {
@@ -274,9 +274,7 @@ export function ServiceWidget({ config, snapshot }: { config: ServiceConfig; sna
       <Head title={title} />
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <Dot tone={tone} />
-        <span>
-          {unit.active} · {unit.sub}
-        </span>
+        <span>{unitState(unit)}</span>
         <span className="text-muted" suppressHydrationWarning>
           {unit.since ? `· ${relative(unit.since)}` : ''}
         </span>
@@ -286,7 +284,7 @@ export function ServiceWidget({ config, snapshot }: { config: ServiceConfig; sna
         <div className="flex gap-3 text-[12.5px] text-subtle">
           <span>CPU {pct((container.cpu ?? 0) / 100, 1)}</span>
           <span>RAM {bytes(container.memUsage)}</span>
-          {container.health && <span>{container.health}</span>}
+          {container.health && <span>{containerState(container).label}</span>}
         </div>
       )}
       {!readonly && (
@@ -306,8 +304,8 @@ export function ServiceWidget({ config, snapshot }: { config: ServiceConfig; sna
               {m.common_stop()}
             </BusyButton>
           )}
-          <Link to="/journal" search={{ unit: unit.name }} className="btn sm no-drag">
-            {m.widgets_service_journal()}
+          <Link to="/units/$name" params={{ name: unit.name.replace(/\.service$/, '') }} search={{ tab: 'log' }} className="btn sm no-drag">
+            {m.service_tab_log()}
           </Link>
         </div>
       )}

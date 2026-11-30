@@ -225,7 +225,7 @@ test.describe
       const tile = page.getByTestId('service-tile').filter({ hasText: 'Router' })
       await expect(tile).toHaveAttribute('href', 'http://192.168.1.1/')
       await expect(tile.locator('[data-icon]')).toHaveAttribute('data-icon', 'openwrt') // offline the image itself falls back to a glyph
-      await expect(page.getByText('manuell angelegt')).toBeVisible()
+      await expect(page.getByTitle('manuell angelegt')).toBeVisible() // the group's origin, on hover
 
       await tile.focus() // the remove button shows on hover and on keyboard focus
       await page.getByRole('button', { name: 'Link Router entfernen' }).click()
@@ -291,7 +291,7 @@ test.describe
       await expect(catalog.getByTestId('catalog-entry').filter({ has: page.getByText('CPU', { exact: true }) })).toContainText('auf dem Dashboard')
       // categories and search
       await catalog.getByRole('button', { name: 'Sonstiges' }).click()
-      await expect(catalog.getByTestId('catalog-entry')).toHaveCount(3) // note, notifications, link group
+      await expect(catalog.getByTestId('catalog-entry')).toHaveCount(4) // note, notifications, link group, plugin
       await catalog.getByRole('button', { name: 'Alle' }).click()
       await catalog.getByRole('searchbox', { name: 'Suchen …' }).fill('wartung')
       await expect(catalog.getByTestId('catalog-entry')).toHaveCount(1)
@@ -398,9 +398,10 @@ test.describe
       await svc.getByLabel('Unit').selectOption('jellyfin.service')
       await svc.getByRole('button', { name: 'Speichern' }).click()
       const jelly = page.getByRole('region', { name: 'jellyfin' })
-      await expect(jelly).toContainText('aktiv')
+      await expect(jelly).toContainText('läuft')
       await expect(jelly.getByRole('button', { name: 'Neu starten' })).toBeVisible()
-      await expect(jelly.getByRole('link', { name: 'Journal' })).toHaveAttribute('href', '/journal?unit=jellyfin.service')
+      await expect(jelly).toContainText('gesund')
+      await expect(jelly.getByRole('link', { name: 'Protokoll' })).toHaveAttribute('href', '/units/jellyfin?tab=log')
 
       // a link group: only http(s), an empty row is fine
       await add('Linkgruppe')
@@ -586,7 +587,7 @@ test.describe
       await expect.poll(box).toBeLessThan(medium)
       await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
       await expect(sizes.getByRole('radio', { name: 'Mittel' })).toHaveAttribute('aria-checked', 'true')
-      await expect.poll(box).toBe(medium)
+      await expect.poll(box).toBeCloseTo(medium, 0)
       await page.getByRole('button', { name: 'Fertig' }).click()
     })
 

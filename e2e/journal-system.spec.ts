@@ -60,7 +60,7 @@ test('journal → system: search over time, areas, source, priority and boots; d
   const area = page.getByRole('group', { name: 'Bereich' })
   await area.getByRole('button', { name: 'Kernel' }).click()
   await expect(entries.first()).toBeVisible()
-  for (const t of await entries.locator('.sj-src').allInnerTexts()) expect(t).toBe('kernel')
+  await expect(entries.locator('.sj-src').filter({ hasNotText: /^kernel$/ })).toHaveCount(0) // once the new list is in
   await page.getByRole('combobox', { name: /^Ab Priorität/ }).selectOption({ label: 'Fehler' })
   await expect(entries.first()).toContainText('I/O error')
   for (const t of await entries.locator('.sj-prio').allInnerTexts()) expect(['Fehler', 'Kritisch', 'Alarm', 'Notfall']).toContain(t)

@@ -33,6 +33,16 @@ function ServicePage() {
   const tab: Tab = Route.useSearch().tab ?? 'overview'
   const { snapshot } = useLiveState()
   const row = findRow(buildRows(snapshot.units, snapshot.containers), name)
+  // A unit file systemd does not list (yet): just created, or not loaded. Its files can still be edited.
+  if (!row && tab === 'config' && /^[\w:.@-]{1,250}$/.test(name))
+    return (
+      <>
+        <Crumbs name={name} />
+        <h1 className="m-0 font-mono text-[22px] font-semibold">{name}</h1>
+        <p className="m-0 text-[13px] text-muted">{m.service_notLoaded()}</p>
+        <UnitConfig unit={/\.(service|socket|timer|target|mount|path)$/.test(name) ? name : `${name}.service`} />
+      </>
+    )
   if (!row)
     return (
       <>

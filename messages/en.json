@@ -305,7 +305,6 @@
   "widgets_service_name": "Service",
   "widgets_service_missing": "This unit no longer exists.",
   "widgets_service_choose": "No unit chosen yet – set one with ⚙.",
-  "widgets_service_journal": "Journal",
   "widgets_service_unit": "Unit",
   "widgets_service_noUnits": "No services found.",
   "widgets_devices_name": "Network devices",
@@ -4501,5 +4500,6 @@
   "plugins_error_tooLarge": "{what}: too large (more than 512 KiB).",
   "plugins_error_root": "Scripts only run when Quadeck does not run as root.",
   "plugins_error_off": "The plugin is switched off (Settings › Plugins).",
-  "plugins_error_widget": "The plugin has no such widget (any more)."
+  "plugins_error_widget": "The plugin has no such widget (any more).",
+  "service_notLoaded": "systemd does not list this unit (yet); its files can still be edited."
 }

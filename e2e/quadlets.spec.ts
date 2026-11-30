@@ -127,8 +127,8 @@ test.describe
 
     test('podman settings: timer, global auto-update, registries.conf with TOML check', async ({ page }) => {
       await login(page)
-      await page.goto('/quadlets?tab=settings') // old link: the settings moved to the System page
-      await expect(page).toHaveURL(/\/system\?tab=podman/)
+      await page.goto('/quadlets?tab=settings') // old link: the settings moved to the Podman page
+      await expect(page).toHaveURL('/podman?tab=settings')
       const timer = page.getByRole('region', { name: 'Automatische Updates' })
       await expect(timer).toContainText('Podman 5.6.1')
       await timer.getByLabel('Zeitplan (OnCalendar)').fill('Mon *-*-* 04:00')

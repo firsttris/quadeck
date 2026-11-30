@@ -305,7 +305,6 @@
   "widgets_service_name": "Dienst",
   "widgets_service_missing": "Diese Unit gibt es nicht mehr.",
   "widgets_service_choose": "Noch keine Unit gewählt – über ⚙ einstellen.",
-  "widgets_service_journal": "Journal",
   "widgets_service_unit": "Unit",
   "widgets_service_noUnits": "Keine Services gefunden.",
   "widgets_devices_name": "Netzwerkgeräte",
@@ -4501,5 +4500,6 @@
   "plugins_error_tooLarge": "{what}: zu groß (mehr als 512 KiB).",
   "plugins_error_root": "Skripte laufen nur, wenn Quadeck nicht als root läuft.",
   "plugins_error_off": "Das Plugin ist ausgeschaltet (Einstellungen › Plugins).",
-  "plugins_error_widget": "Dieses Widget hat das Plugin nicht (mehr)."
+  "plugins_error_widget": "Dieses Widget hat das Plugin nicht (mehr).",
+  "service_notLoaded": "systemd führt diese Unit (noch) nicht; ihre Dateien lassen sich trotzdem bearbeiten."
 }
