@@ -35,7 +35,7 @@ type CardId = BuiltinCard
 
 // Gauge + one-hour chart; height follows the content.
 // Metric cards have a fixed height (the chart fills it) and can be made small and square.
-const GAUGE = { h: 6, minW: 2, minH: 4 }
+const GAUGE = { h: 5, minW: 2, minH: 4 }
 
 /** Default card layout per breakpoint (h omitted = height follows the content). */
 const CARD_DEFAULTS: Record<string, Record<CardId, Omit<DefaultItem, 'i'>>> = {
@@ -232,21 +232,7 @@ function Overview() {
 
   const nodes: Record<string, React.ReactNode> = {
     services: (
-      <Services
-        groups={snapshot.services}
-        editing={editing}
-        saved={layout.layouts.tiles}
-        onSave={(bp, items) => save('tiles', bp, items)}
-        iconSize={layout.iconSize}
-        onIconSize={setIconSize}
-        extra={
-          !editing && (
-            <Link to="/services" className="btn sm no-drag">
-              {m.services_page_all()}
-            </Link>
-          )
-        }
-      />
+      <Services groups={snapshot.services} editing={editing} saved={layout.layouts.tiles} onSave={(bp, items) => save('tiles', bp, items)} iconSize={layout.iconSize} onIconSize={setIconSize} />
     ),
     storage: <Storage disks={snapshot.disks} smart={snapshot.smart ?? []} />,
     timers: <Timers units={snapshot.units} />,
@@ -285,7 +271,6 @@ function Overview() {
           have no sidebar. */}
       <header className="-mt-1.5 -mb-1 flex min-h-[30px] items-center gap-2">
         <h1 className="sr-only">{m.overview_title()}</h1>
-        <span className="min-w-0 grow truncate text-[12px] text-muted md:hidden">{m.overview_subtitle({ host: snapshot.host.hostname })}</span>
         <button type="button" className={`btn sm ml-auto ${editing ? 'primary' : ''}`} onClick={() => setEditing(!editing)} aria-pressed={editing} title={m.overview_edit_toggleTitle()}>
           <Glyph name={editing ? 'check' : 'edit'} size={14} strokeWidth={2} />
           {editing ? m.overview_edit_done() : m.overview_edit_edit()}
@@ -304,9 +289,7 @@ function Overview() {
           </BusyButton>
         </div>
       )}
-      {failed.map((u) => (
-        <AlertCard key={u.name} unit={u} snapshot={snapshot} />
-      ))}
+      {failed.length > 0 && <Attention units={failed} snapshot={snapshot} />}
       <EditableGrid
         spec={pageSpec}
         ssrBreakpoint="lg"
@@ -371,35 +354,41 @@ function Overview() {
   )
 }
 
-// ---------- alarm card ----------
+// ---------- what needs attention ----------
 
-function AlertCard({ unit, snapshot }: { unit: Unit; snapshot: Snapshot }) {
+/** Failed services, one line each, with the reason and what to do: the first thing on the page. */
+function Attention({ units, snapshot }: { units: Unit[]; snapshot: Snapshot }) {
   const { run, busy, busyAction, readonly } = useActions()
-  const reason = failureReason(unit)
-  const container = snapshot.containers.find((c) => c.unit === unit.name)
   return (
-    <section className="panel alertcard flex flex-col gap-[10px] px-[18px] py-4" aria-label={m.overview_alert_label({ name: unit.name })}>
-      <div className="flex flex-wrap items-center gap-[10px]">
-        <Pill tone="bad">{m.overview_alert_pill()}</Pill>
-        <span className="font-cond text-[16px] font-semibold" suppressHydrationWarning>
-          {m.overview_alert_failed({ name: unit.name, when: relative(unit.since) })}
-        </span>
-      </div>
-      <p className="m-0 text-fg-2">
-        {reason ?? m.overview_alert_stateFailed()}
-        {unit.description && unit.description !== unit.name ? ` · ${unit.description}` : ''}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Link to="/journal" search={{ unit: unit.name }} className="btn sm">
-          {m.overview_alert_showJournal()}
-        </Link>
-        {!readonly && (
-          <BusyButton className="btn sm primary" busy={busy === unit.name} busyLabel={actionBusyLabel(busyAction ?? 'restart')} onClick={() => run('restart', { kind: 'unit', name: unit.name })}>
-            {m.common_restart()}
-          </BusyButton>
-        )}
-        {container && <span className="self-center text-[12px] text-muted">{m.overview_alert_container({ name: container.name })}</span>}
-      </div>
+    <section className="attention" aria-label={m.overview_alert_list()}>
+      {units.map((unit) => {
+        const reason = failureReason(unit)
+        const container = snapshot.containers.find((c) => c.unit === unit.name)
+        const name = unit.name.replace(/\.service$/, '')
+        return (
+          <div key={unit.name} className="attention-row" role="group" aria-label={m.overview_alert_label({ name: unit.name })}>
+            <Pill tone="bad">{m.overview_alert_pill()}</Pill>
+            <div className="min-w-0 grow basis-[260px]">
+              <Link to="/units/$name" params={{ name }} className="font-mono text-[13px] font-medium text-fg hover:text-accent">
+                {name}
+              </Link>
+              <span className="text-[13px] text-subtle" suppressHydrationWarning>
+                {' · '}
+                {relative(unit.since)} · {reason ?? m.overview_alert_stateFailed()}
+                {container && container.name !== name ? ` · ${m.overview_alert_container({ name: container.name })}` : ''}
+              </span>
+            </div>
+            <Link to="/units/$name" params={{ name }} search={{ tab: 'log' }} className="btn sm">
+              {m.overview_alert_showJournal()}
+            </Link>
+            {!readonly && (
+              <BusyButton className="btn sm" busy={busy === unit.name} busyLabel={actionBusyLabel(busyAction ?? 'restart')} onClick={() => run('restart', { kind: 'unit', name: unit.name })}>
+                {m.common_restart()}
+              </BusyButton>
+            )}
+          </div>
+        )
+      })}
     </section>
   )
 }
@@ -440,7 +429,7 @@ function Storage({ disks, smart }: { disks: Disk[]; smart: Snapshot['smart'] }) 
               <span className="chip">{d.role}</span>
             </div>
             <div className="bar" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)} aria-label={m.overview_storage_used({ what: d.mount })}>
-              <div className="fill" style={{ width: `${(p * 100).toFixed(1)}%`, background: `linear-gradient(90deg, ${c}66, ${c})`, boxShadow: `0 0 12px ${c}88` }} />
+              <div className="fill" style={{ width: `${(p * 100).toFixed(1)}%`, background: c }} />
             </div>
             <div className="flex justify-between text-[11px] text-muted tabular-nums">
               <span>{m.overview_storage_used({ what: diskSize(d.used) })}</span>

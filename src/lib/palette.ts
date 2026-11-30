@@ -34,13 +34,6 @@ export function paletteItems(s: Omit<Snapshot, 'system'>, readonly: boolean): Pa
       keywords: 'dashboard widgets layout bearbeiten edit hinzufügen add',
       action: { kind: 'navigate', to: '/', search: { edit: '1' } },
     },
-    {
-      id: 'p:/services',
-      section: 'Seiten',
-      label: msg(m.services_page_title),
-      keywords: 'services dienste apps links lesezeichen bookmarks start launcher kacheln tiles',
-      action: { kind: 'navigate', to: '/services' },
-    },
     { id: 'p:/units', section: 'Seiten', label: 'Units', keywords: 'container dienste systemd quadlets services', action: { kind: 'navigate', to: '/units' } },
     { id: 'p:/units?failed', section: 'Seiten', label: msg(m.palette_page_failedUnits), keywords: 'failed fehler error', action: { kind: 'navigate', to: '/units', search: { filter: 'failed' } } },
     { id: 'p:/journal', section: 'Seiten', label: 'Journal', keywords: 'logs journalctl', action: { kind: 'navigate', to: '/journal' } },

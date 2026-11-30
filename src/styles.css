@@ -2,10 +2,7 @@
 @import 'react-grid-layout/css/styles.css';
 @import 'react-resizable/css/styles.css';
 
-/* Service tiles switch to the big layout (larger icon and name) only when the tile has room for it
-   both ways: a wide but one-row tile (wide screen, services page, a 2×1 tile) keeps the compact
-   layout, otherwise name and host are cut off at the bottom. */
-@custom-variant tile-big (@container tile (min-width: 260px) and (min-height: 170px));
+
 
 /* Only the Latin subset as woff2 (German and English need nothing else): the
    fontsource CSS per weight would add every subset plus a woff copy of each. */
@@ -166,10 +163,6 @@
     transition:
       stroke-dashoffset 0.9s ease,
       stroke 0.4s;
-  }
-  .alertcard {
-    border-color: rgba(248, 81, 73, 0.5);
-    background: linear-gradient(180deg, rgba(248, 81, 73, 0.09), rgba(248, 81, 73, 0.03));
   }
   .live {
     display: inline-flex;
@@ -507,6 +500,29 @@
     border-radius: 6px;
   }
   /* A notice in the page (Notice): something to know or to do, with an optional action on the right. */
+  /* a card that reports a problem (no pulse: the colour and the text say it) */
+  .panel.alertcard {
+    border-color: var(--color-bad-edge);
+    background: var(--color-bad-soft);
+  }
+  /* The list of failed services at the top of the start page. */
+  .attention {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-bad-edge);
+    border-radius: 10px;
+    background: var(--color-bad-soft);
+  }
+  .attention-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 14px;
+  }
+  .attention-row + .attention-row {
+    border-top: 1px solid var(--color-bad-edge);
+  }
   .notice {
     display: flex;
     flex-wrap: wrap;
@@ -666,6 +682,37 @@
   .tile:hover {
     border-color: var(--color-rim-strong);
     color: inherit;
+  }
+  /* An app on the start page: the icon carries it, the frame only shows on hover and in edit mode. */
+  .apptile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 6px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: inherit;
+    text-align: center;
+    min-width: 0;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
+  }
+  .apptile:hover {
+    background: var(--color-surface);
+    border-color: var(--color-edge);
+    color: inherit;
+  }
+  .apptile:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .editing .apptile,
+  .grid-item.editing .apptile {
+    border-color: var(--color-edge);
+    border-style: dashed;
   }
   .jl {
     display: grid;

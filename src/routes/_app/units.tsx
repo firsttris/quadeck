@@ -118,7 +118,7 @@ function Services() {
                     <th className="hidden xl:table-cell">{m.units_col_cpu()}</th>
                     <th className="hidden sm:table-cell">{m.units_col_ram()}</th>
                     <th className="hidden 2xl:table-cell">{m.units_col_since()}</th>
-                    <th>
+                    <th className="max-sm:hidden">
                       <span className="sr-only">{m.units_col_actions()}</span>
                     </th>
                   </tr>
@@ -216,7 +216,7 @@ function ServiceRow({
       <td className="hidden 2xl:table-cell" suppressHydrationWarning>
         {u ? age(u.since) : '–'}
       </td>
-      <td>
+      <td className="max-sm:hidden">
         <div className="flex justify-end gap-1.5">
           {!readonly && (
             <BusyButton
