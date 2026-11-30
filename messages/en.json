@@ -4503,5 +4503,38 @@
   "plugins_error_widget": "The plugin has no such widget (any more).",
   "service_notLoaded": "systemd does not list this unit (yet); its files can still be edited.",
   "files_explorer_newFile": "New file",
-  "files_explorer_newFileKey": "New file (Shift+F7)"
+  "files_explorer_newFileKey": "New file (Shift+F7)",
+  "quadlets_template_build": "Build your own image (Containerfile)",
+  "quadlets_template_fromBuild": "Container from your own image",
+  "build_title": "Build",
+  "build_image": "Image",
+  "build_noTag": "no ImageTag= (gets an automatic name)",
+  "build_containerfile": "Containerfile",
+  "build_openFiles": "Open in the file explorer",
+  "build_context": "Build context",
+  "build_usedBy": "Used by",
+  "build_unused": "No container uses this image. In a container: Image={image}",
+  "build_done": "{tag} rebuilt",
+  "build_failed": "Build failed: {error} – the output is in the log.",
+  "build_building": "Building …",
+  "build_rebuild": "Rebuild",
+  "build_rebuildTitle": "Rebuild {name}?",
+  "build_runs": "Runs",
+  "build_logHint": "The output of the build shows in the log.",
+  "build_restartUsers": [
+    {
+      "declarations": [
+        "input n",
+        "local nPlural = n: plural"
+      ],
+      "selectors": [
+        "nPlural"
+      ],
+      "match": {
+        "nPlural=one": "Then restart the container that uses the image:",
+        "nPlural=other": "Then restart the {n} containers that use the image:"
+      }
+    }
+  ],
+  "build_doneRestarted": "{tag} rebuilt, restarted: {names}"
 }

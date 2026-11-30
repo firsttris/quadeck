@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { actionBusyLabel, useActions } from '~/components/Actions'
+import { BuildFacts, RebuildButton, useBuildInfo } from '~/components/BuildPanel'
 import { BusyButton } from '~/components/Busy'
 import { ContainerUsageView } from '~/components/ContainerUsage'
 import { Glyph } from '~/components/Glyph'
@@ -15,7 +16,7 @@ import { age, bytes, num, relative } from '~/lib/format'
 import { useLiveState } from '~/lib/live'
 import { buildRows, failed, findRow, type Row, rowKind, rowName, rowSlug } from '~/lib/unit-rows'
 import { m } from '~/paraglide/messages'
-import type { Revision } from '~/shared/quadlets'
+import type { BuildInfo, Revision } from '~/shared/quadlets'
 
 type Tab = 'overview' | 'config' | 'log' | 'usage'
 
@@ -33,6 +34,8 @@ function ServicePage() {
   const tab: Tab = Route.useSearch().tab ?? 'overview'
   const { snapshot } = useLiveState()
   const row = findRow(buildRows(snapshot.units, snapshot.containers), name)
+  const buildFile = row?.unit?.quadlet?.type === 'build' ? row.unit.quadlet.file : undefined
+  const build = useBuildInfo(buildFile)
   // A unit file systemd does not list (yet): just created, or not loaded. Its files can still be edited.
   if (!row && tab === 'config' && /^[\w:.@-]{1,250}$/.test(name))
     return (
@@ -66,7 +69,7 @@ function ServicePage() {
   return (
     <>
       <Crumbs name={rowName(row)} />
-      <ServiceHeader row={row} />
+      <ServiceHeader row={row} build={build} />
       <PageTabs label={m.service_tabs()} current={tab} tabs={tabs} />
       {tab === 'config' && row.unit ? (
         row.unit.quadlet ? (
@@ -79,7 +82,10 @@ function ServicePage() {
       ) : tab === 'usage' && c ? (
         <ContainerUsageView open={c.name} />
       ) : (
-        <Overview row={row} />
+        <>
+          {buildFile && <BuildFacts file={buildFile} info={build} />}
+          <Overview row={row} />
+        </>
       )}
     </>
   )
@@ -97,7 +103,7 @@ function Crumbs({ name }: { name: string }) {
   )
 }
 
-function ServiceHeader({ row }: { row: Row }) {
+function ServiceHeader({ row, build }: { row: Row; build: BuildInfo | null }) {
   const { run, busy, busyAction, readonly } = useActions()
   const navigate = useNavigate()
   const [removing, setRemoving] = useState(false)
@@ -134,16 +140,20 @@ function ServiceHeader({ row }: { row: Row }) {
       </div>
       {!readonly && (
         <div className="flex flex-wrap gap-2">
-          <BusyButton
-            className="btn"
-            busy={busy === name}
-            busyLabel={actionBusyLabel(busyAction ?? primary)}
-            onClick={() => run(primary, target)}
-            aria-label={primary === 'restart' ? m.units_restartAria({ name }) : m.units_startAria({ name })}
-          >
-            <Glyph name={primary === 'restart' ? 'restart' : 'start'} size={15} />
-            {primary === 'restart' ? m.units_restart() : m.units_start()}
-          </BusyButton>
+          {kind === 'build' && u ? (
+            <RebuildButton unit={u.name} info={build} />
+          ) : (
+            <BusyButton
+              className="btn"
+              busy={busy === name}
+              busyLabel={actionBusyLabel(busyAction ?? primary)}
+              onClick={() => run(primary, target)}
+              aria-label={primary === 'restart' ? m.units_restartAria({ name }) : m.units_startAria({ name })}
+            >
+              <Glyph name={primary === 'restart' ? 'restart' : 'start'} size={15} />
+              {primary === 'restart' ? m.units_restart() : m.units_start()}
+            </BusyButton>
+          )}
           {items.length > 0 && <RowMenu label={m.common_actionsFor({ name })} items={items} className="btn !px-2.5" />}
           {u?.quadlet && <RemoveQuadletDialog open={removing} name={u.quadlet.file} onClose={() => setRemoving(false)} onRemoved={() => void navigate({ to: '/units' })} />}
         </div>

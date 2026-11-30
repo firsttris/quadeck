@@ -169,8 +169,8 @@ function ServiceRow({
   const memory = u?.memory ?? c?.memUsage
   // One button for what is usually wanted; everything else in the menu.
   const primary: 'restart' | 'start' = active || u?.active === 'failed' ? 'restart' : 'start'
-  // a network or volume is set up once, a timer is run from its schedule (or "Run now" under Scheduled)
-  const noPrimary = kind === 'network' || kind === 'volume' || kind === 'timer'
+  // a network or volume is set up once, a timer is run from its schedule (or "Run now" under Scheduled), a build is rebuilt on its page
+  const noPrimary = kind === 'network' || kind === 'volume' || kind === 'timer' || kind === 'build'
   const items = useServiceMenu(row, () => setRemoving(true))
   return (
     <tr data-testid="unit-row">

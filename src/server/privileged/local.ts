@@ -356,6 +356,9 @@ export class LocalPrivileged implements Privileged {
   removalPlan(name: string) {
     return this.admin.removalPlan(name)
   }
+  buildInfo(name: string) {
+    return this.admin.buildInfo(name)
+  }
   validateQuadlet(name: string, content: string) {
     return this.admin.validateQuadlet(name, content)
   }
