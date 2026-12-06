@@ -38,7 +38,8 @@ describe('mergeLayout', () => {
     const d = [{ i: 'services', x: 0, y: 0, w: 8, minH: 3, autoHeight: true }]
     // Layouts saved before (resized to 9 rows) grow with the content again: no scrollbar inside the card.
     const l = mergeLayout(d, [{ i: 'services', x: 0, y: 0, w: 6, h: 9 }], { services: 900 }, spec)
-    expect(l[0]).toMatchObject({ w: 6, h: 26, auto: true, resizeHandles: ['e'] })
+    // the corner handle like on the other cards, plus the right edge; the height is pinned, so both only change the width
+    expect(l[0]).toMatchObject({ w: 6, h: 26, minH: 26, maxH: 26, auto: true, resizeHandles: ['e', 'se'] })
     expect(mergeLayout([{ i: 'cpu', x: 0, y: 0, w: 3, h: 4 }], undefined, {}, spec)[0]).not.toHaveProperty('resizeHandles')
   })
 

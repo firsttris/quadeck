@@ -286,8 +286,10 @@ function Overview() {
       {/* No visible title: the navigation and the host card already say where this is, the widgets
           get the room. One slim row with the edit button; the host name only on phones, which
           have no sidebar. */}
-      <header className="-mt-1.5 -mb-1 flex min-h-[30px] items-center gap-2">
+      <header className="-mt-1.5 -mb-1 flex min-h-[30px] flex-wrap items-center gap-2">
         <h1 className="sr-only">{m.overview_title()}</h1>
+        {/* Failed services share this row instead of a box of their own above the cards. */}
+        {failed.length > 0 && <Attention units={failed} snapshot={snapshot} />}
         <button type="button" className={`btn sm ml-auto ${editing ? 'primary' : ''}`} onClick={() => setEditing(!editing)} aria-pressed={editing} title={m.overview_edit_toggleTitle()}>
           <Glyph name={editing ? 'check' : 'edit'} size={14} strokeWidth={2} />
           {editing ? m.overview_edit_done() : m.overview_edit_edit()}
@@ -306,7 +308,6 @@ function Overview() {
           </BusyButton>
         </div>
       )}
-      {failed.length > 0 && <Attention units={failed} snapshot={snapshot} />}
       <EditableGrid
         spec={pageSpec}
         ssrBreakpoint="lg"
@@ -393,25 +394,28 @@ function usePluginTitles(any: boolean): Record<string, string> {
 /** Failed services, one line each, with the reason and what to do: the first thing on the page. */
 function Attention({ units, snapshot }: { units: Unit[]; snapshot: Snapshot }) {
   const { run, busy, busyAction, readonly } = useActions()
+  // One line per failed unit; past the first, the others wait behind "+N more" so the row stays slim.
+  const [all, setAll] = useState(false)
+  const shown = all ? units : units.slice(0, 1)
   return (
     <div className="attention" role="group" aria-label={m.overview_alert_list()}>
-      {units.map((unit) => {
+      {shown.map((unit) => {
         const reason = failureReason(unit)
         const container = snapshot.containers.find((c) => c.unit === unit.name)
         const name = unit.name.replace(/\.service$/, '')
+        const detail = `${relative(unit.since)} · ${reason ?? m.overview_alert_stateFailed()}${container && container.name !== name ? ` · ${m.overview_alert_container({ name: container.name })}` : ''}`
         return (
           <section key={unit.name} className="attention-row" aria-label={m.overview_alert_label({ name: unit.name })}>
             <Pill tone="bad">{m.overview_alert_pill()}</Pill>
-            <div className="min-w-0 grow basis-[260px]">
-              <Link to="/units/$name" params={{ name }} className="font-mono text-[13px] font-medium text-fg hover:text-accent">
+            <span className="attention-text" title={`${name} · ${detail}`} suppressHydrationWarning>
+              <Link to="/units/$name" params={{ name }} className="font-mono font-medium text-fg hover:text-accent">
                 {name}
               </Link>
-              <span className="text-[13px] text-subtle" suppressHydrationWarning>
+              <span className="text-subtle" suppressHydrationWarning>
                 {' · '}
-                {relative(unit.since)} · {reason ?? m.overview_alert_stateFailed()}
-                {container && container.name !== name ? ` · ${m.overview_alert_container({ name: container.name })}` : ''}
+                {detail}
               </span>
-            </div>
+            </span>
             <Link to="/units/$name" params={{ name }} search={{ tab: 'log' }} className="btn sm">
               {m.overview_alert_showJournal()}
             </Link>
@@ -423,6 +427,11 @@ function Attention({ units, snapshot }: { units: Unit[]; snapshot: Snapshot }) {
           </section>
         )
       })}
+      {units.length > 1 && (
+        <button type="button" className="btn sm self-start" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? m.overview_alert_less() : m.overview_alert_more({ count: units.length - 1 })}
+        </button>
+      )}
     </div>
   )
 }

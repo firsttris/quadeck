@@ -513,23 +513,29 @@
     border-color: var(--color-bad-edge);
     background: var(--color-bad-soft);
   }
-  /* The list of failed services at the top of the start page. */
+  /* Failed services at the top of the start page: in the row of the edit button, without a box of their own. */
   .attention {
     display: flex;
+    flex: 1 1 320px;
     flex-direction: column;
-    border: 1px solid var(--color-bad-edge);
-    border-radius: 10px;
-    background: var(--color-bad-soft);
+    gap: 4px;
+    min-width: 0;
   }
   .attention-row {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 8px 12px;
-    padding: 10px 14px;
+    gap: 8px;
+    min-width: 0;
+    font-size: 13px;
   }
-  .attention-row + .attention-row {
-    border-top: 1px solid var(--color-bad-edge);
+  .attention-row > :not(.attention-text) {
+    flex-shrink: 0;
+  }
+  .attention-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .notice {
     display: flex;

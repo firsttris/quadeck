@@ -339,6 +339,8 @@
   "overview_alert_stateFailed": "The unit is in state failed.",
   "overview_alert_showJournal": "Log",
   "overview_alert_container": "Container {name}",
+  "overview_alert_more": "+{count} more",
+  "overview_alert_less": "fewer",
   "overview_storage_usedOf": "{used} of {total}",
   "overview_storage_empty": "No mounted file systems found.",
   "overview_storage_used": "{what} used",
