@@ -90,19 +90,19 @@ await shot('backups', { full: true })
 // The backup wizard on "When": the schedule and, apart from it, how long to keep.
 await p.getByRole('button', { name: 'Edit plan …' }).click()
 const wizard = p.getByRole('dialog', { name: 'Edit backup plan' })
-await wizard.getByRole('button', { name: 'Change When' }).click()
+await wizard.getByRole('tab', { name: 'When' }).click()
 await wizard.getByRole('radio', { name: '1 year (recommended)' }).click() // not saved: closed with Escape
 await wait(800)
 await wizard.screenshot({ path: `${OUT}/screenshot-backup-wizard.png` })
 console.log('shot', 'backup-wizard')
 await p.keyboard.press('Escape')
-// The client wizard's first step: the device, what to back up and own exclusions.
+// A client's plan, first tab: what to back up and own exclusions (the demo's mini-pc has no plan yet).
 await p.goto(`${base}/backups?tab=clients`)
 await wait(1500)
-await p.setViewportSize({ width: 1440, height: 1400 }) // the whole first step in one picture
-await p.getByRole('button', { name: '+ Add client' }).click()
-const client = p.getByRole('dialog', { name: 'Add client' })
-await client.getByLabel('Name of the device').fill('tablet')
+await p.setViewportSize({ width: 1440, height: 1400 }) // the whole tab in one picture
+await p.getByRole('button', { name: 'Set plan' }).click()
+await unlockIfAsked()
+const client = p.getByRole('dialog', { name: 'mini-pc' })
 await client.getByRole('group', { name: 'Quick choice' }).getByRole('button', { name: 'Desktop', exact: true }).click()
 await client.getByLabel('Add an exclusion', { exact: true }).fill('~/Videos/Recordings')
 await client.getByLabel('Add an exclusion', { exact: true }).press('Enter')
