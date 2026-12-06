@@ -508,7 +508,7 @@ test.describe
       await page.getByRole('button', { name: 'Fertig' }).click()
     })
 
-    test('the services card is as tall as its tiles: one scrollbar for the page, only the width can be resized', async ({ page }) => {
+    test('the services card is as tall as its tiles: one scrollbar for the page, only the width can be resized (corner or edge)', async ({ page }) => {
       await login(page)
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
       const card = page.getByTestId('grid-item-services')
@@ -517,7 +517,18 @@ test.describe
       await page.getByRole('button', { name: 'Anpassen' }).click()
       // the card's own handles (the tiles inside have their own corner handles)
       await expect(card.locator(':scope > .react-resizable-handle-e')).toHaveCount(1)
-      await expect(card.locator(':scope > .react-resizable-handle-se')).toHaveCount(0)
+      // the corner handle like on every other card; the height is pinned, so pulling it down changes nothing
+      const corner = card.locator(':scope > .react-resizable-handle-se')
+      await expect(corner).toHaveCount(1)
+      const before = await card.boundingBox()
+      const h = (await corner.boundingBox())!
+      await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 + 150, { steps: 8 })
+      await page.mouse.up()
+      const after = (await card.boundingBox())!
+      expect(Math.abs(after.height - before!.height)).toBeLessThanOrEqual(1)
+      expect(Math.abs(after.width - before!.width)).toBeLessThanOrEqual(1)
       // Bigger icons make taller tiles: the card grows along.
       await page.getByRole('radio', { name: 'Groß' }).click()
       await expect.poll(innerOverflow).toBeLessThanOrEqual(1)
