@@ -13,7 +13,7 @@ export interface DefaultItem {
   minH?: number
   maxW?: number
   maxH?: number
-  /** Always as tall as the content, also with a saved height: only the width can be changed (no inner scrollbar). */
+  /** Always as tall as the content, also with a saved height: only the width can be changed (no inner scrollbar), from the corner or the right edge. */
   autoHeight?: boolean
 }
 
@@ -53,7 +53,10 @@ export function mergeLayout(
     // Saved heights below the minimum (older layouts, cards that grew) are raised.
     const h = Math.max(auto ? autoH : s?.h || d.h || 1, d.minH ?? 1)
     const base = s ? { x: s.x, y: s.y, w: s.w } : { x: d.x, y: d.y + offset, w: d.w }
-    return { i: d.i, ...base, h, minW: d.minW, minH: d.minH, maxW: d.maxW, maxH: d.maxH, auto, ...(d.autoHeight && { resizeHandles: ['e' as const] }) }
+    // autoHeight: the height follows the content, so it is pinned (minH = maxH). The corner handle, as on
+    // every other card, then only changes the width; the edge handle stays for cards taller than the screen.
+    const pinned = d.autoHeight ? { minH: h, maxH: h, resizeHandles: ['e' as const, 'se' as const] } : { minH: d.minH, maxH: d.maxH }
+    return { i: d.i, ...base, h, minW: d.minW, maxW: d.maxW, ...pinned, auto }
   })
 }
 

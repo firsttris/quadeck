@@ -339,6 +339,8 @@
   "overview_alert_stateFailed": "Die Unit ist im Zustand failed.",
   "overview_alert_showJournal": "Protokoll",
   "overview_alert_container": "Container {name}",
+  "overview_alert_more": "+{count} weitere",
+  "overview_alert_less": "weniger",
   "overview_storage_usedOf": "{used} von {total}",
   "overview_storage_empty": "Keine eingehängten Dateisysteme gefunden.",
   "overview_storage_used": "{what} belegt",
