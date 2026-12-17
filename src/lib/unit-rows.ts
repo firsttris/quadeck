@@ -2,6 +2,7 @@ import { containerState } from '~/components/Status'
 import { m } from '~/paraglide/messages'
 import { msg } from '~/shared/i18n'
 import type { Container, Unit } from '~/shared/types'
+import { unitLabel } from '~/shared/units'
 
 export const FILTER_KEYS = ['all', 'container', 'service', 'timer', 'failed'] as const
 export type Filter = (typeof FILTER_KEYS)[number]
@@ -81,5 +82,5 @@ export function findRow(rows: Row[], slug: string): Row | undefined {
   return rows.find((r) => r.unit?.name === slug) ?? rows.find((r) => r.unit?.name === `${slug}.service`) ?? rows.find((r) => !r.unit && r.container?.name === slug)
 }
 
-/** A short display name: without ".service". */
-export const rowName = (r: Row) => (r.unit ? r.unit.name.replace(/\.service$/, '') : r.container!.name)
+/** A short display name: without ".service"; a Podman healthcheck by its container ("plex (healthcheck)"). */
+export const rowName = (r: Row) => (r.unit?.healthcheck ? unitLabel(r.unit) : r.unit ? r.unit.name.replace(/\.service$/, '') : r.container!.name)

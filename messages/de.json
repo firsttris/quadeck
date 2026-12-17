@@ -537,6 +537,7 @@
   "units_stopDots": "Stoppen …",
   "units_deleteQuadlet": "Quadlet löschen …",
   "units_containerNoUnit": "Container ohne Unit",
+  "units_healthcheckName": "{container} (Healthcheck)",
   "units_noUnit": "ohne Unit",
   "units_restartAria": "{name} neu starten",
   "units_startAria": "{name} starten",

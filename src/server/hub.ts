@@ -15,7 +15,7 @@ import type { QuadletFile } from '~/shared/quadlets'
 import { assessSmart } from '~/shared/smart'
 import { smartSamples } from '~/shared/smart-metrics'
 import type { Container, Disk, GpuMetrics, HiddenService, Share, Snapshot, SystemMetrics, Unit } from '~/shared/types'
-import { withQuadletFiles } from '~/shared/units'
+import { withHealthchecks, withQuadletFiles } from '~/shared/units'
 import { pruneSessions } from './auth'
 import { collectDisks, diskRole, withSmartTemp } from './collectors/disks'
 import { GpuCollector } from './collectors/gpu'
@@ -508,7 +508,7 @@ export class Hub {
       system: this.system,
       disks: this.disks.map((d) => ({ ...withSmartTemp(d, this.smartTemps.get(d.dev)), trend: this.fsTrends.get(d.mount) })),
       containers: this.containers,
-      units: this.units,
+      units: withHealthchecks(this.units, this.containers),
       services,
       hiddenServices,
       shares: this.shares,

@@ -123,7 +123,9 @@ function ServiceHeader({ row, build }: { row: Row; build: BuildInfo | null }) {
       </span>
       <div className="min-w-0 grow basis-[260px]">
         <h1 className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 font-cond text-[26px] leading-tight font-semibold">
-          <span className="font-mono text-[22px] break-all">{rowName(row)}</span>
+          <span className="font-mono text-[22px] break-all" title={u?.healthcheck ? u.name : undefined}>
+            {rowName(row)}
+          </span>
           <Pill tone={st.tone}>{st.label}</Pill>
         </h1>
         <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
