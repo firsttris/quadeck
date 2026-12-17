@@ -2,6 +2,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { setLangResolver } from '~/shared/i18n'
 import { buildRequest, type Channel, currentAlerts, defaultSettings, MASK, maskSettings, parseSettings, problemNotice, recoveryNotice } from '~/shared/notify'
 import type { Snapshot } from '~/shared/types'
 
@@ -194,6 +195,30 @@ describe('Notifier', () => {
     const n = new Notifier(async () => new Response('nope', { status: 403 }))
     const r = await n.deliver({ title: 't', body: '', severity: 'info' }, [hook], true)
     expect(r.results[0]).toMatchObject({ ok: false, error: 'HTTP 403 nope' })
+  })
+
+  it('writes messages in the language the UI was last shown in', async () => {
+    const { rememberUiLang } = await import('~/server/notify')
+    setSetting('notifications', { ...defaultSettings(), channels: [hook] })
+    setSetting('notifications-active', [])
+    const sent: { title: string; content: string }[] = []
+    const n = new Notifier(async (_u, init) => {
+      sent.push(JSON.parse(init.body as string))
+      return new Response('ok')
+    })
+    // Background work: no viewer, so the alert keeps key and inputs until it is sent.
+    setLangResolver(() => undefined)
+    try {
+      rememberUiLang('en')
+      await n.evaluate(snap({ units: [failedUnit] }), 1)
+      await n.evaluate(snap(), 2)
+      expect(sent.map((s) => s.content)).toEqual(['nas-01: backup.service failed\nExit 2', 'nas-01: back to normal\nbackup.service is running again'])
+      rememberUiLang('de')
+      await n.evaluate(snap({ units: [failedUnit] }), 3)
+      expect(sent.at(-1)!.title).toBe('nas-01: backup.service ist fehlgeschlagen')
+    } finally {
+      setLangResolver(() => 'de')
+    }
   })
 
   it('sends the update summary once a day and only when it changed', async () => {

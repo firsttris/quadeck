@@ -33,11 +33,20 @@ const LOG = 'notifications-log'
 const UPDATES = 'notifications-updates'
 const KEEP_LOG = 50
 
-/** Set by the UI's language switch (/api/lang). */
+/** The language a signed-in viewer last saw the UI in: notifications go out in it. */
 export const LANG_SETTING = 'lang'
 export const notifyLang = (): Lang => {
   const l = getSetting<string>(LANG_SETTING)
   return isLang(l) ? l : 'de'
+}
+
+/**
+ * Called on every signed-in page load and by the language switch. The UI's language
+ * comes from the qd_lang cookie or, without one, from the browser: both count, so an
+ * English browser gets English notifications without ever touching the switch.
+ */
+export function rememberUiLang(lang: Lang) {
+  if (getSetting<string>(LANG_SETTING) !== lang) setSetting(LANG_SETTING, lang)
 }
 
 type Active = Alert & { since: number }
