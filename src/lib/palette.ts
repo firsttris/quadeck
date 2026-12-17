@@ -2,6 +2,7 @@ import { THEMES, type Theme } from '~/lib/theme'
 import { m } from '~/paraglide/messages'
 import { localeOf, msg } from '~/shared/i18n'
 import type { Snapshot } from '~/shared/types'
+import { unitLabel } from '~/shared/units'
 
 export type PaletteAction =
   | {
@@ -149,14 +150,14 @@ export function paletteItems(s: Omit<Snapshot, 'system'>, readonly: boolean): Pa
         items.push({
           id: `u:restart:${u.name}`,
           section: 'Units',
-          label: msg(m.units_restartAria, { name: u.name }),
+          label: msg(m.units_restartAria, { name: unitLabel(u) }),
           keywords: `restart neustart ${u.description}`,
           action: { kind: 'unit', action: 'restart', name: u.name },
         })
         items.push({
           id: `u:stop:${u.name}`,
           section: 'Units',
-          label: msg(m.palette_action_stopUnit, { unit: u.name }),
+          label: msg(m.palette_action_stopUnit, { unit: unitLabel(u) }),
           keywords: `stop stopp ${u.description}`,
           action: { kind: 'unit', action: 'stop', name: u.name },
         })
@@ -165,13 +166,13 @@ export function paletteItems(s: Omit<Snapshot, 'system'>, readonly: boolean): Pa
         items.push({
           id: `u:${a}:${u.name}`,
           section: 'Units',
-          label: a === 'restart' ? msg(m.units_restartAria, { name: u.name }) : msg(m.units_startAria, { name: u.name }),
+          label: a === 'restart' ? msg(m.units_restartAria, { name: unitLabel(u) }) : msg(m.units_startAria, { name: unitLabel(u) }),
           keywords: `start ${u.description}`,
           action: { kind: 'unit', action: a, name: u.name },
         })
       }
     }
-    items.push({ id: `j:${u.name}`, section: 'Journal', label: `Journal: ${u.name}`, keywords: `logs ${u.description}`, action: { kind: 'navigate', to: '/journal', search: { unit: u.name } } })
+    items.push({ id: `j:${u.name}`, section: 'Journal', label: `Journal: ${unitLabel(u)}`, keywords: `logs ${u.description}`, action: { kind: 'navigate', to: '/journal', search: { unit: u.name } } })
   }
   return items
 }

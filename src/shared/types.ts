@@ -119,6 +119,8 @@ export interface Unit {
   timer?: { calendar?: string; next?: number; last?: number; unit?: string }
   /** Sockets: where they listen ("/run/podman/podman.sock (Stream)", "[::]:22 (Stream)") and the unit they start. */
   socket?: { listen: string[]; triggers?: string }
+  /** Transient unit of a Podman healthcheck (<container id>-<random>.service/.timer): the container it checks. */
+  healthcheck?: { container: string }
 }
 
 export type IconRef = { kind: 'dash'; slug: string } | { kind: 'favicon'; key: string } | { kind: 'glyph'; glyph: string }

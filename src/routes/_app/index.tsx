@@ -32,7 +32,7 @@ import { m } from '~/paraglide/messages'
 import type { DashboardLayout, GridItem, IconSize, LayoutScope } from '~/shared/layout'
 import type { PluginInfo } from '~/shared/plugins'
 import type { Disk, Share, Snapshot, Unit } from '~/shared/types'
-import { failureReason } from '~/shared/units'
+import { failureReason, healthcheckContainerId, unitLabel } from '~/shared/units'
 import { BUILTIN_CARDS, type BuiltinCard, defaultConfig, INSTANCE_KINDS, type InstanceKind, isBuiltinCard, WIDGETS, type WidgetInstance } from '~/shared/widgets'
 
 export const Route = createFileRoute('/_app/')({
@@ -403,13 +403,14 @@ function Attention({ units, snapshot }: { units: Unit[]; snapshot: Snapshot }) {
         const reason = failureReason(unit)
         const container = snapshot.containers.find((c) => c.unit === unit.name)
         const name = unit.name.replace(/\.service$/, '')
+        const label = unit.healthcheck ? unitLabel(unit) : name
         const detail = `${relative(unit.since)} · ${reason ?? m.overview_alert_stateFailed()}${container && container.name !== name ? ` · ${m.overview_alert_container({ name: container.name })}` : ''}`
         return (
-          <section key={unit.name} className="attention-row" aria-label={m.overview_alert_label({ name: unit.name })}>
+          <section key={unit.name} className="attention-row" aria-label={m.overview_alert_label({ name: unitLabel(unit) })}>
             <Pill tone="bad">{m.overview_alert_pill()}</Pill>
-            <span className="attention-text" title={`${name} · ${detail}`} suppressHydrationWarning>
+            <span className="attention-text" title={`${label} · ${detail}`} suppressHydrationWarning>
               <Link to="/units/$name" params={{ name }} className="font-mono font-medium text-fg hover:text-accent">
-                {name}
+                {label}
               </Link>
               <span className="text-subtle" suppressHydrationWarning>
                 {' · '}
@@ -489,7 +490,8 @@ function Storage({ disks, smart }: { disks: Disk[]; smart: Snapshot['smart'] }) 
 
 function Timers({ units }: { units: Unit[] }) {
   const timers = units
-    .filter((u) => u.name.endsWith('.timer') && u.active === 'active')
+    // Podman healthcheck timers fire every few seconds and would fill the card; the container's health shows them.
+    .filter((u) => u.name.endsWith('.timer') && u.active === 'active' && !healthcheckContainerId(u))
     .sort((a, b) => (a.timer?.next ?? Infinity) - (b.timer?.next ?? Infinity))
     .slice(0, 6)
   const byService = new Map(units.map((u) => [u.name, u]))

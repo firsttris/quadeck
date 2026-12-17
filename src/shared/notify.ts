@@ -5,6 +5,7 @@
 import { m } from '~/paraglide/messages'
 import { msg } from './i18n'
 import type { Snapshot } from './types'
+import { unitLabel } from './units'
 
 export type ChannelKind = 'ntfy' | 'gotify' | 'telegram' | 'webhook' | 'email'
 
@@ -301,8 +302,8 @@ export function currentAlerts(snap: Snapshot, s: NotifySettings, active: Set<str
           key: `unit:${u.name}`,
           rule: 'unit-failed',
           severity: 'critical',
-          title: msg(m.notify_alert_unitFailed, { name: u.name }),
-          subject: u.name,
+          title: msg(m.notify_alert_unitFailed, { name: unitLabel(u) }),
+          subject: unitLabel(u),
           detail: u.result === 'exit-code' ? `Exit ${u.exitStatus ?? '?'}` : u.result === 'oom-kill' ? msg(m.notify_alert_oomKilled) : u.result,
         })
   }

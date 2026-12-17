@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { setLangResolver } from '~/shared/i18n'
 import { buildRequest, type Channel, currentAlerts, defaultSettings, MASK, maskSettings, parseSettings, problemNotice, recoveryNotice } from '~/shared/notify'
 import type { Snapshot } from '~/shared/types'
+import { withHealthchecks } from '~/shared/units'
 
 process.env.QUADECK_DATA_DIR = mkdtempSync(join(tmpdir(), 'quadeck-notify-'))
 const { Notifier } = await import('~/server/notify')
@@ -74,6 +75,16 @@ describe('problems', () => {
     )
     expect(alerts.map((a) => a.key)).toEqual(['unit:backup.service', 'http:jf', 'ct:web', 'ct:tool', 'smart:sdb:critical', 'disk:/srv'])
     expect(alerts[0]).toMatchObject({ title: 'backup.service ist fehlgeschlagen', detail: 'Exit 2' })
+  })
+
+  it('names a failed Podman healthcheck after its container', () => {
+    const id = 'ab'.repeat(32)
+    const units = withHealthchecks(
+      [{ ...failedUnit, name: `${id}-0123456789abcdef.service`, description: `[systemd-run] /usr/bin/podman healthcheck run ${id}` }],
+      [{ id, name: 'plex', image: '', state: 'running', status: 'Up', labels: {}, ports: [], networks: [], aliases: [], ips: [], cpuHistory: [] }],
+    )
+    const { alerts } = currentAlerts(snap({ units }), s)
+    expect(alerts[0]).toMatchObject({ key: `unit:${id}-0123456789abcdef.service`, title: 'plex (Healthcheck) ist fehlgeschlagen', subject: 'plex (Healthcheck)' })
   })
 
   it('keeps a full disk reported until it is clearly below the limit', () => {

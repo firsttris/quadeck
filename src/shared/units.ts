@@ -2,7 +2,7 @@
 
 import { m } from '~/paraglide/messages'
 import { msg } from './i18n'
-import type { Unit } from './types'
+import type { Container, Unit } from './types'
 
 /** Human-readable reason for a failed unit (shown on the alarm card). */
 export function failureReason(u: Unit): string | undefined {
@@ -61,3 +61,26 @@ export function withQuadletFiles(units: Unit[], files: { name: string; type: str
     )
   return missing.length ? [...units, ...missing] : units
 }
+
+// Podman runs a container's HealthCmd through a transient systemd timer and service named
+// <64-hex container id>-<16-hex random>, described as "[systemd-run] /usr/bin/podman healthcheck run <id>".
+const HEALTHCHECK_NAME = /^([0-9a-f]{64})-[0-9a-f]{16}\.(?:service|timer)$/
+const HEALTHCHECK_DESC = /\bpodman healthcheck run ([0-9a-f]{12,64})\b/
+
+/** The ID of the container a Podman healthcheck unit checks, from its name or else its description. */
+export function healthcheckContainerId(u: Pick<Unit, 'name' | 'description'>): string | undefined {
+  return HEALTHCHECK_NAME.exec(u.name)?.[1] ?? HEALTHCHECK_DESC.exec(u.description)?.[1]
+}
+
+/** Healthcheck units learn the name of their container; ones whose container is gone keep their raw name. */
+export function withHealthchecks(units: Unit[], containers: Container[]): Unit[] {
+  if (!containers.length) return units
+  return units.map((u) => {
+    const id = healthcheckContainerId(u)
+    const c = id ? containers.find((c) => c.id.startsWith(id)) : undefined
+    return c ? { ...u, healthcheck: { container: c.name } } : u
+  })
+}
+
+/** How a unit is named in the UI and in notifications: "plex (healthcheck)" for a Podman healthcheck, else its name. */
+export const unitLabel = (u: Unit): string => (u.healthcheck ? msg(m.units_healthcheckName, { container: u.healthcheck.container }) : u.name)

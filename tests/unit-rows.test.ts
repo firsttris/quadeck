@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { buildRows, findRow, matches, rowSlug } from '~/lib/unit-rows'
+import { buildRows, findRow, matches, rowName, rowSlug } from '~/lib/unit-rows'
 import type { Container, Unit } from '~/shared/types'
-import { withQuadletFiles } from '~/shared/units'
+import { healthcheckContainerId, unitLabel, withHealthchecks, withQuadletFiles } from '~/shared/units'
 
 const unit = (name: string, o: Partial<Unit> = {}): Unit => ({ name, description: name, load: 'loaded', active: 'active', sub: 'running', kind: 'service', ...o })
 const ct = (name: string, o: Partial<Container> = {}): Container => ({
@@ -96,5 +96,45 @@ describe('withQuadletFiles', () => {
   it('changes nothing when systemd lists every Quadlet', () => {
     const units = files.map((f) => unit(f.unit))
     expect(withQuadletFiles(units, files)).toBe(units)
+  })
+})
+
+describe('Podman healthcheck units', () => {
+  const id = '4502f966e0bb57455ec3b01ff9f6c9ada935bc716ded590d343ac314dba97a2e'
+  const hc = `${id}-3a76ca29c5899a15`
+  const desc = `[systemd-run] /usr/bin/podman healthcheck run ${id}`
+  const units = [
+    unit(`${hc}.service`, { description: desc, active: 'failed', sub: 'failed', type: 'oneshot' }),
+    unit(`${hc}.timer`, { description: desc, kind: 'timer', timer: { unit: `${hc}.service` } }),
+    unit('smb.service'),
+  ]
+  const plex = ct('plex', { id, unit: 'plex.service' })
+
+  it('reads the container ID from the name, else from the description', () => {
+    expect(healthcheckContainerId(units[0]!)).toBe(id)
+    expect(healthcheckContainerId(units[1]!)).toBe(id)
+    expect(healthcheckContainerId(unit('run-r1234.service', { description: '[systemd-run] /usr/bin/podman healthcheck run 4502f966e0bb' }))).toBe('4502f966e0bb')
+    expect(healthcheckContainerId(units[2]!)).toBeUndefined()
+    expect(healthcheckContainerId(unit(`${id}.service`))).toBeUndefined()
+  })
+
+  it('names them after their container, in rows and labels', () => {
+    const out = withHealthchecks(units, [plex, ct('other')])
+    expect(out.map((u) => u.healthcheck?.container)).toEqual(['plex', 'plex', undefined])
+    expect(out[2]).toBe(units[2])
+    expect(unitLabel(out[0]!)).toBe('plex (Healthcheck)')
+    const rows = buildRows(out, [plex])
+    // the timer belongs to its service's row; the address keeps the unit name
+    const row = rows.find((r) => r.unit?.name === `${hc}.service`)!
+    expect(row.timer?.name).toBe(`${hc}.timer`)
+    expect(rowName(row)).toBe('plex (Healthcheck)')
+    expect(rowSlug(row)).toBe(hc)
+  })
+
+  it('keeps the raw name when the container is gone', () => {
+    const out = withHealthchecks(units, [ct('other')])
+    expect(out.every((u) => !u.healthcheck)).toBe(true)
+    expect(unitLabel(out[0]!)).toBe(`${hc}.service`)
+    expect(withHealthchecks(units, [])).toBe(units)
   })
 })
