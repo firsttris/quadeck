@@ -38,6 +38,14 @@ sparkline, the type (`container`, `pod`, `service`, `oneshot`, `timer`, `socket`
 containers without a unit; Quadlets are highlighted). **Autostart** is a switch in every row
 that can start at boot, with *On*/*Off* next to it.
 
+A container's healthcheck (`HealthCmd`) runs as a timer and service that Podman names after the
+container ID (`<64 hex digits>-<16 hex digits>.service`). Quadeck shows them under the container's
+name instead, as *plex (healthcheck)*: in this list, on the service's page (the raw unit name is the
+tooltip of its heading), on the start page, in the command palette and in
+[notifications](notifications.md). The unit name stays the page address. The start page's timer
+card leaves healthcheck timers out, as they fire every few seconds; the container's health is
+already shown in its row.
+
 ### Actions
 
 Each row has one button for the likely next step – **Start** for a stopped unit, **Restart** for a running or failed one – and a **⋯** menu with the rest. The unit name itself

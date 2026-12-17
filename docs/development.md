@@ -132,14 +132,21 @@ Playwright image and commits the ones that changed.
 ## Documentation website
 
 `docs/` is also published as a website at <https://firsttris.github.io/quadeck/>, built with
-MkDocs Material (`mkdocs.yml`) by `.github/workflows/docs.yml` on every push to `main` that touches
-the docs. The pages stay plain Markdown that reads the same on GitHub: relative links, images as
-`<img>` with relative paths. A new page also goes into `nav` in `mkdocs.yml`. Locally:
+[Zensical](https://zensical.org), the successor of MkDocs Material, which reads `mkdocs.yml` as it
+is. `.github/workflows/docs.yml` builds it in every pull request that touches the docs and publishes
+it on every push to `main`. The pages stay plain Markdown that reads the same on GitHub: relative
+links, images as `<img>` with relative paths. A new page also goes into `nav` in `mkdocs.yml`.
+
+The home page (`docs/index.md`) is the product page: a hero, one row per area with its screenshot,
+cards and the install command, styled by `docs/assets/stylesheets/startseite.css`. The former
+overview with the table of all pages is `docs/overview.md`. `overrides/main.html` adds the preview
+when a link is shared (Open Graph with `docs/social-preview.png`) to every page and structured data
+(JSON-LD) to the home page. Locally:
 
 ```sh
 pip install -r requirements-docs.txt
-mkdocs serve          # http://127.0.0.1:8000, reloads on save
-mkdocs build --strict # what CI runs: broken links fail the build
+zensical serve          # http://127.0.0.1:8000, reloads on save
+zensical build --strict # what CI runs: broken links fail the build
 ```
 
 ## Conventions

@@ -22,7 +22,9 @@
       "!**/project.inlang",
       // Tailwind v4 syntax (@theme, @apply) that Biome's CSS parser does not know
       "!**/*.css",
-      "!**/*.md"
+      "!**/*.md",
+      // Jinja templates of the documentation (mkdocs.yml custom_dir), not HTML Biome can read
+      "!**/overrides"
     ]
   },
   // Same settings as SnapRAID UI; wider lines, as the code was written with them
