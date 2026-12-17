@@ -15,7 +15,12 @@ export const getAuthState = createServerFn({ method: 'GET' }).handler(async (): 
     return { state: 'setup', lang }
   }
   const s = getSession(getRequest())
-  if (s) return { state: 'ok', csrf: s.csrf, readonly: config().readonly, lang }
+  if (s) {
+    // Notifications follow the language the UI was last shown in (see rememberUiLang).
+    const { rememberUiLang } = await import('~/server/notify')
+    rememberUiLang(lang)
+    return { state: 'ok', csrf: s.csrf, readonly: config().readonly, lang }
+  }
   const { hasPasskeys } = await import('~/server/passkeys')
   return { state: 'login', passkeys: hasPasskeys(), lang }
 })

@@ -23,6 +23,10 @@ a password is never sent unencrypted. The subject carries the hostname and 🔴/
 the body is plain text. Errors are translated: a rejected login points to the app password, a TLS
 mismatch to the port/encryption pair.
 
+Messages are written in the language you last saw the UI in: the one picked with the language
+switch, otherwise your browser's language. Opening Quadeck in English is enough for English
+messages.
+
 Up to ten channels; each can be paused and has a **Test** button that sends a test message and
 shows the result. Tokens are stored in Quadeck's database (readable only by the `quadeck` user)
 and never shown again in the UI or the API.
