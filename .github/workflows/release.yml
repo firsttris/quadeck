@@ -39,7 +39,7 @@ jobs:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
         run: |
           [ -n "$MINISIGN_SECRET_KEY" ] || { echo "::error::The secret MINISIGN_SECRET_KEY is not set"; exit 1; }
-          sudo apt-get install -y --no-install-recommends minisign >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends minisign >/dev/null
           key="$RUNNER_TEMP/minisign.key"
           (umask 077 && printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key")
           minisign -S -s "$key" -m release/SHA256SUMS -t "quadeck $GITHUB_REF_NAME SHA256SUMS" < /dev/null
