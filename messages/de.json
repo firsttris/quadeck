@@ -1417,6 +1417,7 @@
   "system_quadeck_update": "Auf {version} aktualisieren",
   "system_quadeck_confirmTitle": "Quadeck aktualisieren?",
   "system_quadeck_confirmBody": "Quadeck lädt Version {version} von GitHub, prüft die SHA-256-Prüfsumme, ersetzt die Programmdatei und startet neu. Die Seite ist dabei ein paar Sekunden nicht erreichbar und lädt sich danach selbst neu.",
+  "system_quadeck_noRestart": "Quadeck hat sich nicht neu gestartet: Bitte quadeck-helper.service und quadeck.service neu starten (die Ausgabe des Jobs sagt, warum).",
   "system_quadeck_restarting": "Quadeck startet neu …",
   "system_quadeck_blocked_dev": "Im Entwicklungsmodus aktualisiert sich Quadeck nicht selbst.",
   "system_quadeck_blocked_package": "Diese Programmdatei gehört dem Paketmanager: Quadeck wird mit den Systempaketen aktualisiert.",

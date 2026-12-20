@@ -1417,6 +1417,7 @@
   "system_quadeck_update": "Update to {version}",
   "system_quadeck_confirmTitle": "Update Quadeck?",
   "system_quadeck_confirmBody": "Quadeck downloads version {version} from GitHub, checks its SHA-256 checksum, replaces the program file and restarts. The page is unreachable for a few seconds and then reloads by itself.",
+  "system_quadeck_noRestart": "Quadeck did not restart itself: please restart quadeck-helper.service and quadeck.service (the job output says why).",
   "system_quadeck_restarting": "Quadeck is restarting …",
   "system_quadeck_blocked_dev": "In development mode Quadeck does not update itself.",
   "system_quadeck_blocked_package": "This program file belongs to the package manager: Quadeck is updated with the system packages.",

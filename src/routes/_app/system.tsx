@@ -234,6 +234,8 @@ function QuadeckPanel({ rel }: { rel: ReturnType<typeof useData<SelfUpdateReport
   const { readonly } = useActions()
   const [confirm, setConfirm] = useState(false)
   const [waiting, setWaiting] = useState<{ job: string; from: string }>()
+  // No new version after two minutes: Quadeck could not restart itself (no systemd), say so.
+  const [noRestart, setNoRestart] = useState(false)
   const r = rel.data
   const busy = !!jobs.running || jobs.starting
 
@@ -242,8 +244,13 @@ function QuadeckPanel({ rel }: { rel: ReturnType<typeof useData<SelfUpdateReport
   useEffect(() => {
     if (!waiting) return
     let stop = false
+    const until = Date.now() + 120_000
     void (async () => {
       while (!stop) {
+        if (Date.now() > until) {
+          setNoRestart(true)
+          return setWaiting(undefined)
+        }
         await new Promise((res) => setTimeout(res, 1500))
         try {
           const list = (await (await fetch('/api/jobs')).json()) as { jobs: JobInfo[] }
@@ -291,6 +298,7 @@ function QuadeckPanel({ rel }: { rel: ReturnType<typeof useData<SelfUpdateReport
         {r && !r.available && !r.error && <span>{m.system_quadeck_upToDate()}</span>}
         {(r?.error || rel.error) && <span className="text-warn-fg">{r?.error ?? rel.error}</span>}
         {r?.blocked && r.available && <span>{BLOCKED_TEXT[r.blocked]()}</span>}
+        {noRestart && <span className="text-warn-fg">{m.system_quadeck_noRestart()}</span>}
       </div>
       <ConfirmDialog
         open={confirm}
