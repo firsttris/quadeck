@@ -32,7 +32,7 @@ function flowTiles(items: Service[], cols: number, saved: Record<string, GridIte
 }
 
 /** Tiles of one group on one breakpoint, as the grid shows them: saved positions merged with the defaults. */
-function groupLayout(items: Service[], bp: string, saved: Record<string, GridItem[]>): GridItem[] {
+export function groupLayout(items: Service[], bp: string, saved: Record<string, GridItem[]>): GridItem[] {
   const ids = new Set(items.map((s) => s.key))
   const cols = TILE_COLS[bp]!
   return mergeLayout(

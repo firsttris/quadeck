@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { closeGaps, packTiles, seedOrder, TILE_COLS, TILE_WIDTH, tileBreakpoints } from '~/lib/tile-grid'
+import type { GridItem } from '~/shared/layout'
+import type { Service } from '~/shared/types'
 
 const one = (i: string) => ({ i, w: 1, h: 1 })
 
@@ -121,5 +123,45 @@ describe('seedOrder', () => {
 
   it('ignores saved entries of tiles that are gone', () => {
     expect(seedOrder(['a'], { lg: [{ i: 'gone', x: 0, y: 0, w: 1, h: 1 }] })).toEqual([one('a')])
+  })
+})
+
+describe('close gaps after a tile left the group', () => {
+  it('keeps the order the grid shows: a grid without visible holes stays as it is', async () => {
+    const { verticalCompactor } = await import('react-grid-layout/core')
+    const { groupLayout } = await import('~/components/Services')
+    // Saved at 3 columns (xs): A X Y / P Q. Then X leaves the group (hidden, removed or moved to
+    // another group); the grid compacts vertically and shows A Q Y / P, without any hole.
+    const saved = {
+      xs: [
+        { i: 'A', x: 0, y: 0, w: 1, h: 1 },
+        { i: 'X', x: 1, y: 0, w: 1, h: 1 },
+        { i: 'Y', x: 2, y: 0, w: 1, h: 1 },
+        { i: 'P', x: 0, y: 1, w: 1, h: 1 },
+        { i: 'Q', x: 1, y: 1, w: 1, h: 1 },
+      ],
+    }
+    const items = ['A', 'Y', 'P', 'Q'].map((key) => ({ key }) as Service)
+    const shown = (l: GridItem[]) => [...verticalCompactor.compact(l, 3)].sort((a, b) => a.y - b.y || a.x - b.x).map((it) => it.i)
+    const before = groupLayout(items, 'xs', saved)
+    expect(shown(before)).toEqual(['A', 'Q', 'Y', 'P'])
+    // what "Close gaps" saves for this group
+    expect(shown(closeGaps(before, 3))).toEqual(['A', 'Q', 'Y', 'P'])
+  })
+})
+
+describe('seed order after a tile left the group', () => {
+  it('a new breakpoint starts with the order the arranged grid shows', () => {
+    // lg (10 columns) saved as A X Y / P Q at the left; X has left the group, so lg shows A Q Y / P.
+    const saved = {
+      lg: [
+        { i: 'A', x: 0, y: 0, w: 1, h: 1 },
+        { i: 'X', x: 1, y: 0, w: 8, h: 1 },
+        { i: 'Y', x: 9, y: 0, w: 1, h: 1 },
+        { i: 'P', x: 0, y: 1, w: 1, h: 1 },
+        { i: 'Q', x: 1, y: 1, w: 1, h: 1 },
+      ],
+    }
+    expect(seedOrder(['A', 'Y', 'P', 'Q'], saved).map((it) => it.i)).toEqual(['A', 'Q', 'Y', 'P'])
   })
 })
