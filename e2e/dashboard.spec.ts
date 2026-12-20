@@ -569,6 +569,52 @@ test.describe
       await page.getByRole('button', { name: 'Fertig' }).click()
     })
 
+    test('app tiles: wide screens get more columns instead of wider tiles; gaps close in edit mode and stay closed', async ({ page }) => {
+      await page.setViewportSize({ width: 2400, height: 1400 })
+      await login(page)
+      await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+      const jellyfin = page.getByTestId('grid-item-ct:jellyfin')
+      // 10 columns made a tile about 200 px wide here; now the card gets more columns
+      await expect.poll(async () => (await jellyfin.boundingBox())!.width).toBeLessThan(150)
+
+      const group = page.getByTestId('tile-group').filter({ has: jellyfin })
+      const grid = group.locator('.react-grid-layout')
+      /** Whether the group's tiles sit one after the other from the top left, without holes. */
+      const packed = async () => {
+        const g = (await grid.boundingBox())!
+        const boxes = await Promise.all((await grid.locator('[data-testid^="grid-item-"]').all()).map((el) => el.boundingBox()))
+        const step = boxes[0]!.width + 8
+        const rowStep = boxes[0]!.height + 8
+        const cols = Math.round((g.width + 8) / step)
+        const cells = boxes.map((b) => Math.round((b!.y - g.y) / rowStep) * cols + Math.round((b!.x - g.x) / step)).sort((a, b) => a - b)
+        return cells.every((c, n) => c === n)
+      }
+      await expect.poll(packed).toBe(true)
+
+      await page.getByRole('button', { name: 'Anpassen' }).click()
+      // Drag Jellyfin to the right end of its row: a hole stays where it was
+      await jellyfin.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      await page.waitForTimeout(300)
+      const a = (await jellyfin.boundingBox())!
+      const g = (await grid.boundingBox())!
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(g.x + g.width - a.width / 2, a.y + a.height / 2, { steps: 20 })
+      await page.mouse.up()
+      await expect.poll(packed).toBe(false)
+
+      await page.getByRole('button', { name: 'Lücken schließen' }).click()
+      await expect.poll(packed).toBe(true)
+      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.reload()
+      await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+      await expect.poll(packed).toBe(true)
+
+      await page.getByRole('button', { name: 'Anpassen' }).click()
+      await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
+      await page.getByRole('button', { name: 'Fertig' }).click()
+    })
+
     test('icon size of the service tiles: one setting for all, only in edit mode, kept across reloads, reset to medium', async ({ page }) => {
       await login(page)
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()

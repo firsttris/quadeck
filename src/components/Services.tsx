@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { AddLinkDialog } from '~/components/AddLinkDialog'
-import { type DefaultItem, EditableGrid, type GridSpec, recentlyDragged } from '~/components/EditableGrid'
+import { type DefaultItem, EditableGrid, type GridSpec, mergeLayout, recentlyDragged } from '~/components/EditableGrid'
 import { Glyph } from '~/components/Glyph'
 import { ConfirmDialog } from '~/components/Modal'
 import { ServiceDialog } from '~/components/ServiceDialog'
@@ -8,19 +8,42 @@ import { ServiceTile } from '~/components/ServiceTile'
 import { useToast } from '~/components/Toast'
 import { pickMsg } from '~/i18n'
 import { api } from '~/lib/api'
+import { closeGaps, packTiles, seedOrder, shownLayout, TILE_COLS, tileBreakpoints } from '~/lib/tile-grid'
 import { m } from '~/paraglide/messages'
 import { type GridItem, ICON_SIZES, type IconSize } from '~/shared/layout'
 import type { HiddenService, Service, ServiceGroup } from '~/shared/types'
 
 // ---------- tile grid (level 2, inside the Services card) ----------
 
-/** Breakpoints refer to the width of the Services card, not the window. */
-const TILE_GRID_BASE = { breakpoints: { lg: 1100, md: 820, sm: 560, xs: 0 }, cols: { lg: 10, md: 8, sm: 6, xs: 3 }, rowHeight: 112, margin: [8, 8] as [number, number] }
 /** Larger icons make the tiles taller, so name and host keep their room. */
 const TILE_ROW: Record<IconSize, number> = { sm: 106, md: 118, lg: 130 }
+const TILE_MARGIN: [number, number] = [8, 8]
 
-function flowTiles(items: Service[], cols: number): DefaultItem[] {
-  return items.map((s, n) => ({ i: s.key, x: n % cols, y: Math.floor(n / cols), w: 1, h: 1, maxW: Math.min(4, cols), maxH: 3 }))
+/**
+ * Default tiles of one group for a breakpoint without a saved layout: in the order (and sizes) of
+ * the widest grid the user arranged, packed from the top left.
+ */
+function flowTiles(items: Service[], cols: number, saved: Record<string, GridItem[]>): DefaultItem[] {
+  const order = seedOrder(
+    items.map((s) => s.key),
+    saved,
+  )
+  return packTiles(order, cols).map((t) => ({ ...t, maxW: Math.min(4, cols), maxH: 3 }))
+}
+
+/** Tiles of one group on one breakpoint, as the grid shows them: saved positions merged with the defaults. */
+export function groupLayout(items: Service[], bp: string, saved: Record<string, GridItem[]>): GridItem[] {
+  const ids = new Set(items.map((s) => s.key))
+  const cols = TILE_COLS[bp]!
+  return shownLayout(
+    mergeLayout(
+      flowTiles(items, cols, saved),
+      saved[bp]?.filter((it) => ids.has(it.i)),
+      {},
+      { rowHeight: 1, margin: TILE_MARGIN },
+    ),
+    cols,
+  )
 }
 
 // ---------- services (with tile grid per group) ----------
@@ -106,6 +129,17 @@ export function Services({
   // Look the service up live, so the dialog follows SSE updates.
   const edited = editingKey ? (groups.flatMap((g) => g.items).find((s) => s.key === editingKey) ?? null) : null
   const searching = !editing && !!query.trim()
+  // Every arranged breakpoint, every group: the tiles move left and up into the holes, in reading order.
+  const closeAllGaps = () => {
+    for (const bp of Object.keys(TILE_COLS)) {
+      if (!saved[bp]?.length) continue
+      onSave(
+        bp,
+        groups.flatMap((g) => closeGaps(groupLayout(g.items, bp, saved), TILE_COLS[bp]!)),
+      )
+    }
+    say(m.overview_services_gapsClosed())
+  }
   const found = searching ? groups.flatMap((g) => g.items).filter((s) => matchesService(s, query)) : []
   return (
     <section className="flex flex-col gap-[14px] p-[18px]" aria-label={m.overview_cards_services()}>
@@ -122,6 +156,11 @@ export function Services({
               </button>
             ))}
           </div>
+        )}
+        {editing && Object.values(saved).some((items) => items.length > 0) && (
+          <button type="button" className="btn sm no-drag" onClick={closeAllGaps}>
+            {m.overview_services_closeGaps()}
+          </button>
         )}
         <button type="button" className="btn sm no-drag" onClick={() => setAdding(true)}>
           <Glyph name="plus" size={14} strokeWidth={2} />
@@ -206,14 +245,21 @@ function TileGroup({
   onItemDrop?: (key: string, e: Event) => boolean
 }) {
   const keys = group.items.map((s) => s.key).join('\n')
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only rebuilt when the tiles or the icon size change
-  const spec: GridSpec = useMemo(() => ({ ...TILE_GRID_BASE, rowHeight: TILE_ROW[iconSize], defaults: (_bp, cols) => flowTiles(group.items, cols) }), [keys, iconSize])
   // Only this group's tiles are relevant for its grid.
   // biome-ignore lint/correctness/useExhaustiveDependencies: keys stand for the group's items, which are new on every update
   const own = useMemo(() => {
     const ids = new Set(group.items.map((s) => s.key))
     return Object.fromEntries(Object.entries(saved).map(([bp, items]) => [bp, items.filter((it) => ids.has(it.i))]))
   }, [saved, keys])
+  // The saved order seeds breakpoints that have no layout yet; read at merge time, so saving does not rebuild the grid.
+  const ownRef = useRef(own)
+  ownRef.current = own
+  // Columns follow the card width and the icon size: a wide card gets more tiles per row, not wider ones.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only rebuilt when the tiles or the icon size change
+  const spec: GridSpec = useMemo(
+    () => ({ breakpoints: tileBreakpoints(iconSize), cols: TILE_COLS, margin: TILE_MARGIN, rowHeight: TILE_ROW[iconSize], defaults: (_bp, cols) => flowTiles(group.items, cols, ownRef.current) }),
+    [keys, iconSize],
+  )
   return (
     <div
       className={`-m-1.5 flex flex-col gap-[10px] rounded-[10px] p-1.5 outline-2 outline-offset-2 ${dropTarget ? 'bg-accent/10 outline-accent outline-dashed' : 'outline-transparent'}`}
