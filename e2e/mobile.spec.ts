@@ -36,7 +36,7 @@ const PAGES = [
   '/hardware?tab=boot',
   '/terminal',
 ]
-const SYSTEM_TABS = ['', 'packages']
+const SYSTEM_TABS = ['', 'containers', 'packages']
 
 test('phone: no page is wider than the screen', async ({ page }) => {
   test.setTimeout(120_000)

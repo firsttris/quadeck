@@ -152,6 +152,7 @@ test.describe('English', () => {
       '/network?tab=proxy',
       '/network?tab=speed',
       '/system',
+      '/system?tab=containers',
       '/system?tab=packages',
       '/hardware',
       '/hardware?tab=power',

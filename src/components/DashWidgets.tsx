@@ -83,7 +83,12 @@ export function UpdatesWidget() {
             <span className="text-[13px] text-muted">{repo === 0 ? m.widgets_updates_upToDate() : m.widgets_updates_packages()}</span>
           </div>
           <div className="flex flex-wrap justify-between gap-x-3 text-[12.5px]">
-            <span>{[o?.aur?.helper ? m.widgets_updates_aur({ n: u.aur.length }) : '', m.widgets_updates_images({ n: pendingImages })].filter(Boolean).join(' · ')}</span>
+            <span>
+              {o?.aur?.helper && `${m.widgets_updates_aur({ n: u.aur.length })} · `}
+              <Link to="/system" search={{ tab: 'containers' }} className="no-drag hover:underline">
+                {m.widgets_updates_images({ n: pendingImages })}
+              </Link>
+            </span>
             <span className="text-muted" suppressHydrationWarning>
               {m.widgets_updates_checked({ when: relative(u.checkedAt) })}
             </span>

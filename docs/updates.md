@@ -1,7 +1,7 @@
 # Updates and packages
 
 The **System** page shows available updates and installed packages for the host and new images for
-the containers. Quadeck detects the package manager; `QUADECK_PACKAGE_MANAGER` forces one.
+the containers, each in its own tab: **Updates**, **Containers** and **Installed**. Quadeck detects the package manager; `QUADECK_PACKAGE_MANAGER` forces one.
 
 <img src="screenshot-system.png" alt="System page: Arch news, pacman and AUR updates, container image updates" width="900">
 
@@ -45,12 +45,6 @@ the containers. Quadeck detects the package manager; `QUADECK_PACKAGE_MANAGER` f
   `mkinitcpio.conf` starts `mkinitcpio -P` as a job.
 - **Update all** starts the upgrade as a [job](#jobs). On Arch, AUR packages have their own
   button.
-- **Container images**: `podman auto-update --dry-run` for every container with
-  `AutoUpdate=registry`, with the result per container (update available, up to date, error).
-  **Update all** runs `podman auto-update` with rollback (a container that fails its
-  healthcheck after the update goes back to the old image); a single container's button pulls its
-  image and restarts its unit.
-
 ### AUR
 
 Updates are found through the AUR RPC. Building happens as a normal user with `yay` or `paru`,
@@ -78,6 +72,15 @@ the package manager's own tool as a job:
 
 MicroOS and Fedora Atomic have no package cache of this kind; the card is not shown there. The AUR
 cache is never cleaned as root: a folder owned by root is refused. The job prints how much was freed.
+
+## Containers tab
+
+`podman auto-update --dry-run` for every container with `AutoUpdate=registry`, with the result per
+container (update available, up to date, error). The tab has its own **Check now**, which asks
+only the registries and leaves the system packages alone (and the other way round on the Updates
+tab). **Update all** runs `podman auto-update` with rollback (a container that fails its
+healthcheck after the update goes back to the old image); a single container's button pulls its
+image and restarts its unit.
 
 ## Installed tab
 

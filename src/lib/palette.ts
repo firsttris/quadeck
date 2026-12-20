@@ -113,7 +113,14 @@ export function paletteItems(s: Omit<Snapshot, 'system'>, readonly: boolean): Pa
     },
     { id: 'p:/backups', section: 'Seiten', label: 'Backups', keywords: 'backup sicherung restic snapshot wiederherstellen restore datensicherung', action: { kind: 'navigate', to: '/backups' } },
     { id: 'p:/ssh', section: 'Seiten', label: 'SSH', keywords: 'ssh schlüssel authorized_keys sshd passwort login fingerprint keys password', action: { kind: 'navigate', to: '/ssh' } },
-    { id: 'p:/system', section: 'Seiten', label: 'Updates', keywords: 'system pakete upgrade pacman apt dnf aur images auto-update packages updates', action: { kind: 'navigate', to: '/system' } },
+    { id: 'p:/system', section: 'Seiten', label: 'Updates', keywords: 'system pakete upgrade pacman apt dnf aur packages updates', action: { kind: 'navigate', to: '/system' } },
+    {
+      id: 'p:/system?containers',
+      section: 'Seiten',
+      label: msg(m.palette_page_containerUpdates),
+      keywords: 'container images podman auto-update registry pull updates',
+      action: { kind: 'navigate', to: '/system', search: { tab: 'containers' } },
+    },
     {
       id: 'p:/system?packages',
       section: 'Seiten',
