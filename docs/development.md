@@ -114,8 +114,14 @@ A release is a tag `vX.Y.Z`, as in the other projects
 
 The release workflow runs typecheck and tests, builds
 `quadeck-linux-x64-baseline`, `-arm64`, `-x64-musl` and `-arm64-musl` with `bun build --compile`,
-writes `SHA256SUMS` and publishes everything together with `install.sh` as a GitHub release with
+writes `SHA256SUMS`, signs it with minisign (`SHA256SUMS.minisig`, trusted comment
+`quadeck vX.Y.Z SHA256SUMS`) and publishes everything together with `install.sh` as a GitHub release with
 generated notes, after checking that the tag matches `package.json`. `quadeck update` and `install.sh` pick the newest release from there.
+
+The signing key: the secret half is the repository secret `MINISIGN_SECRET_KEY` (a key made with
+`minisign -G -W`, without a password), the public half is `RELEASE_PUBLIC_KEY` in
+`src/shared/release-key.ts` and `RELEASE_KEY` in `install.sh`. A tag without the secret, or with a
+secret that does not belong to that public key, fails the workflow before anything is published.
 
 ## Screenshots
 

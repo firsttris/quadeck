@@ -30,12 +30,29 @@ jobs:
       - run: bun scripts/compile.ts bun-linux-x64-baseline bun-linux-arm64 bun-linux-x64-musl bun-linux-arm64-musl
       - name: Checksums
         run: cd release && sha256sum quadeck-linux-* > SHA256SUMS && cat SHA256SUMS
+      # Signs SHA256SUMS with minisign; Quadeck's self-update and install.sh check it with the public key
+      # in src/shared/release-key.ts. The trusted comment names the tag, so an old signed list can't pass
+      # for a new release. Only on tags: a release without its signature is not published.
+      - name: Sign
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          [ -n "$MINISIGN_SECRET_KEY" ] || { echo "::error::The secret MINISIGN_SECRET_KEY is not set"; exit 1; }
+          sudo apt-get install -y --no-install-recommends minisign >/dev/null
+          key="$RUNNER_TEMP/minisign.key"
+          (umask 077 && printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key")
+          minisign -S -s "$key" -m release/SHA256SUMS -t "quadeck $GITHUB_REF_NAME SHA256SUMS" < /dev/null
+          rm -f "$key"
+          # the secret must belong to the key Quadeck ships with
+          minisign -V -P "$(sed -n "s/^export const RELEASE_PUBLIC_KEY = '\(.*\)'$/\1/p" src/shared/release-key.ts)" -m release/SHA256SUMS -x release/SHA256SUMS.minisig
       - uses: actions/upload-artifact@v7
         with:
           name: release
           path: |
             release/quadeck-linux-*
             release/SHA256SUMS
+            release/SHA256SUMS.minisig
             install.sh
           if-no-files-found: error
 

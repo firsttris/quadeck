@@ -229,6 +229,16 @@ up at most once an hour (and on *Check now*). The button is not offered in devel
 binary is in `/usr/bin`, `/bin` or `/usr/sbin` (it then belongs to a package, which updates it), or
 with `QUADECK_SELF_UPDATE=off`.
 
+Both check the release before anything is replaced: the minisign signature of `SHA256SUMS` against
+the key Quadeck ships with (its trusted comment must name the version being installed, so an
+older release can't pass for a newer one), then the SHA-256 of the binary from that list, then that
+the new binary starts. A release without a valid signature is refused. `install.sh` checks the
+signature too when `minisign` is installed. By hand:
+
+```bash
+minisign -V -P <key from src/shared/release-key.ts> -m SHA256SUMS -x SHA256SUMS.minisig
+```
+
 On the shell:
 
 ```bash

@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseJobSpec } from '~/server/packages/job'
-import { expectedSum, ReleaseChecker, selfUpdateBlocked } from '~/server/update'
+import { checkSignedSums, expectedSum, ReleaseChecker, selfUpdateBlocked } from '~/server/update'
 
 describe('selfUpdateBlocked', () => {
   it('allows the binary install.sh puts in /usr/local/bin (or another directory of your own)', () => {
@@ -106,5 +108,25 @@ describe('self-update job spec', () => {
   })
   it('refuses anything that is not a plain version (it ends up in a download URL)', () => {
     for (const version of [undefined, '', 'latest', '0.7', '../0.7.0', '0.7.0/../x', 'v0.7.0', '1.2.3-rc1']) expect(() => parseJobSpec({ kind: 'self-update', version })).toThrow()
+  })
+})
+
+describe('checkSignedSums', () => {
+  const dir = join(__dirname, 'fixtures/minisign')
+  const sums = readFileSync(join(dir, 'SHA256SUMS'))
+  const sig = readFileSync(join(dir, 'SHA256SUMS.minisig'), 'utf8')
+  const pub = readFileSync(join(dir, 'test.pub'), 'utf8')
+
+  it('gives the checksums once the signature holds and names this version', async () => {
+    expect(await checkSignedSums(sums, sig, '1.2.3', pub)).toContain('quadeck-linux-arm64')
+  })
+
+  it('refuses a correctly signed list of another version (an old release served as a new one)', async () => {
+    await expect(checkSignedSums(sums, sig, '1.2.4', pub)).rejects.toThrow(/1\.2\.4/)
+    await expect(checkSignedSums(sums, sig, '1.2.30', pub)).rejects.toThrow()
+  })
+
+  it('refuses a release without a signature', async () => {
+    await expect(checkSignedSums(sums, undefined, '1.2.3', pub)).rejects.toThrow(/signature/i)
   })
 })

@@ -7,6 +7,8 @@ set -eu
 REPO="firsttris/quadeck"
 BIN_DIR="${QUADECK_BIN_DIR:-/usr/local/bin}"
 VERSION="${QUADECK_VERSION:-latest}"
+# Public key the releases are signed with (minisign); the same as in src/shared/release-key.ts.
+RELEASE_KEY=""
 
 die() { echo "quadeck: $*" >&2; exit 1; }
 
@@ -58,6 +60,17 @@ trap 'rm -rf "$tmp"' EXIT
 echo "Downloading $asset …"
 curl -fsSL -o "$tmp/$asset" "$base/$asset"
 curl -fsSL -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
+# The signature of the checksums, checked when minisign is installed (older releases have none).
+if curl -fsSL -o "$tmp/SHA256SUMS.minisig" "$base/SHA256SUMS.minisig" 2>/dev/null; then
+  if command -v minisign >/dev/null; then
+    minisign -Vq -P "$RELEASE_KEY" -m "$tmp/SHA256SUMS" -x "$tmp/SHA256SUMS.minisig" || die "signature check failed"
+    echo "Signature ✓"
+  else
+    echo "Note: minisign is not installed, so only the checksum is checked, not the signature."
+  fi
+else
+  echo "Note: this release is not signed, only the checksum is checked."
+fi
 (cd "$tmp" && grep " $asset\$" SHA256SUMS | sha256sum -c -) || die "checksum mismatch"
 
 mkdir -p "$BIN_DIR"

@@ -5,8 +5,10 @@
 import { chmodSync, existsSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import type { SelfUpdateReport } from '~/shared/packages'
+import { RELEASE_PUBLIC_KEY } from '~/shared/release-key'
 import { config } from './config'
 import { run } from './exec'
+import { verifyMinisign } from './minisign'
 
 export const REPO = 'firsttris/quadeck'
 
@@ -63,6 +65,17 @@ export function expectedSum(sums: string, name: string): string | undefined {
     if (m && m[2] === name) return m[1]!.toLowerCase()
   }
   return undefined
+}
+
+/**
+ * The release's SHA256SUMS, once its minisign signature holds and its trusted comment names this
+ * version (a correctly signed list of an older release must not pass for a newer one).
+ */
+export async function checkSignedSums(sums: Uint8Array, sig: string | undefined, version: string, publicKey: string = RELEASE_PUBLIC_KEY): Promise<string> {
+  if (!sig) throw new Error(`Release v${version} has no signature (SHA256SUMS.minisig) – update aborted`)
+  const { trustedComment } = await verifyMinisign(sums, sig, publicKey)
+  if (!trustedComment.split(/\s+/).includes(`v${version}`)) throw new Error(`The signature is not for v${version} ("${trustedComment}") – update aborted`)
+  return new TextDecoder().decode(sums)
 }
 
 export interface LatestRelease {
@@ -160,8 +173,12 @@ export async function installRelease(version: string, log: (s: string) => void, 
     if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`)
     return res
   }
+  const sumsRaw = new Uint8Array(await (await get('SHA256SUMS')).arrayBuffer())
+  const sigRes = await fetch(`${base}/SHA256SUMS.minisig`, { signal: AbortSignal.timeout(60_000) })
+  const sums = await checkSignedSums(sumsRaw, sigRes.ok ? await sigRes.text() : undefined, version)
+  log(`Signature of SHA256SUMS ✓ (minisign)`)
   const data = new Uint8Array(await (await get(name)).arrayBuffer())
-  const expected = expectedSum(await (await get('SHA256SUMS')).text(), name)
+  const expected = expectedSum(sums, name)
   const actual = new Bun.CryptoHasher('sha256').update(data).digest('hex')
   if (!expected || expected !== actual) throw new Error('Checksum mismatch – update aborted')
   log(`SHA-256 ${actual} ✓`)
