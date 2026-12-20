@@ -1,6 +1,7 @@
 // The app tile grid inside the Services card: how many columns at which card width, and how tiles
 // are packed without holes. Pure functions, shared by the grid and its tests.
 
+import { verticalCompactor } from 'react-grid-layout/core'
 import type { GridItem, IconSize } from '~/shared/layout'
 
 /**
@@ -60,6 +61,19 @@ export function packTiles(items: Sized[], cols: number): GridItem[] {
 
 const readingOrder = (a: GridItem, b: GridItem) => a.y - b.y || a.x - b.x
 
+/**
+ * Where the grid shows the tiles: it pulls every tile up as far as it goes (vertical compaction),
+ * so tiles below one that left the group are higher on screen than their saved position.
+ */
+export function shownLayout(items: GridItem[], cols: number): GridItem[] {
+  return verticalCompactor
+    .compact(
+      items.map(({ i, x, y, w, h }) => ({ i, x, y, w, h })),
+      cols,
+    )
+    .map(({ i, x, y, w, h }) => ({ i, x, y, w, h }))
+}
+
 /** The same tiles in their reading order (top to bottom, left to right), packed without holes. */
 export function closeGaps(items: GridItem[], cols: number): GridItem[] {
   return packTiles([...items].sort(readingOrder), cols)
@@ -74,9 +88,13 @@ export function seedOrder(keys: string[], saved: Record<string, GridItem[]>): Si
   const known = new Set(keys)
   const ref = Object.entries(TILE_COLS)
     .sort((a, b) => b[1] - a[1])
-    .map(([bp]) => (saved[bp] ?? []).filter((it) => known.has(it.i)))
-    .find((items) => items.length > 0)
-  const placed = [...(ref ?? [])].sort(readingOrder).map(({ i, w, h }) => ({ i, w, h }))
+    .map(([bp, cols]) => ({ cols, items: (saved[bp] ?? []).filter((it) => known.has(it.i)) }))
+    .find((r) => r.items.length > 0)
+  const placed = ref
+    ? shownLayout(ref.items, ref.cols)
+        .sort(readingOrder)
+        .map(({ i, w, h }) => ({ i, w, h }))
+    : []
   const seen = new Set(placed.map((it) => it.i))
   return [...placed, ...keys.filter((k) => !seen.has(k)).map((i) => ({ i, w: 1, h: 1 }))]
 }

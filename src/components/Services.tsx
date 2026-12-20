@@ -8,7 +8,7 @@ import { ServiceTile } from '~/components/ServiceTile'
 import { useToast } from '~/components/Toast'
 import { pickMsg } from '~/i18n'
 import { api } from '~/lib/api'
-import { closeGaps, packTiles, seedOrder, TILE_COLS, tileBreakpoints } from '~/lib/tile-grid'
+import { closeGaps, packTiles, seedOrder, shownLayout, TILE_COLS, tileBreakpoints } from '~/lib/tile-grid'
 import { m } from '~/paraglide/messages'
 import { type GridItem, ICON_SIZES, type IconSize } from '~/shared/layout'
 import type { HiddenService, Service, ServiceGroup } from '~/shared/types'
@@ -35,12 +35,15 @@ function flowTiles(items: Service[], cols: number, saved: Record<string, GridIte
 export function groupLayout(items: Service[], bp: string, saved: Record<string, GridItem[]>): GridItem[] {
   const ids = new Set(items.map((s) => s.key))
   const cols = TILE_COLS[bp]!
-  return mergeLayout(
-    flowTiles(items, cols, saved),
-    saved[bp]?.filter((it) => ids.has(it.i)),
-    {},
-    { rowHeight: 1, margin: TILE_MARGIN },
-  ).map(({ i, x, y, w, h }) => ({ i, x, y, w, h }))
+  return shownLayout(
+    mergeLayout(
+      flowTiles(items, cols, saved),
+      saved[bp]?.filter((it) => ids.has(it.i)),
+      {},
+      { rowHeight: 1, margin: TILE_MARGIN },
+    ),
+    cols,
+  )
 }
 
 // ---------- services (with tile grid per group) ----------
