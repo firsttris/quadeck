@@ -28,7 +28,7 @@ the host's; `--privileged` alone does not change that.
       and the best way to be found
 - [ ] `quadeck:latest` image: Dockerfile with the release binaries, entrypoint script (~30 lines)
       that picks the binary and `nsenter`s into the host
-- [ ] container mode: switch off the in-app self-update (`src/server/update.ts`) – the image is
+- [ ] container mode: set `QUADECK_SELF_UPDATE=off` (the in-app update, `src/server/update.ts`) – the image is
       updated instead – and say so in the UI
 - [ ] a ready-made Quadlet file (`quadeck.container`) so Quadeck can install itself as a Quadlet
 - [ ] CI: build and push both images on every release (multi-arch); needs a Docker Hub account and

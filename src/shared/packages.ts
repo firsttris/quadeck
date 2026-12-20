@@ -116,8 +116,25 @@ export interface PackageCacheReport {
   entries: CacheEntry[]
 }
 
+/** Quadeck itself: the running version and the newest release. */
+export interface SelfUpdateReport {
+  checkedAt: number
+  current: string
+  latest?: string
+  /** The release page with its notes. */
+  url?: string
+  available: boolean
+  /** Why the app can't update itself here: development, a package manager's binary, switched off. */
+  blocked?: 'dev' | 'package' | 'off'
+  error?: string
+}
+
+/** A version as it appears in a release tag (without the v): only digits and dots. */
+export const RELEASE_VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/
+
 export type JobSpec =
   | { kind: 'upgrade' }
+  | { kind: 'self-update'; version: string }
   | { kind: 'aur-upgrade' }
   | { kind: 'remove'; names: string[] }
   | { kind: 'images-update' }
