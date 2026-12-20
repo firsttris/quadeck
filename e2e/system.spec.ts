@@ -53,11 +53,37 @@ test.describe
       await expect(repo).toContainText('Alles aktuell.')
       await expect(page.getByRole('region', { name: 'Neustart nötig' })).toContainText('Kernel aktualisiert')
       await expect(page.getByRole('region', { name: 'Letzte Jobs' })).toContainText('Systemupdate')
+      // container images have their own tab
+      await expect(page.getByRole('region', { name: 'Container-Images' })).toHaveCount(0)
+    })
+
+    test('each tab checks only its own updates', async ({ page }) => {
+      await login(page)
+      const posts: string[] = []
+      page.on('request', (r) => {
+        if (r.method() === 'POST' && /\/api\/system\/(updates|images)$/.test(r.url())) posts.push(new URL(r.url()).pathname)
+      })
+
+      await page.goto('/system')
+      await expect(page.getByRole('region', { name: 'Systempakete · pacman' })).toBeVisible()
+      await page.getByRole('button', { name: 'Jetzt prüfen' }).click()
+      await expect(page.getByRole('button', { name: 'Jetzt prüfen' })).toBeEnabled()
+      expect(posts).toEqual(['/api/system/updates'])
+
+      posts.length = 0
+      await page.getByRole('navigation', { name: 'Bereich' }).getByRole('link', { name: 'Container' }).click()
+      await expect(page).toHaveURL('/system?tab=containers')
+      const images = page.getByRole('region', { name: 'Container-Images' })
+      await expect(images.getByTestId('image-row')).toHaveCount(3)
+      await expect(page.getByRole('region', { name: 'Systempakete · pacman' })).toHaveCount(0)
+      await page.getByRole('button', { name: 'Jetzt prüfen' }).click()
+      await expect(page.getByRole('button', { name: 'Jetzt prüfen' })).toBeEnabled()
+      expect(posts).toEqual(['/api/system/images'])
     })
 
     test('container images: single update, then all with rollback', async ({ page }) => {
       await login(page)
-      await page.goto('/system')
+      await page.goto('/system?tab=containers')
       const images = page.getByRole('region', { name: 'Container-Images' })
       await expect(images.getByTestId('image-row')).toHaveCount(3)
       await expect(images).toContainText('2 Updates')

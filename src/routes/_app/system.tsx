@@ -29,10 +29,12 @@ import {
   type UpdatesReport,
 } from '~/shared/packages'
 
-type Tab = 'updates' | 'packages'
+type Tab = 'updates' | 'containers' | 'packages'
 
 export const Route = createFileRoute('/_app/system')({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab | 'podman' | 'boot' } => ({ tab: s.tab === 'packages' || s.tab === 'podman' || s.tab === 'boot' ? s.tab : undefined }),
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab | 'podman' | 'boot' } => ({
+    tab: s.tab === 'packages' || s.tab === 'containers' || s.tab === 'podman' || s.tab === 'boot' ? s.tab : undefined,
+  }),
   // Podman and boot used to be tabs here
   beforeLoad: ({ search }) => {
     if (search.tab === 'podman') throw redirect({ to: '/podman', search: { tab: 'settings' } })
@@ -88,6 +90,7 @@ function SystemPage() {
         current={tab}
         tabs={[
           { key: 'updates', label: m.system_page_updates(), link: { to: '/system', search: {} } },
+          { key: 'containers', label: m.system_page_containers(), link: { to: '/system', search: { tab: 'containers' } } },
           { key: 'packages', label: m.system_page_installed(), link: { to: '/system', search: { tab: 'packages' } } },
         ]}
       />
@@ -104,7 +107,7 @@ function SystemPage() {
           </Link>
         </section>
       )}
-      {tab === 'updates' ? <Updates overview={o} onOverviewChanged={() => void overview.reload()} /> : <Packages overview={o} />}
+      {tab === 'updates' ? <Updates overview={o} onOverviewChanged={() => void overview.reload()} /> : tab === 'containers' ? <ContainerUpdates /> : <Packages overview={o} />}
     </>
   )
 }
@@ -115,27 +118,12 @@ function Updates({ overview: o, onOverviewChanged }: { overview: Overview | null
   const jobs = useJobs()
   const { readonly } = useActions()
   const updates = useData<UpdatesReport>('/api/system/updates')
-  const images = useData<ImageUpdatesReport>('/api/system/images')
-  const history = useData<{ jobs: JobInfo[] }>('/api/jobs')
-  const [checking, setChecking] = useState(false)
-  const [confirm, setConfirm] = useState<null | 'upgrade' | 'aur' | 'images'>(null)
+  const [confirm, setConfirm] = useState<null | 'upgrade' | 'aur'>(null)
   const u = updates.data
   const busy = !!jobs.running || jobs.starting
-  const imageStart = useBusy()
-
-  const check = async () => {
-    setChecking(true)
-    try {
-      const [a, b] = await Promise.allSettled([api<UpdatesReport>('/api/system/updates'), api<ImageUpdatesReport>('/api/system/images')])
-      if (a.status === 'fulfilled') updates.setData(a.value)
-      if (b.status === 'fulfilled') images.setData(b.value)
-    } finally {
-      setChecking(false)
-    }
-  }
+  const check = useCheck(() => api<UpdatesReport>('/api/system/updates').then(updates.setData))
 
   const rebootPkgs = (u?.repo ?? []).filter((x) => REBOOT_PACKAGES.test(x.name)).map((x) => x.name)
-  const pendingImages = (images.data?.items ?? []).filter((i) => i.updated === 'pending')
   const news = o?.news?.items ?? []
   const unread = news.filter((n) => o?.lastUpgrade && n.date > o.lastUpgrade)
   const canAct = !readonly
@@ -145,9 +133,7 @@ function Updates({ overview: o, onOverviewChanged }: { overview: Overview | null
       <div className="flex flex-wrap items-center gap-3 text-[13px] text-muted">
         <span suppressHydrationWarning>{u ? m.system_updates_lastChecked({ when: relative(u.checkedAt) }) : updates.error ? '' : m.system_updates_checking()}</span>
         {o?.lastUpgrade && <span suppressHydrationWarning>{m.system_updates_lastUpgrade({ when: relative(o.lastUpgrade) })}</span>}
-        <button type="button" className="btn sm ml-auto" onClick={check} disabled={checking}>
-          <Glyph name="restart" size={14} /> {checking ? m.system_updates_checkingShort() : m.system_updates_checkNow()}
-        </button>
+        <CheckButton check={check} />
       </div>
 
       {news.length > 0 && (
@@ -199,6 +185,110 @@ function Updates({ overview: o, onOverviewChanged }: { overview: Overview | null
         />
       )}
 
+      {o && o.configFiles.length > 0 && <ConfigFilesPanel files={o.configFiles} hint={o.configHint} onChanged={onOverviewChanged} />}
+
+      {o?.manager && <PackageCachePanel canAct={canAct} />}
+
+      <RecentJobs />
+
+      <ConfirmDialog
+        open={confirm === 'upgrade'}
+        title={m.system_updates_upgradeTitle()}
+        confirm={m.system_updates_update()}
+        body={
+          <p className="m-0">
+            {m.system_updates_upgradeBody({ n: u?.repo.length ?? 0, label: o?.label ?? '' })}
+            {unread.length > 0 && m.system_updates_unreadNews()}
+            {rebootPkgs.length > 0 && m.system_updates_rebootAfterShort()}
+          </p>
+        }
+        onConfirm={() => jobs.start({ kind: 'upgrade' })}
+        busyLabel={m.common_starting()}
+        onClose={() => setConfirm(null)}
+      />
+      <ConfirmDialog
+        open={confirm === 'aur'}
+        title={m.system_updates_aurTitle()}
+        confirm={m.system_updates_update()}
+        body={<p className="m-0">{m.system_updates_aurBody({ helper: o?.aur?.helper ?? '', n: u?.aur.length ?? 0, user: o?.aur?.user ?? '' })}</p>}
+        onConfirm={() => jobs.start({ kind: 'aur-upgrade' })}
+        busyLabel={m.common_starting()}
+        onClose={() => setConfirm(null)}
+      />
+    </>
+  )
+}
+
+/** "Check now" for one tab: asks again right away, only for what that tab shows. */
+function useCheck(run: () => Promise<unknown>) {
+  const [checking, setChecking] = useState(false)
+  return {
+    checking,
+    run: async () => {
+      setChecking(true)
+      try {
+        await run()
+      } catch {
+        // the panel shows the error of the next load
+      } finally {
+        setChecking(false)
+      }
+    },
+  }
+}
+
+function CheckButton({ check }: { check: ReturnType<typeof useCheck> }) {
+  return (
+    <button type="button" className="btn sm ml-auto" onClick={() => void check.run()} disabled={check.checking}>
+      <Glyph name="restart" size={14} /> {check.checking ? m.system_updates_checkingShort() : m.system_updates_checkNow()}
+    </button>
+  )
+}
+
+function RecentJobs() {
+  const jobs = useJobs()
+  const history = useData<{ jobs: JobInfo[] }>('/api/jobs')
+  if (!history.data?.jobs.length) return null
+  return (
+    <section className="panel flex flex-col" aria-label={m.system_updates_recentJobs()}>
+      <h2 className="h2 px-[18px] pt-4 pb-2">{m.system_updates_recentJobs()}</h2>
+      {history.data.jobs.map((j) => (
+        <div key={j.id} className="flex items-center gap-3 border-t border-line px-[18px] py-[8px]">
+          <Pill tone={statusTone(j.status)}>{STATUS_LABEL[j.status]}</Pill>
+          <span className="grow truncate text-[13px]">{j.title}</span>
+          <span className="font-mono text-[12px] text-subtle" suppressHydrationWarning>
+            {relative(j.startedAt)}
+          </span>
+          <button type="button" className="btn sm" onClick={() => jobs.show(j.id)}>
+            {m.system_updates_output()}
+          </button>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+// ---------- Container images ----------
+
+/** Containers with AutoUpdate=registry: their own tab, because asking every registry takes a while. */
+function ContainerUpdates() {
+  const jobs = useJobs()
+  const { readonly } = useActions()
+  const images = useData<ImageUpdatesReport>('/api/system/images')
+  const [confirm, setConfirm] = useState(false)
+  const busy = !!jobs.running || jobs.starting
+  const imageStart = useBusy()
+  const check = useCheck(() => api<ImageUpdatesReport>('/api/system/images').then(images.setData))
+  const pendingImages = (images.data?.items ?? []).filter((i) => i.updated === 'pending')
+  const canAct = !readonly
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3 text-[13px] text-muted">
+        <span suppressHydrationWarning>{images.data ? m.system_updates_lastChecked({ when: relative(images.data.checkedAt) }) : images.error ? '' : m.system_updates_checking()}</span>
+        <CheckButton check={check} />
+      </div>
+
       <section className="panel flex flex-col" aria-label={m.system_updates_images()}>
         <div className="flex flex-wrap items-center gap-2 px-[18px] pt-4 pb-2">
           <h2 className="h2">{m.system_updates_images()}</h2>
@@ -210,7 +300,7 @@ function Updates({ overview: o, onOverviewChanged }: { overview: Overview | null
             </span>
           )}
           {canAct && pendingImages.length > 0 && (
-            <button type="button" className="btn sm ml-auto" disabled={busy} onClick={() => setConfirm('images')}>
+            <button type="button" className="btn sm ml-auto" disabled={busy} onClick={() => setConfirm(true)}>
               <Glyph name="download" size={14} /> {m.system_updates_updateAll()}
             </button>
           )}
@@ -271,60 +361,16 @@ function Updates({ overview: o, onOverviewChanged }: { overview: Overview | null
         <p className="m-0 border-t border-line px-[18px] py-2 text-[12px] text-muted">{m.system_updates_imagesHint()}</p>
       </section>
 
-      {o && o.configFiles.length > 0 && <ConfigFilesPanel files={o.configFiles} hint={o.configHint} onChanged={onOverviewChanged} />}
-
-      {o?.manager && <PackageCachePanel canAct={canAct} />}
-
-      {(history.data?.jobs.length ?? 0) > 0 && (
-        <section className="panel flex flex-col" aria-label={m.system_updates_recentJobs()}>
-          <h2 className="h2 px-[18px] pt-4 pb-2">{m.system_updates_recentJobs()}</h2>
-          {history.data!.jobs.map((j) => (
-            <div key={j.id} className="flex items-center gap-3 border-t border-line px-[18px] py-[8px]">
-              <Pill tone={statusTone(j.status)}>{STATUS_LABEL[j.status]}</Pill>
-              <span className="grow truncate text-[13px]">{j.title}</span>
-              <span className="font-mono text-[12px] text-subtle" suppressHydrationWarning>
-                {relative(j.startedAt)}
-              </span>
-              <button type="button" className="btn sm" onClick={() => jobs.show(j.id)}>
-                {m.system_updates_output()}
-              </button>
-            </div>
-          ))}
-        </section>
-      )}
+      <RecentJobs />
 
       <ConfirmDialog
-        open={confirm === 'upgrade'}
-        title={m.system_updates_upgradeTitle()}
-        confirm={m.system_updates_update()}
-        body={
-          <p className="m-0">
-            {m.system_updates_upgradeBody({ n: u?.repo.length ?? 0, label: o?.label ?? '' })}
-            {unread.length > 0 && m.system_updates_unreadNews()}
-            {rebootPkgs.length > 0 && m.system_updates_rebootAfterShort()}
-          </p>
-        }
-        onConfirm={() => jobs.start({ kind: 'upgrade' })}
-        busyLabel={m.common_starting()}
-        onClose={() => setConfirm(null)}
-      />
-      <ConfirmDialog
-        open={confirm === 'aur'}
-        title={m.system_updates_aurTitle()}
-        confirm={m.system_updates_update()}
-        body={<p className="m-0">{m.system_updates_aurBody({ helper: o?.aur?.helper ?? '', n: u?.aur.length ?? 0, user: o?.aur?.user ?? '' })}</p>}
-        onConfirm={() => jobs.start({ kind: 'aur-upgrade' })}
-        busyLabel={m.common_starting()}
-        onClose={() => setConfirm(null)}
-      />
-      <ConfirmDialog
-        open={confirm === 'images'}
+        open={confirm}
         title={m.system_updates_imagesTitle()}
         confirm={m.system_updates_update()}
         body={<p className="m-0">{m.system_updates_imagesBody({ names: pendingImages.map((i) => i.container).join(', ') })}</p>}
         onConfirm={() => jobs.start({ kind: 'images-update' })}
         busyLabel={m.common_starting()}
-        onClose={() => setConfirm(null)}
+        onClose={() => setConfirm(false)}
       />
     </>
   )

@@ -337,6 +337,7 @@ test.describe
       const updates = page.getByTestId('updates-widget')
       await expect(updates).toContainText('Systempakete')
       await expect(updates.getByRole('link', { name: 'Zu den Updates' })).toHaveAttribute('href', '/system')
+      await expect(updates.getByRole('link', { name: /Container-Images/ })).toHaveAttribute('href', '/system?tab=containers')
       await expect(page.getByTestId('backups-widget')).toContainText('Server-Backup')
 
       await page.getByRole('button', { name: 'Anpassen', exact: true }).click()
