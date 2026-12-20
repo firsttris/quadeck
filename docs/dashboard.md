@@ -52,7 +52,15 @@ An app is its icon: the name below it, the address small, no frame until the poi
 dot on the icon means something is wrong and says what on hover: red when the container is
 stopped or its health check fails, yellow when the container runs but its address does not
 answer. A healthy app has no dot. *Customize* (or `E`) moves, resizes and regroups tiles and
-sets the icon size. The page *Services & links* of earlier versions is gone; `/services` leads to
+sets the icon size.
+
+The tiles keep about the same width on every screen: a wider card gets more columns (up to 18),
+not wider tiles. The icon size also sets that width, so *Small* makes a denser grid. Each number
+of columns keeps its own arrangement; one you have not arranged yet starts with the order of the
+widest one you did. Moving a tile can leave a hole, because tiles only move up by themselves:
+**Close gaps** (in *Customize*) moves every tile left and up into the holes, in reading order.
+
+The page *Services & links* of earlier versions is gone; `/services` leads to
 the start page.
 
 ### Manual links

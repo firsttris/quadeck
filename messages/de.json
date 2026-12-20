@@ -350,6 +350,8 @@
   "overview_storage_smartCritical": "SMART: kritisch",
   "overview_services_detected": "automatisch aus Caddy und Quadlets erkannt, dazu eigene Links",
   "overview_services_addLink": "Link hinzufügen",
+  "overview_services_closeGaps": "Lücken schließen",
+  "overview_services_gapsClosed": "Lücken geschlossen",
   "overview_services_iconSize": "Icon-Größe",
   "overview_services_iconSmall": "Klein",
   "overview_services_iconMedium": "Mittel",
