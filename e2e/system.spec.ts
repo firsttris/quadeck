@@ -104,6 +104,27 @@ test.describe
       await expect(images.getByText('Update verfügbar')).toHaveCount(0)
     })
 
+    test('Quadeck updates itself: the newer release as a job, then it restarts and is up to date', async ({ page }) => {
+      await login(page)
+      await page.goto('/system')
+      const quadeck = page.getByRole('region', { name: 'Quadeck' })
+      await expect(quadeck).toContainText(/Version \d+\.\d+\.\d+ verfügbar/)
+      const latest = /Version (\d+\.\d+\.\d+) verfügbar/.exec((await quadeck.textContent()) ?? '')![1]!
+      await expect(quadeck.getByRole('link', { name: 'Was ist neu' })).toHaveAttribute('href', /github\.com\/firsttris\/quadeck\/releases/)
+
+      await quadeck.getByRole('button', { name: `Auf ${latest} aktualisieren` }).click()
+      const confirm = page.getByRole('dialog', { name: 'Quadeck aktualisieren?' })
+      await expect(confirm).toContainText('SHA-256')
+      await confirm.getByRole('button', { name: 'Aktualisieren' }).click()
+      await unlock(page)
+      const job = page.getByRole('dialog', { name: `Quadeck auf ${latest} aktualisieren` })
+      await expect(job.getByLabel('Ausgabe')).toContainText(`Downloading v${latest}`)
+      await expect(job).toContainText('Quadeck restarts in 3 s')
+      // the page reloads by itself once the new version answers (the dialog goes with it)
+      await expect(page.getByRole('region', { name: 'Quadeck' })).toContainText('Quadeck ist aktuell.')
+      await expect(page.getByRole('region', { name: 'Quadeck' })).toContainText(`Läuft: Version ${latest}`)
+    })
+
     test('installed packages: filters, details, protected packages and removal with preview', async ({ page }) => {
       await login(page)
       await page.goto('/system?tab=packages')

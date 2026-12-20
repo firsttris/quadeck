@@ -26,6 +26,7 @@ import {
   type PackageUpdate,
   REBOOT_PACKAGES,
   type RemovePreview,
+  type SelfUpdateReport,
   type UpdatesReport,
 } from '~/shared/packages'
 
@@ -121,7 +122,9 @@ function Updates({ overview: o, onOverviewChanged }: { overview: Overview | null
   const [confirm, setConfirm] = useState<null | 'upgrade' | 'aur'>(null)
   const u = updates.data
   const busy = !!jobs.running || jobs.starting
-  const check = useCheck(() => api<UpdatesReport>('/api/system/updates').then(updates.setData))
+  const quadeck = useData<SelfUpdateReport>('/api/system/quadeck')
+  // the system packages and Quadeck itself (never the container registries: their own tab)
+  const check = useCheck(() => Promise.allSettled([api<UpdatesReport>('/api/system/updates').then(updates.setData), api<SelfUpdateReport>('/api/system/quadeck').then(quadeck.setData)]))
 
   const rebootPkgs = (u?.repo ?? []).filter((x) => REBOOT_PACKAGES.test(x.name)).map((x) => x.name)
   const news = o?.news?.items ?? []
@@ -135,6 +138,8 @@ function Updates({ overview: o, onOverviewChanged }: { overview: Overview | null
         {o?.lastUpgrade && <span suppressHydrationWarning>{m.system_updates_lastUpgrade({ when: relative(o.lastUpgrade) })}</span>}
         <CheckButton check={check} />
       </div>
+
+      <QuadeckPanel rel={quadeck} />
 
       {news.length > 0 && (
         <section className="panel flex flex-col" aria-label={m.system_updates_news()}>
@@ -216,6 +221,99 @@ function Updates({ overview: o, onOverviewChanged }: { overview: Overview | null
         onClose={() => setConfirm(null)}
       />
     </>
+  )
+}
+
+// ---------- Quadeck itself ----------
+
+const BLOCKED_TEXT = { dev: m.system_quadeck_blocked_dev, package: m.system_quadeck_blocked_package, off: m.system_quadeck_blocked_off }
+
+/** The running version, the newest release and the update as a job; afterwards the page waits for the new version. */
+function QuadeckPanel({ rel }: { rel: ReturnType<typeof useData<SelfUpdateReport>> }) {
+  const jobs = useJobs()
+  const { readonly } = useActions()
+  const [confirm, setConfirm] = useState(false)
+  const [waiting, setWaiting] = useState<{ job: string; from: string }>()
+  // No new version after two minutes: Quadeck could not restart itself (no systemd), say so.
+  const [noRestart, setNoRestart] = useState(false)
+  const r = rel.data
+  const busy = !!jobs.running || jobs.starting
+
+  // After the update job: Quadeck restarts (the requests fail for a few seconds), then the new
+  // version answers and the page reloads with it. A failed job ends the wait.
+  useEffect(() => {
+    if (!waiting) return
+    let stop = false
+    const until = Date.now() + 120_000
+    void (async () => {
+      while (!stop) {
+        if (Date.now() > until) {
+          setNoRestart(true)
+          return setWaiting(undefined)
+        }
+        await new Promise((res) => setTimeout(res, 1500))
+        try {
+          const list = (await (await fetch('/api/jobs')).json()) as { jobs: JobInfo[] }
+          const job = list.jobs.find((j) => j.id === waiting.job)
+          if (job?.status === 'failed') return setWaiting(undefined)
+          if (job?.status === 'running') continue
+          const now = (await (await fetch('/api/system/quadeck')).json()) as SelfUpdateReport
+          if (now.current && now.current !== waiting.from) return window.location.reload()
+        } catch {
+          // restarting
+        }
+      }
+    })()
+    return () => {
+      stop = true
+    }
+  }, [waiting])
+
+  return (
+    <section className="panel flex flex-col" aria-label="Quadeck">
+      <div className="flex flex-wrap items-center gap-2 px-[18px] pt-4 pb-2">
+        <h2 className="h2">Quadeck</h2>
+        {r?.available && <Pill tone="warn">{m.system_quadeck_available({ version: r.latest ?? '' })}</Pill>}
+        {r?.url && r.available && (
+          <a href={r.url} target="_blank" rel="noreferrer" className="text-[12px] text-accent hover:underline">
+            {m.system_quadeck_notes()}
+          </a>
+        )}
+        {waiting ? (
+          <span className="ml-auto flex items-center gap-1.5 text-[12px] text-muted" role="status">
+            <Spinner /> {m.system_quadeck_restarting()}
+          </span>
+        ) : (
+          !readonly &&
+          r?.available &&
+          !r.blocked && (
+            <button type="button" className="btn primary sm ml-auto" disabled={busy} onClick={() => setConfirm(true)}>
+              <Glyph name="download" size={14} /> {m.system_quadeck_update({ version: r.latest ?? '' })}
+            </button>
+          )
+        )}
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-[18px] py-3 text-[13px] text-muted">
+        <span suppressHydrationWarning>{m.system_quadeck_running({ version: r?.current ?? __APP_VERSION__ })}</span>
+        {r && !r.available && !r.error && <span>{m.system_quadeck_upToDate()}</span>}
+        {(r?.error || rel.error) && <span className="text-warn-fg">{r?.error ?? rel.error}</span>}
+        {r?.blocked && r.available && <span>{BLOCKED_TEXT[r.blocked]()}</span>}
+        {noRestart && <span className="text-warn-fg">{m.system_quadeck_noRestart()}</span>}
+      </div>
+      <ConfirmDialog
+        open={confirm}
+        title={m.system_quadeck_confirmTitle()}
+        confirm={m.system_updates_update()}
+        body={<p className="m-0">{m.system_quadeck_confirmBody({ version: r?.latest ?? '' })}</p>}
+        onConfirm={async () => {
+          if (!r?.latest) return
+          const job = await jobs.start({ kind: 'self-update', version: r.latest })
+          if (job) setWaiting({ job: job.id, from: r.current })
+        }}
+        busyLabel={m.common_starting()}
+        onClose={() => setConfirm(false)}
+      />
+    </section>
   )
 }
 

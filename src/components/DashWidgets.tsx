@@ -8,7 +8,7 @@ import { bytes, diskSize, pct, relative } from '~/lib/format'
 import { m } from '~/paraglide/messages'
 import type { DeviceView } from '~/shared/devices'
 import type { NotifyState } from '~/shared/notify'
-import type { ImageUpdatesReport, PackageOverview, UpdatesReport } from '~/shared/packages'
+import type { ImageUpdatesReport, PackageOverview, SelfUpdateReport, UpdatesReport } from '~/shared/packages'
 import type { PluginData } from '~/shared/plugins'
 import type { SpeedResult } from '~/shared/speedtest'
 import type { SshState } from '~/shared/ssh'
@@ -65,6 +65,7 @@ export function UpdatesWidget() {
   const overview = useJson<PackageOverview>('/api/system/overview')
   const updates = useJson<UpdatesReport>('/api/system/updates')
   const images = useJson<ImageUpdatesReport>('/api/system/images')
+  const quadeck = useJson<SelfUpdateReport>('/api/system/quadeck')
   const o = overview.data
   const u = updates.data
   const pendingImages = (images.data?.items ?? []).filter((i) => i.updated === 'pending').length
@@ -103,6 +104,11 @@ export function UpdatesWidget() {
             </div>
           )}
         </>
+      )}
+      {quadeck.data?.available && quadeck.data.latest && (
+        <Link to="/system" className="no-drag text-[12.5px] text-warn-fg hover:underline">
+          {m.widgets_updates_quadeck({ version: quadeck.data.latest })}
+        </Link>
       )}
       <Link to="/system" className="btn sm no-drag self-start">
         {m.widgets_updates_open()}

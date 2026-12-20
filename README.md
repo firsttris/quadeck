@@ -142,7 +142,7 @@ Pick the way that suits your server:
   "Install Quadeck on my server following the [installation guide](https://firsttris.github.io/quadeck/installation.html)."
 
 Then open the printed link **http://\<host\>:8484/setup?token=…** and set your admin password. Behind a reverse proxy
-with HTTPS you can add passkeys and log in with your fingerprint, face or device PIN. Update later with
+with HTTPS you can add passkeys and log in with your fingerprint, face or device PIN. Update later from the app (*Updates*) or with
 `sudo quadeck update`; environment variables, the reverse proxy setup and uninstalling are in the
 [installation guide](https://firsttris.github.io/quadeck/installation.html).
 

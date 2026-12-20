@@ -13,13 +13,14 @@ import { absPathProblem, SNAPSHOT_ID, STOP_UNIT } from '~/shared/backup'
 import { isFlavor, kernelInfos, kernelRemoveProblem, parseBootctlList, parsePacmanQ } from '~/shared/boot'
 import { baseName, validatePath } from '~/shared/files'
 import { msg } from '~/shared/i18n'
-import { FEATURES, type Feature, type JobSpec, PACKAGE_NAME, PROTECTED_PACKAGES } from '~/shared/packages'
+import { FEATURES, type Feature, type JobSpec, PACKAGE_NAME, PROTECTED_PACKAGES, RELEASE_VERSION } from '~/shared/packages'
 import { HttpError } from '../auth'
 import { SystemBackup } from '../backup/backend'
 import { asOwnerOf, assertExtractable, extractArgv, gnuTar, makeTarget, packArgv, preparePack, systemArchiveHost } from '../files/archives'
 import { fileRootPaths } from '../files/backend'
 import { assertNoMountsInside, fsJobSteps, gnuCoreutils, prepareFsJob, systemFsOps } from '../files/transfer'
 import { assertUnitName } from '../privileged/actions'
+import { installRelease, scheduleRestart, selfUpdateBlocked } from '../update'
 import { aurHelper, aurUser, runAurUpgrade } from './aur'
 import { dirUsage, systemCachePlans } from './cache'
 import { imageUpdates } from './images'
@@ -62,6 +63,9 @@ export function parseJobSpec(v: unknown): JobSpec {
     case 'mkinitcpio':
     case 'keyring-upgrade':
       return { kind: o.kind }
+    case 'self-update':
+      if (typeof o.version !== 'string' || !RELEASE_VERSION.test(o.version)) throw new HttpError(400, msg(m.packages_error_unknownJob))
+      return { kind: 'self-update', version: o.version }
     case 'cache-clean': {
       const targets = Array.isArray(o.targets) ? [...new Set(o.targets)] : []
       if (!targets.length || !targets.every((t) => t === 'packages' || t === 'aur')) throw new HttpError(400, msg(m.packages_error_unknownJob))
@@ -133,6 +137,8 @@ export function jobTitle(spec: JobSpec): string {
       return msg(m.packages_job_systemUpdate)
     case 'aur-upgrade':
       return msg(m.packages_job_aurUpdate)
+    case 'self-update':
+      return msg(m.packages_job_selfUpdate, { version: spec.version })
     case 'remove': {
       const names = `${spec.names.slice(0, 4).join(', ')}${spec.names.length > 4 ? ` +${spec.names.length - 4}` : ''}`
       return msg(m.packages_job_remove, { names })
@@ -331,6 +337,14 @@ async function execute(spec: JobSpec): Promise<number> {
     }
     case 'backup-restore':
       return new SystemBackup({ log: out }).restore(spec)
+    case 'self-update': {
+      // Checked again here, where root acts: only the binary install.sh put in place.
+      const blocked = selfUpdateBlocked(process.execPath)
+      if (blocked) throw new Error(msg(m.packages_error_selfUpdateBlocked, { reason: blocked }))
+      await installRelease(spec.version, out, process.execPath)
+      await scheduleRestart(out)
+      return 0
+    }
     case 'images-update':
       // Rolls back to the previous image if the restarted unit fails.
       return exec(['podman', 'auto-update', '--rollback=true'])

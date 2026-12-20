@@ -17,6 +17,9 @@ the containers, each in its own tab: **Updates**, **Containers** and **Installed
 
 ## Updates tab
 
+- **Quadeck**: the running version and the newest release with a link to its notes; *Update to
+  x.y.z* installs it and restarts Quadeck (see [Updating](installation.md#updating)).
+
 - **System packages**: package, old → new version, repository, download size. The list is
   refreshed once an hour and on **Check now**. On Arch the check synchronises a *copy* of the
   package database (like `checkupdates`), never a partial `pacman -Sy` that would leave the system

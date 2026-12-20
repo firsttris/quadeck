@@ -202,6 +202,7 @@ Put them in `/etc/quadeck/quadeck.env`, one `KEY=value` per line, then
 |---|---|---|
 | `QUADECK_UNLOCK` | `system` | `system`: Linux admin password · `none`: no unlock · `quadeck`: the Quadeck password (only when everything runs as root in one process) |
 | `QUADECK_UNLOCK_MINUTES` | `15` | how long an unlock lasts |
+| `QUADECK_SELF_UPDATE` | – | `off`: no update from the app (the shell command still works) |
 | `QUADECK_PACKAGE_MANAGER` | detected | force `pacman`, `apt`, `dnf`, `zypper`, `transactional-update`, `apk` or `rpm-ostree` |
 | `QUADECK_AUR_USER` | first member of `wheel`/`sudo` | user that runs `yay`/`paru` |
 | `QUADECK_QUADLET_DIR` | `/etc/containers/systemd` | Quadlet files |
@@ -220,6 +221,15 @@ Put them in `/etc/quadeck/quadeck.env`, one `KEY=value` per line, then
 (see [Development](development.md)).
 
 ## Updating
+
+From the app: **Updates** shows the running version and, once a newer release is out, **Update to
+x.y.z**. It runs as a [job](updates.md#jobs) through the root helper with the steps below, then
+Quadeck restarts by itself and the page reloads with the new version. The newest release is looked
+up at most once an hour (and on *Check now*). The button is not offered in development, when the
+binary is in `/usr/bin`, `/bin` or `/usr/sbin` (it then belongs to a package, which updates it), or
+with `QUADECK_SELF_UPDATE=off`.
+
+On the shell:
 
 ```bash
 sudo quadeck update

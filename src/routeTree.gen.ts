@@ -87,6 +87,7 @@ import { Route as ApiSystemCacheRouteImport } from './routes/api/system/cache'
 import { Route as ApiSystemConfigRouteImport } from './routes/api/system/config'
 import { Route as ApiSystemImagesRouteImport } from './routes/api/system/images'
 import { Route as ApiSystemOverviewRouteImport } from './routes/api/system/overview'
+import { Route as ApiSystemQuadeckRouteImport } from './routes/api/system/quadeck'
 import { Route as ApiSystemRemovePreviewRouteImport } from './routes/api/system/remove-preview'
 import { Route as ApiSystemUpdatesRouteImport } from './routes/api/system/updates'
 import { Route as ApiSystemdIndexRouteImport } from './routes/api/systemd/index'
@@ -492,6 +493,11 @@ const ApiSystemOverviewRoute = ApiSystemOverviewRouteImport.update({
   path: '/api/system/overview',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSystemQuadeckRoute = ApiSystemQuadeckRouteImport.update({
+  id: '/api/system/quadeck',
+  path: '/api/system/quadeck',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSystemRemovePreviewRoute = ApiSystemRemovePreviewRouteImport.update({
   id: '/api/system/remove-preview',
   path: '/api/system/remove-preview',
@@ -629,6 +635,7 @@ export interface FileRoutesByFullPath {
   '/api/system/config': typeof ApiSystemConfigRoute
   '/api/system/images': typeof ApiSystemImagesRoute
   '/api/system/overview': typeof ApiSystemOverviewRoute
+  '/api/system/quadeck': typeof ApiSystemQuadeckRoute
   '/api/system/remove-preview': typeof ApiSystemRemovePreviewRoute
   '/api/system/updates': typeof ApiSystemUpdatesRoute
   '/api/terminal/stream': typeof ApiTerminalStreamRoute
@@ -723,6 +730,7 @@ export interface FileRoutesByTo {
   '/api/system/config': typeof ApiSystemConfigRoute
   '/api/system/images': typeof ApiSystemImagesRoute
   '/api/system/overview': typeof ApiSystemOverviewRoute
+  '/api/system/quadeck': typeof ApiSystemQuadeckRoute
   '/api/system/remove-preview': typeof ApiSystemRemovePreviewRoute
   '/api/system/updates': typeof ApiSystemUpdatesRoute
   '/api/terminal/stream': typeof ApiTerminalStreamRoute
@@ -819,6 +827,7 @@ export interface FileRoutesById {
   '/api/system/config': typeof ApiSystemConfigRoute
   '/api/system/images': typeof ApiSystemImagesRoute
   '/api/system/overview': typeof ApiSystemOverviewRoute
+  '/api/system/quadeck': typeof ApiSystemQuadeckRoute
   '/api/system/remove-preview': typeof ApiSystemRemovePreviewRoute
   '/api/system/updates': typeof ApiSystemUpdatesRoute
   '/api/terminal/stream': typeof ApiTerminalStreamRoute
@@ -915,6 +924,7 @@ export interface FileRouteTypes {
     | '/api/system/config'
     | '/api/system/images'
     | '/api/system/overview'
+    | '/api/system/quadeck'
     | '/api/system/remove-preview'
     | '/api/system/updates'
     | '/api/terminal/stream'
@@ -1009,6 +1019,7 @@ export interface FileRouteTypes {
     | '/api/system/config'
     | '/api/system/images'
     | '/api/system/overview'
+    | '/api/system/quadeck'
     | '/api/system/remove-preview'
     | '/api/system/updates'
     | '/api/terminal/stream'
@@ -1104,6 +1115,7 @@ export interface FileRouteTypes {
     | '/api/system/config'
     | '/api/system/images'
     | '/api/system/overview'
+    | '/api/system/quadeck'
     | '/api/system/remove-preview'
     | '/api/system/updates'
     | '/api/terminal/stream'
@@ -1180,6 +1192,7 @@ export interface RootRouteChildren {
   ApiSystemConfigRoute: typeof ApiSystemConfigRoute
   ApiSystemImagesRoute: typeof ApiSystemImagesRoute
   ApiSystemOverviewRoute: typeof ApiSystemOverviewRoute
+  ApiSystemQuadeckRoute: typeof ApiSystemQuadeckRoute
   ApiSystemRemovePreviewRoute: typeof ApiSystemRemovePreviewRoute
   ApiSystemUpdatesRoute: typeof ApiSystemUpdatesRoute
   ApiTerminalStreamRoute: typeof ApiTerminalStreamRoute
@@ -1760,6 +1773,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSystemOverviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/system/quadeck': {
+      id: '/api/system/quadeck'
+      path: '/api/system/quadeck'
+      fullPath: '/api/system/quadeck'
+      preLoaderRoute: typeof ApiSystemQuadeckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/system/remove-preview': {
       id: '/api/system/remove-preview'
       path: '/api/system/remove-preview'
@@ -1972,6 +1992,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSystemConfigRoute: ApiSystemConfigRoute,
   ApiSystemImagesRoute: ApiSystemImagesRoute,
   ApiSystemOverviewRoute: ApiSystemOverviewRoute,
+  ApiSystemQuadeckRoute: ApiSystemQuadeckRoute,
   ApiSystemRemovePreviewRoute: ApiSystemRemovePreviewRoute,
   ApiSystemUpdatesRoute: ApiSystemUpdatesRoute,
   ApiTerminalStreamRoute: ApiTerminalStreamRoute,

@@ -27,6 +27,7 @@ import { HttpError } from '../auth'
 import { assertExtractable, preparePack, systemArchiveHost } from '../files/archives'
 import { type FixtureFiles, fileRootPaths } from '../files/backend'
 import { prepareFsJob, systemFsOps } from '../files/transfer'
+import { releaseChecker } from '../update'
 import { aurInfo, aurUpdates } from './aur'
 import { dirUsage, systemCachePlans } from './cache'
 import { applyConfigAction, configFileInfo, FixtureConfigFs, SystemConfigFs } from './configfiles'
@@ -381,6 +382,12 @@ export class FixtureMaintenance implements MaintenanceBackend {
       }
       for (const u of d.updates.aur) await say(`==> Making package: ${u.name} ${u.to}`)
       d.updates.aur = []
+    } else if (spec.kind === 'self-update') {
+      await say(`Downloading v${spec.version} (quadeck-linux-x64-baseline) …`)
+      await say('SHA-256 3f9a…c2 ✓')
+      await say(`Installed: /usr/local/bin/quadeck → ${spec.version}`)
+      await say('Quadeck restarts in 3 s (quadeck-helper.service, quadeck.service).')
+      releaseChecker().installed(spec.version)
     } else if (spec.kind === 'pacman-unlock') {
       await say('Removed the lock /var/lib/pacman/db.lck (no package manager is running)')
     } else if (spec.kind === 'keyring-upgrade') {

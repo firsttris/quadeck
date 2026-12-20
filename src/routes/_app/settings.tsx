@@ -1,5 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { type ReactNode, useState } from 'react'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { type ReactNode, useEffect, useState } from 'react'
 import { SettingsTabs } from '~/components/AreaTabs'
 import { LangSelect } from '~/components/AuthCard'
 import { Glyph } from '~/components/Glyph'
@@ -11,6 +11,7 @@ import { api } from '~/lib/api'
 import { setSidebarCollapsed, useSidebarCollapsed } from '~/lib/sidebar'
 import { m } from '~/paraglide/messages'
 import { msg } from '~/shared/i18n'
+import type { SelfUpdateReport } from '~/shared/packages'
 
 type Tab = 'plugins' | 'account'
 
@@ -95,7 +96,25 @@ function Account() {
       </Row>
       <Row label={m.settings_version()}>
         <span className="font-mono text-[13px] text-subtle">Quadeck {__APP_VERSION__}</span>
+        <NewerQuadeck />
       </Row>
     </section>
+  )
+}
+
+/** A newer release, as a link to where it is installed. */
+function NewerQuadeck() {
+  const [r, setR] = useState<SelfUpdateReport | null>(null)
+  useEffect(() => {
+    fetch('/api/system/quadeck')
+      .then((res) => (res.ok ? res.json() : null))
+      .then(setR)
+      .catch(() => {})
+  }, [])
+  if (!r?.available || !r.latest) return null
+  return (
+    <Link to="/system" className="btn sm">
+      <Glyph name="download" size={14} /> {m.system_quadeck_available({ version: r.latest })}
+    </Link>
   )
 }
