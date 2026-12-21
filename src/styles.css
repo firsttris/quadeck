@@ -946,6 +946,13 @@ dialog.modal[open]::backdrop {
 .grid-item.card {
   transition: border-color 0.15s;
 }
+/* Edit mode: cards glide out of the way of the dragged one (the rule above replaces the grid's own
+   transition); the dragged card itself follows the pointer without delay. */
+.grid-item.card.editing:not(.react-draggable-dragging) {
+  transition:
+    transform 0.2s ease,
+    border-color 0.15s;
+}
 @media (prefers-reduced-motion: reduce) {
   *:not(.spinner),
   *::before,

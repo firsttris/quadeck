@@ -510,6 +510,35 @@ test.describe
       await page.getByRole('button', { name: 'Fertig' }).click()
     })
 
+    test('edit mode: a dragged card or tile stays under the pointer with every move, not only from cell to cell', async ({ page }) => {
+      await login(page)
+      await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+      await page.getByRole('button', { name: 'Anpassen' }).click()
+      for (const [id, handle] of [
+        ['grid-item-ram', '.card-handle'],
+        ['grid-item-ct:jellyfin', '.apptile'],
+      ] as const) {
+        const item = page.getByTestId(id)
+        await item.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+        await page.waitForTimeout(300)
+        const from = (await item.boundingBox())!
+        const h = (await item.locator(handle).boundingBox())!
+        const [x, y] = [h.x + h.width / 2, h.y + h.height / 2]
+        await page.mouse.move(x, y)
+        await page.mouse.down()
+        // steps far smaller than a grid cell
+        for (let d = 6; d <= 36; d += 6) {
+          await page.mouse.move(x + d, y + d)
+          await expect.poll(async () => Math.round((await item.boundingBox())!.x - from.x), { timeout: 1000 }).toBe(d)
+        }
+        await page.mouse.move(x, y)
+        await page.mouse.up()
+        await page.waitForTimeout(500)
+      }
+      await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
+      await page.getByRole('button', { name: 'Fertig' }).click()
+    })
+
     test('the services card is as tall as its tiles: one scrollbar for the page, only the width can be resized (corner or edge)', async ({ page }) => {
       await login(page)
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
