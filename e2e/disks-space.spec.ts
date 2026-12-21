@@ -82,3 +82,28 @@ test('the scan is followed further after a request in between failed', async ({ 
   await expect(page.getByText('gerade nicht erreichbar')).toBeVisible()
   await expect(panel.getByRole('list', { name: 'Inhalt nach Größe' }).getByRole('listitem').first()).toBeVisible({ timeout: 10_000 })
 })
+
+/** 40 folders with a folder "sub" each, 40 files in there. */
+async function wideDisk(page: Page) {
+  const files = Array.from({ length: 40 }, (_, i) => ({ n: `file${i}`, s: 1e9 }))
+  const root = { n: '/mnt/disk3', s: 1.6e12, c: Array.from({ length: 40 }, (_, i) => ({ n: `dir${i}`, s: 4e10, c: [{ n: 'sub', s: 4e10, c: files }] })) }
+  await page.route('**/api/disks/space?*', (route) => {
+    const path = new URL(route.request().url()).searchParams.get('path')!
+    const [dir, sub] = path.split('/').slice(3)
+    const folder = root.c.find((c) => c.n === dir)
+    const tree = sub ? folder?.c[0] : (folder ?? root)
+    const scan = { at: Date.now(), durationMs: 1, entries: 1600, used: 1.6e12, size: 2e12, fstype: 'xfs', unreadable: 0 }
+    return route.fulfill({ json: { mount: '/mnt/disk3', roots: ['/mnt/disk3'], scan, path, tree } })
+  })
+  await page.goto('/disks?tab=space&mount=%2Fmnt%2Fdisk3')
+  return page.getByRole('region', { name: '/mnt/disk3' })
+}
+
+test('after a click on a segment nothing stays dimmed', async ({ page }) => {
+  await login(page)
+  const rings = (await wideDisk(page)).getByTestId('space-rings')
+  // the opened folder has one ring only: the mouse, two rings out, is over nothing afterwards
+  await rings.locator('[data-path="/mnt/disk3/dir5/sub"]').click()
+  await expect(rings.locator('[data-path="/mnt/disk3/dir5/sub/file1"]')).toBeVisible()
+  await expect(rings.locator('[opacity="0.45"]')).toHaveCount(0)
+})
