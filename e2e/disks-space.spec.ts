@@ -107,3 +107,13 @@ test('after a click on a segment nothing stays dimmed', async ({ page }) => {
   await expect(rings.locator('[data-path="/mnt/disk3/dir5/sub/file1"]')).toBeVisible()
   await expect(rings.locator('[opacity="0.45"]')).toHaveCount(0)
 })
+
+test('an opened folder starts at its biggest entry', async ({ page }) => {
+  await login(page)
+  const panel = await wideDisk(page)
+  const list = panel.getByRole('list', { name: 'Inhalt nach Größe' })
+  await list.getByRole('link', { name: /dir35/ }).scrollIntoViewIfNeeded()
+  await panel.getByTestId('space-rings').locator('[data-path="/mnt/disk3/dir5/sub"]').click()
+  await expect(list.getByRole('listitem').first()).toContainText('file0')
+  await expect(list.getByRole('listitem').first()).toBeInViewport()
+})
