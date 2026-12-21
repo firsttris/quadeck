@@ -121,6 +121,43 @@ export function probeUrl(dial: string, container: Container | undefined, localHo
   return fmt(host, port)
 }
 
+/**
+ * A manual link on a host that Caddy serves (e.g. https://ccu3.home/addons/mui/) gets the same
+ * fallback as the Caddy tile: its path and query on the route's upstream
+ * (http://192.168.178.26/addons/mui/). Among routes for that host, the one with the longest
+ * path prefix of the link wins. A link on another port of that host is another site and gets none.
+ */
+export function manualProbe(url: string, input: Pick<MergeInput, 'candidates' | 'containers' | 'localHosts'>): string | undefined {
+  let link: URL
+  try {
+    link = new URL(url)
+  } catch {
+    return undefined
+  }
+  // Path of the route when it is the same site as the link (host and port; http/https on the default port count as one).
+  const routePath = (c: ServiceCandidate) => {
+    try {
+      const u = new URL(c.url)
+      return u.hostname === link.hostname && u.port === link.port ? u.pathname.replace(/\/$/, '') : undefined
+    } catch {
+      return undefined
+    }
+  }
+  const route = input.candidates
+    .map((c) => ({ c, path: routePath(c) }))
+    .filter((r): r is { c: ServiceCandidate; path: string } => r.path !== undefined && (link.pathname === r.path || link.pathname.startsWith(`${r.path}/`)))
+    .sort((a, b) => b.path.length - a.path.length)[0]?.c
+  if (!route) return undefined
+  const container = route.upstreams.map((u) => matchUpstream(u, input.containers, input.localHosts)).find(Boolean)
+  const base = route.upstreams.map((u) => probeUrl(u, container, input.localHosts)).find(Boolean)
+  if (!base) return undefined
+  // Set path and query on the upstream, not resolve them against it: a path like //other/x would change the host.
+  const probe = new URL(base)
+  probe.pathname = link.pathname
+  probe.search = link.search
+  return probe.toString()
+}
+
 const label = (c: Container | undefined, k: string) => c?.labels[`quadeck.${k}`]?.trim() || undefined
 
 /** Only http(s) URLs from labels/overrides: they are fetched (health, favicon) and rendered as links. */
@@ -255,7 +292,7 @@ export function mergeServices(input: MergeInput): ServiceGroup[] {
     } catch {
       host = undefined
     }
-    build({ key: `manual:${m.id}`, url: m.url, source: 'manual', fallbackName: m.name, hostForSlug: host, manual: m })
+    build({ key: `manual:${m.id}`, url: m.url, source: 'manual', fallbackName: m.name, hostForSlug: host, manual: m, probe: manualProbe(m.url, input) })
   }
 
   // 5: overrides from the UI win over everything.

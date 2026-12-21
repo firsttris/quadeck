@@ -92,10 +92,14 @@ stored with the layout, and *Reset to auto layout* sets it back to Medium.
 ### Health
 
 A running container with a Podman healthcheck shows that result (healthy, unhealthy, starting).
-Without a healthcheck, Quadeck sends `HEAD` to the service URL every 60 seconds; when the public
-URL is not reachable from the server itself (split DNS), the direct upstream from the Caddy route is
-probed instead. Manual links are probed unless health checking is switched off for them. A stopped
-container is "bad" regardless of the probe.
+Without a healthcheck, Quadeck sends `HEAD` to the service URL every 60 seconds. When `HEAD` fails
+(the connection drops, or the answer is 405 or 5xx, as some devices such as loggers, printers or a
+CCU3 do), it asks once more with `GET` and that answer counts; the body is never read, and both
+requests share one 8-second limit. When the public URL is not reachable from the server itself
+(split DNS), the direct upstream from the Caddy route is probed instead. Manual links are probed
+unless health checking is switched off for them; a manual link on a site that Caddy serves (same host and port) gets
+the same fallback, with its path and query on the upstream (`https://ccu3.home/addons/mui/` →
+`http://192.168.178.26/addons/mui/`). A stopped container is "bad" regardless of the probe.
 
 ## Gauges and history
 
