@@ -86,12 +86,12 @@ export function StartCell({ row, readonly }: { row: Row; readonly: boolean }) {
   const u = row.unit
   if (row.timer?.timer) {
     const t = row.timer.timer
-    // no calendar: it runs in intervals (OnUnitActiveSec), as Podman's healthchecks do
-    const text = t.calendar ? describeCalendar(t.calendar) : m.units_start_interval()
+    // no calendar: it runs in intervals, as Podman's healthchecks do, or only once after the boot
+    const text = t.calendar ? describeCalendar(t.calendar) : t.repeats ? m.units_start_interval() : row.timer.name
     return (
       <span
         className="flex min-w-0 items-center gap-1.5 text-[13px]"
-        title={[text, row.timer.name, t.next && m.units_nextRun({ when: relative(t.next) })].filter(Boolean).join(' · ')}
+        title={[text !== row.timer.name && text, row.timer.name, t.next && m.units_nextRun({ when: relative(t.next) })].filter(Boolean).join(' · ')}
         suppressHydrationWarning
       >
         <span className="shrink-0 text-muted">

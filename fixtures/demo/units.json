@@ -301,6 +301,7 @@
   "timer": {
    "next": 1790927798731,
    "last": 1790927698731,
+   "repeats": true,
    "unit": "28d81f2e7f99e2f862924d4748a4b71c4fd94e3ec26e0c6da17ce1252992af68-2c5196f6f469a299.service"
   }
  },

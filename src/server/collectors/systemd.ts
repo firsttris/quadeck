@@ -96,6 +96,7 @@ export function buildUnit(l: ListedUnit, p: Record<string, string>): Unit {
     timer: isTimer
       ? {
           calendar: calendarOf(p.TimersCalendar),
+          repeats: /OnUnit(Active|Inactive)USec=/.test(p.TimersMonotonic ?? '') || undefined,
           next: parseTimestamp(p.NextElapseUSecRealtime),
           last: parseTimestamp(p.LastTriggerUSec),
           unit: p.Unit || undefined,
@@ -116,6 +117,7 @@ const PROPS = [
   'UnitFileState',
   'SourcePath',
   'TimersCalendar',
+  'TimersMonotonic',
   'NextElapseUSecRealtime',
   'LastTriggerUSec',
   'Unit',
