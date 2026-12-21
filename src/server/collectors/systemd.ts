@@ -30,8 +30,8 @@ export function parseShow(text: string): Record<string, string>[] {
         const i = line.indexOf('=')
         if (i <= 0) continue
         const k = line.slice(0, i)
-        // Listen= appears once per address of a socket.
-        o[k] = k === 'Listen' && o[k] ? `${o[k]}\n${line.slice(i + 1)}` : line.slice(i + 1)
+        // Listen= appears once per address of a socket, TimersMonotonic= once per trigger of a timer.
+        o[k] = (k === 'Listen' || k === 'TimersMonotonic') && o[k] ? `${o[k]}\n${line.slice(i + 1)}` : line.slice(i + 1)
       }
       return o
     })
