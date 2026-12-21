@@ -57,6 +57,7 @@ function FileSystem({ disk, path }: { disk: Disk; path: string }) {
   const [state, setState] = useState<SpaceState | null>(null)
   const [error, setError] = useState('')
   const [locked, setLocked] = useState(false)
+  const [failures, setFailures] = useState(0)
   const latest = useRef(0)
 
   const load = useCallback(async () => {
@@ -72,7 +73,10 @@ function FileSystem({ disk, path }: { disk: Disk; path: string }) {
       if (e instanceof ApiError && e.status === 423) {
         setLocked(true)
         setState(null)
-      } else setError((e as Error).message)
+      } else {
+        setError((e as Error).message)
+        setFailures((n) => n + 1)
+      }
     }
   }, [mount, path])
   // unlock.until: locked or unlocked meanwhile
@@ -85,11 +89,12 @@ function FileSystem({ disk, path }: { disk: Disk; path: string }) {
   }, [load, unlock.until])
 
   const running = state?.running
+  // biome-ignore lint/correctness/useExhaustiveDependencies: after a failed request `running` is the old one, ask again anyway
   useEffect(() => {
     if (!running) return
     const t = setTimeout(() => void load(), 1000)
     return () => clearTimeout(t)
-  }, [running, load])
+  }, [running, failures, load])
 
   const act = (action: 'scan' | 'cancel') =>
     busy.run(action, async () => {
