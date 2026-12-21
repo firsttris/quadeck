@@ -6,26 +6,43 @@ import { msg } from '~/shared/i18n'
 import type { HttpHealth } from './registry'
 
 const SLOW_MS = 2000
+const TIMEOUT_MS = 8000
 
-export async function checkUrl(url: string): Promise<HttpHealth> {
+/**
+ * HEAD first; GET once when HEAD is refused (405/501), answered with a server error or the
+ * connection drops (devices such as data loggers, printers or a CCU3 reset or answer 510 on
+ * HEAD and serve GET normally). The GET decides. Both share one time budget per URL, and a
+ * HEAD that ran out of time is not retried.
+ */
+export async function checkUrl(url: string, timeoutMs = TIMEOUT_MS): Promise<HttpHealth> {
   const started = performance.now()
-  const opts = { redirect: 'manual', signal: AbortSignal.timeout(8000), tls: { rejectUnauthorized: false } } as RequestInit
+  const opts = { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs), tls: { rejectUnauthorized: false } } as RequestInit
+  const get = async () => {
+    const res = await fetch(url, { ...opts, method: 'GET' })
+    await res.body?.cancel() // only the status matters; never read streams (cameras, SSE)
+    return res
+  }
   try {
-    let res = await fetch(url, { ...opts, method: 'HEAD' })
-    await res.body?.cancel()
-    if (res.status === 405 || res.status === 501) {
-      res = await fetch(url, { ...opts, method: 'GET' })
-      await res.body?.cancel() // only the status matters; never read streams (cameras, SSE)
+    let res: Response
+    try {
+      res = await fetch(url, { ...opts, method: 'HEAD' })
+      await res.body?.cancel()
+    } catch (e) {
+      if (isTimeout(e)) throw e
+      res = await get()
     }
+    if (res.status === 405 || res.status >= 500) res = await get()
     const ms = Math.round(performance.now() - started)
     if (res.status >= 500) return { health: 'bad', note: `HTTP ${res.status}` }
     if (ms > SLOW_MS) return { health: 'warn', note: msg(m.health_note_slow, { ms }) }
     return { health: 'ok', note: `HTTP ${res.status} · ${ms} ms` }
   } catch (e) {
-    const reason = (e as Error).name === 'TimeoutError' ? msg(m.health_note_timeout) : (e as Error).message
+    const reason = isTimeout(e) ? msg(m.health_note_timeout) : (e as Error).message
     return { health: 'bad', note: msg(m.health_note_unreachable, { reason: reason }), reason }
   }
 }
+
+const isTimeout = (e: unknown) => (e as Error).name === 'TimeoutError'
 
 export interface HealthTarget {
   url: string
