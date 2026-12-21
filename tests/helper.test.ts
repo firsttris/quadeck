@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { FixtureBackup } from '~/server/backup/backend'
 import { CaddyManager, FixtureCaddyHost } from '~/server/caddy/backend'
 import { FixtureFiles } from '~/server/files/backend'
+import { FixtureSpaceHost, SpaceScanner } from '~/server/files/space'
 import { FixtureNetwork } from '~/server/network/collect'
 import { FixtureMaintenance } from '~/server/packages/maintenance'
 import { crypt, isAdmin, suggestedUser, verifySystemPassword } from '~/server/privileged/crypt'
@@ -109,6 +110,7 @@ describe('helper over a Unix socket', () => {
       new CaddyManager(new FixtureCaddyHost('fixtures/demo')),
       new FixtureBackup(),
       new FixturePower(),
+      new SpaceScanner(new FixtureSpaceHost('fixtures/demo'), join(tmpdir(), 'quadeck-space-none')),
     ),
   )
   const client = new HelperClient(socket)
@@ -141,6 +143,7 @@ describe('helper over a Unix socket', () => {
         new CaddyManager(new FixtureCaddyHost('fixtures/demo')),
         new FixtureBackup(),
         new FixturePower(),
+        new SpaceScanner(new FixtureSpaceHost('fixtures/demo'), join(tmpdir(), 'quadeck-space-none')),
       ),
     )
     try {
@@ -219,6 +222,16 @@ describe('helper over a Unix socket', () => {
     const s = await client.powerSample()
     expect(s.rapl.some((z) => z.name === 'package-0')).toBe(true)
     expect(s.disks.map((d) => d.kind)).toContain('nvme')
+  })
+
+  it('scans data disks without unlock, the system disk only with it', async () => {
+    await expect(client.diskSpace(undefined, '/', '/')).rejects.toMatchObject({ status: 423 })
+    await expect(client.diskSpaceScan(undefined, '/', 'scan')).rejects.toMatchObject({ status: 423 })
+    await expect(client.diskSpace(undefined, '/mnt/disk1/Filme', '/')).rejects.toMatchObject({ status: 404 })
+    expect(await client.diskSpace(undefined, '/mnt/disk1', '/mnt/disk1')).toMatchObject({ mount: '/mnt/disk1' })
+    const { token } = await client.unlock('tristan', 'geheim-123')
+    expect((await client.diskSpace(token, '/', '/')).scan).toBeUndefined()
+    await client.lock(token)
   })
 
   it('opens no terminal without unlock; unknown sessions are refused', async () => {

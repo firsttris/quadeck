@@ -90,6 +90,13 @@ export function paletteItems(s: Omit<Snapshot, 'system'>, readonly: boolean): Pa
       action: { kind: 'navigate', to: '/disks', search: { tab: 'mounts' } },
     },
     {
+      id: 'p:/disks?space',
+      section: 'Seiten',
+      label: msg(m.space_palette),
+      keywords: 'speicherplatz belegung voll platz ordner größe aufräumen filelight du ncdu disk usage space full folder size',
+      action: { kind: 'navigate', to: '/disks', search: { tab: 'space' } },
+    },
+    {
       id: 'p:/files',
       section: 'Seiten',
       label: msg(m.files_explorer_files),

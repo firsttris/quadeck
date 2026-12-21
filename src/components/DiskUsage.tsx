@@ -83,11 +83,9 @@ export function DiskUsage({ name, filesystems }: { name: string; filesystems: Di
               <div className={`h-full rounded-[5px] ${bad ? 'bg-bad' : used >= WARN ? 'bg-warn' : 'bg-accent'}`} style={{ width: `${Math.min(100, used * 100)}%` }} />
             </div>
             <TrendLine trend={f.trend} bad={bad} />
-            {used >= WARN && f.mount !== '/' && (
-              <Link to="/files" search={{ path: f.mount }} className="text-[12px] text-accent underline">
-                {m.disks_usage_what()}
-              </Link>
-            )}
+            <Link to="/disks" search={{ tab: 'space', mount: f.mount }} className="self-start text-[12px] text-accent underline">
+              {m.disks_usage_what()}
+            </Link>
           </div>
         )
       })}

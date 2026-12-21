@@ -141,6 +141,7 @@ test.describe('English', () => {
       '/journal?view=system',
       '/disks',
       '/disks?tab=mounts',
+      '/disks?tab=space',
       '/files',
       '/shares',
       '/backups',

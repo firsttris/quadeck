@@ -1118,6 +1118,19 @@ dialog.modal[open]::backdrop {
   --color-glow-2: #e3c46b;
 }
 
+/* ---------- disk space rings (DiskSpace): one color per folder, in this fixed order ----------
+   Neighbours stay apart for color-blind eyes on the dark surfaces; the order is part of that. */
+.space-rings {
+  --space-1: #338ced;
+  --space-2: #e76624;
+  --space-3: #00a888;
+  --space-4: #d28e05;
+  --space-5: #e24d8b;
+  --space-6: #0aac23;
+  --space-7: #9887ef;
+  --space-8: #eb6263;
+}
+
 /* ---------- login and setup (AuthCard): a container ship gets loaded ----------
    Same motion language as the SnapRAID-UI login. Off and "reduce motion" stop it
    through the rules above; the ship then simply stands fully loaded. */

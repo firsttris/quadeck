@@ -27,6 +27,7 @@ import { config } from '../config'
 import { runOk } from '../exec'
 import type { FilesBackend } from '../files/backend'
 import { fileResponse } from '../files/serve'
+import type { SpaceBackend } from '../files/space'
 import type { FstabBackend } from '../fstab/backend'
 import type { HardwareAdmin } from '../hardware/collect'
 import type { NetworkAdmin } from '../network/collect'
@@ -76,6 +77,7 @@ export class LocalPrivileged implements Privileged {
     private caddy: CaddyBackend,
     private backup: BackupBackend,
     private power: PowerBackend,
+    private space: SpaceBackend,
   ) {}
 
   /** Shells and `podman exec` in pseudo terminals; the demo gets a pretend shell, never a real one. */
@@ -447,6 +449,14 @@ export class LocalPrivileged implements Privileged {
   }
   listDir(path: string) {
     return this.files.listDir(path)
+  }
+  async diskSpace(token: string | undefined, mount: string, path: string) {
+    if (!this.space.isOpen(mount)) this.gate.check(token)
+    return this.space.state(mount, path)
+  }
+  async diskSpaceScan(token: string | undefined, mount: string, action: 'scan' | 'cancel') {
+    if (!this.space.isOpen(mount)) this.gate.check(token)
+    return action === 'scan' ? this.space.scan(mount) : this.space.cancel(mount)
   }
   async makeDir(token: string | undefined, path: string) {
     this.gate.check(token)

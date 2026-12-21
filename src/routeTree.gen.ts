@@ -50,6 +50,7 @@ import { Route as ApiBootIndexRouteImport } from './routes/api/boot/index'
 import { Route as ApiCaddyIndexRouteImport } from './routes/api/caddy/index'
 import { Route as ApiDisksPowerRouteImport } from './routes/api/disks/power'
 import { Route as ApiDisksSmartRouteImport } from './routes/api/disks/smart'
+import { Route as ApiDisksSpaceRouteImport } from './routes/api/disks/space'
 import { Route as ApiFaviconKeyRouteImport } from './routes/api/favicon/$key'
 import { Route as ApiFilesIndexRouteImport } from './routes/api/files/index'
 import { Route as ApiFstabIndexRouteImport } from './routes/api/fstab/index'
@@ -306,6 +307,11 @@ const ApiDisksPowerRoute = ApiDisksPowerRouteImport.update({
 const ApiDisksSmartRoute = ApiDisksSmartRouteImport.update({
   id: '/api/disks/smart',
   path: '/api/disks/smart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDisksSpaceRoute = ApiDisksSpaceRouteImport.update({
+  id: '/api/disks/space',
+  path: '/api/disks/space',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiFaviconKeyRoute = ApiFaviconKeyRouteImport.update({
@@ -612,6 +618,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/setup': typeof ApiAuthSetupRoute
   '/api/disks/power': typeof ApiDisksPowerRoute
   '/api/disks/smart': typeof ApiDisksSmartRoute
+  '/api/disks/space': typeof ApiDisksSpaceRoute
   '/api/favicon/$key': typeof ApiFaviconKeyRoute
   '/api/icons/$slug': typeof ApiIconsSlugRoute
   '/api/icons/search': typeof ApiIconsSearchRoute
@@ -707,6 +714,7 @@ export interface FileRoutesByTo {
   '/api/auth/setup': typeof ApiAuthSetupRoute
   '/api/disks/power': typeof ApiDisksPowerRoute
   '/api/disks/smart': typeof ApiDisksSmartRoute
+  '/api/disks/space': typeof ApiDisksSpaceRoute
   '/api/favicon/$key': typeof ApiFaviconKeyRoute
   '/api/icons/$slug': typeof ApiIconsSlugRoute
   '/api/icons/search': typeof ApiIconsSearchRoute
@@ -804,6 +812,7 @@ export interface FileRoutesById {
   '/api/auth/setup': typeof ApiAuthSetupRoute
   '/api/disks/power': typeof ApiDisksPowerRoute
   '/api/disks/smart': typeof ApiDisksSmartRoute
+  '/api/disks/space': typeof ApiDisksSpaceRoute
   '/api/favicon/$key': typeof ApiFaviconKeyRoute
   '/api/icons/$slug': typeof ApiIconsSlugRoute
   '/api/icons/search': typeof ApiIconsSearchRoute
@@ -901,6 +910,7 @@ export interface FileRouteTypes {
     | '/api/auth/setup'
     | '/api/disks/power'
     | '/api/disks/smart'
+    | '/api/disks/space'
     | '/api/favicon/$key'
     | '/api/icons/$slug'
     | '/api/icons/search'
@@ -996,6 +1006,7 @@ export interface FileRouteTypes {
     | '/api/auth/setup'
     | '/api/disks/power'
     | '/api/disks/smart'
+    | '/api/disks/space'
     | '/api/favicon/$key'
     | '/api/icons/$slug'
     | '/api/icons/search'
@@ -1092,6 +1103,7 @@ export interface FileRouteTypes {
     | '/api/auth/setup'
     | '/api/disks/power'
     | '/api/disks/smart'
+    | '/api/disks/space'
     | '/api/favicon/$key'
     | '/api/icons/$slug'
     | '/api/icons/search'
@@ -1169,6 +1181,7 @@ export interface RootRouteChildren {
   ApiAuthSetupRoute: typeof ApiAuthSetupRoute
   ApiDisksPowerRoute: typeof ApiDisksPowerRoute
   ApiDisksSmartRoute: typeof ApiDisksSmartRoute
+  ApiDisksSpaceRoute: typeof ApiDisksSpaceRoute
   ApiFaviconKeyRoute: typeof ApiFaviconKeyRoute
   ApiIconsSlugRoute: typeof ApiIconsSlugRoute
   ApiIconsSearchRoute: typeof ApiIconsSearchRoute
@@ -1512,6 +1525,13 @@ declare module '@tanstack/react-router' {
       path: '/api/disks/smart'
       fullPath: '/api/disks/smart'
       preLoaderRoute: typeof ApiDisksSmartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/disks/space': {
+      id: '/api/disks/space'
+      path: '/api/disks/space'
+      fullPath: '/api/disks/space'
+      preLoaderRoute: typeof ApiDisksSpaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/favicon/$key': {
@@ -1969,6 +1989,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSetupRoute: ApiAuthSetupRoute,
   ApiDisksPowerRoute: ApiDisksPowerRoute,
   ApiDisksSmartRoute: ApiDisksSmartRoute,
+  ApiDisksSpaceRoute: ApiDisksSpaceRoute,
   ApiFaviconKeyRoute: ApiFaviconKeyRoute,
   ApiIconsSlugRoute: ApiIconsSlugRoute,
   ApiIconsSearchRoute: ApiIconsSearchRoute,

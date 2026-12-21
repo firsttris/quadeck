@@ -14,7 +14,7 @@ Also as a website with search: **https://firsttris.github.io/quadeck/**
 | [Updates and packages](updates.md) | package managers, AUR, reboot hints, jobs, installed packages, removal, container images, boot and reboot (systemd-boot) |
 | [Hardware](hardware.md) | CPU, memory slots, GPUs, USB paths, sensors, PCIe and SATA links, warnings |
 | [Users](users.md) | accounts, groups, passwords, lock, Samba password, keys, login history, lock-out guard |
-| [Disks and files](disks.md) | SMART verdicts and advice, history, self-tests, usage and trend per disk, energy saving, fstab configurator and its checks, file explorer with two panes and archives, data areas |
+| [Disks and files](disks.md) | SMART verdicts and advice, history, self-tests, usage and trend per disk, energy saving, which folders use the space, fstab configurator and its checks, file explorer with two panes and archives, data areas |
 | [Backups](backups.md) | restic: the target first, then what and when (folder browser, exclusions), schedule and retention, the password, browsing and restoring; the rest-server as backup target for clients |
 | [Shares](shares.md) | SMB shares, NFS exports, services, what is checked, what is never touched |
 | [SSH](ssh.md) | keys, hardening, lock-out guard, logins, connecting a new device |
@@ -67,7 +67,7 @@ connection, the search (**Ctrl+K**), a running job and the unlock.
 | **Services** | Operations | every service: containers from Quadlets, system services, scheduled jobs; a page per service with overview, configuration, log and usage |
 | **Podman** | Operations | images and volumes, secrets, auto-update and Podman's configuration |
 | **Journal** | Operations | *Live*: `journalctl` following, per unit and priority; *Search the system*: the whole journal by time, boot, kernel or logins, unit or program and full text |
-| **Disks** | Storage | SMART verdicts, history, self-tests; mounting disks via `/etc/fstab` |
+| **Disks** | Storage | SMART verdicts, history, self-tests; which folders use the space; mounting disks via `/etc/fstab` |
 | **Files** | Storage | file explorer for the data areas |
 | **Shares** | Storage | SMB and NFS |
 | **Backups** | Storage | restic backups of the server and of clients |

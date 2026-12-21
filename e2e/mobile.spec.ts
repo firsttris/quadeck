@@ -24,6 +24,7 @@ const PAGES = [
   '/podman?tab=secrets',
   '/journal',
   '/disks',
+  '/disks?tab=space&mount=%2Fmnt%2Fdisk1',
   '/files',
   '/shares',
   '/backups',

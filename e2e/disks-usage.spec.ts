@@ -28,11 +28,11 @@ test('disk cards show what is mounted, how full it is and when it will be full',
   await expect(sda.getByTestId('usage-trend')).toContainText(/\+[\d,]+ (TB|GB) im Monat · voll in etwa \d+ (Wochen|Monaten)/)
   await expect(sda.getByRole('meter', { name: '/mnt/disk1' })).toHaveAttribute('aria-valuenow', '84')
 
-  // 90 % full: red, with the way to the files
+  // 90 % full: red, with the way to the folders that use the space
   const sdc = page.getByRole('region', { name: 'Platte sdc' }).getByRole('group', { name: 'Belegung' })
   await expect(sdc).toContainText('90 %')
   await sdc.getByRole('link', { name: /Was belegt den Platz/ }).click()
-  await expect(page).toHaveURL(/\/files\?path=%2Fmnt%2Fdisk3/)
+  await expect(page).toHaveURL(/\/disks\?tab=space&mount=%2Fmnt%2Fdisk3/)
   if (SHOTS) {
     await page.goto('/disks')
     await page.getByRole('region', { name: 'Platte sda' }).scrollIntoViewIfNeeded()
