@@ -199,6 +199,8 @@ function Notes({ total, used, unreadable }: { total: number; used: number; unrea
 function Explorer({ mount, path, tree, roots }: { mount: string; path: string; tree: SpaceNode; roots: string[] }) {
   const navigate = useNavigate()
   const [hover, setHover] = useState<number | null>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the clicked segment is gone without a pointerleave
+  useEffect(() => setHover(null), [path])
   const open = (p: string) => void navigate({ to: '/disks', search: { tab: 'space', mount, path: p === mount ? undefined : p } })
   const crumbs = path === mount ? [] : path.slice(mount === '/' ? 1 : mount.length + 1).split('/')
   const browsable = roots.some((r) => path === r || path.startsWith(`${r}/`))
