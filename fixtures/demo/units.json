@@ -274,6 +274,38 @@
   }
  },
  {
+  "name": "28d81f2e7f99e2f862924d4748a4b71c4fd94e3ec26e0c6da17ce1252992af68-2c5196f6f469a299.service",
+  "description": "[systemd-run] /usr/bin/podman healthcheck run 28d81f2e7f99e2f862924d4748a4b71c4fd94e3ec26e0c6da17ce1252992af68",
+  "load": "loaded",
+  "active": "inactive",
+  "sub": "dead",
+  "kind": "service",
+  "type": "exec",
+  "result": "success",
+  "exitStatus": 0,
+  "since": 1790927698731,
+  "unitFileState": "transient"
+ },
+ {
+  "name": "28d81f2e7f99e2f862924d4748a4b71c4fd94e3ec26e0c6da17ce1252992af68-2c5196f6f469a299.timer",
+  "description": "[systemd-run] /usr/bin/podman healthcheck run 28d81f2e7f99e2f862924d4748a4b71c4fd94e3ec26e0c6da17ce1252992af68",
+  "load": "loaded",
+  "active": "active",
+  "sub": "waiting",
+  "kind": "timer",
+  "type": null,
+  "result": "success",
+  "exitStatus": 0,
+  "since": 1790900000000,
+  "unitFileState": "transient",
+  "timer": {
+   "next": 1790927798731,
+   "last": 1790927698731,
+   "repeats": true,
+   "unit": "28d81f2e7f99e2f862924d4748a4b71c4fd94e3ec26e0c6da17ce1252992af68-2c5196f6f469a299.service"
+  }
+ },
+ {
   "name": "podman.socket",
   "description": "Podman API Socket",
   "load": "loaded",

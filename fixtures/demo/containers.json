@@ -1,6 +1,6 @@
 [
  {
-  "id": "jellyfin00000000000000000000000000000000000000000000000000000000",
+  "id": "28d81f2e7f99e2f862924d4748a4b71c4fd94e3ec26e0c6da17ce1252992af68",
   "name": "jellyfin",
   "image": "docker.io/jellyfin/jellyfin:latest",
   "state": "running",
