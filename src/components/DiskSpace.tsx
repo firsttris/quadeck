@@ -230,7 +230,7 @@ function Explorer({ mount, path, tree, roots }: { mount: string; path: string; t
       </div>
       <div className="space-rings grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
         <Rings path={path} mount={mount} tree={tree} hover={hover} onHover={setHover} onOpen={open} />
-        <ul className="m-0 flex max-h-[460px] list-none flex-col overflow-y-auto p-0" aria-label={m.space_contents()}>
+        <ul key={path} className="m-0 flex max-h-[460px] list-none flex-col overflow-y-auto p-0" aria-label={m.space_contents()}>
           {children.length === 0 && !tree.r && <li className="py-2 text-[13px] text-muted">{m.space_nothing()}</li>}
           {children.map((c, i) => (
             <li key={c.n} className={`border-b border-line ${hover === i ? 'bg-raised' : ''}`} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)}>
