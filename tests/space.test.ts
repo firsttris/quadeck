@@ -104,6 +104,12 @@ describe('what a scan leaves out', () => {
     const top = [e('0:30', '/', '/'), e('0:30', '/home', '/home')]
     expect(mountsToSkip(top, top[0]!)).toEqual([])
   })
+  it('keeps a subvolume although a folder of it is mounted at a shorter or equally long path', () => {
+    const bound = [e('0:30', '/@', '/'), e('0:30', '/@home', '/home'), e('0:30', '/@home/tristan/share', '/srv')]
+    expect(mountsToSkip(bound, bound[0]!)).toEqual(['/srv'])
+    const same = [bound[0]!, e('0:30', '/@home/tristan/share', '/data'), bound[1]!]
+    expect(mountsToSkip(same, same[0]!)).toEqual(['/data'])
+  })
   it('names the mounts on btrfs, stays on one file system elsewhere', () => {
     const argv = duArgv(btrfs[0]!, btrfs, true)
     expect(argv).not.toContain('-x')
