@@ -67,3 +67,18 @@ test('the system disk is shown only after unlocking', async ({ page }) => {
   await expect(panel.getByRole('link', { name: 'Im Datei-Explorer öffnen' })).toHaveCount(0)
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/space-system.png`, fullPage: true })
 })
+
+test('the scan is followed further after a request in between failed', async ({ page }) => {
+  await login(page)
+  let polls = 0
+  await page.route('**/api/disks/space?*', async (route) => {
+    // the first answer after the start still arrives, the next one is lost (server restarts, Wi-Fi gone)
+    if (++polls === 3) return route.fulfill({ status: 503, json: { error: 'gerade nicht erreichbar' } })
+    await route.continue()
+  })
+  await page.goto('/disks?tab=space&mount=%2Fmnt%2Fdisk2')
+  const panel = page.getByRole('region', { name: '/mnt/disk2' })
+  await panel.getByRole('button', { name: 'Scannen', exact: true }).click()
+  await expect(page.getByText('gerade nicht erreichbar')).toBeVisible()
+  await expect(panel.getByRole('list', { name: 'Inhalt nach Größe' }).getByRole('listitem').first()).toBeVisible({ timeout: 10_000 })
+})
