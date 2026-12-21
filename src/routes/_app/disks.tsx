@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useActions } from '~/components/Actions'
 import { BusyButton, useBusy } from '~/components/Busy'
 import { PowerDialog, type PowerInfo, PowerRow } from '~/components/DiskPower'
+import { DiskSpace } from '~/components/DiskSpace'
 import { DiskUsage } from '~/components/DiskUsage'
 import { Glyph } from '~/components/Glyph'
 import { HistoryChart } from '~/components/HistoryChart'
@@ -39,8 +40,9 @@ import type { Disk } from '~/shared/types'
 
 export const Route = createFileRoute('/_app/disks')({
   // The file explorer used to be a tab here; old links land on its own page.
-  validateSearch: (s: Record<string, unknown>): { tab?: 'files' | 'mounts'; path?: string } => ({
-    tab: s.tab === 'files' || s.tab === 'mounts' ? s.tab : undefined,
+  validateSearch: (s: Record<string, unknown>): { tab?: 'files' | 'mounts' | 'space'; mount?: string; path?: string } => ({
+    tab: s.tab === 'files' || s.tab === 'mounts' || s.tab === 'space' ? s.tab : undefined,
+    mount: typeof s.mount === 'string' && s.mount.startsWith('/') ? s.mount : undefined,
     path: typeof s.path === 'string' && s.path.startsWith('/') ? s.path : undefined,
   }),
   beforeLoad: ({ search }) => {
@@ -62,20 +64,21 @@ function kind(d: SmartDisk) {
 const years = (h: number) => (h >= 8760 ? m.disks_smart_years({ n: num(h / 8760, 1) }) : h >= 720 ? m.disks_smart_months({ n: Math.round(h / 720) }) : `${h} h`)
 
 function DisksPage() {
-  const { tab } = Route.useSearch()
-  const mounts = tab === 'mounts'
+  const { tab, mount, path } = Route.useSearch()
+  const current = tab === 'mounts' || tab === 'space' ? tab : 'smart'
   return (
     <>
-      <PageHeader title={m.disks_page_title()} subtitle={mounts ? m.disks_page_subtitleMounts() : m.disks_page_subtitleSmart()} />
+      <PageHeader title={m.disks_page_title()} subtitle={{ smart: m.disks_page_subtitleSmart(), space: m.space_subtitle(), mounts: m.disks_page_subtitleMounts() }[current]} />
       <PageTabs
         label={m.disks_page_area()}
-        current={mounts ? 'mounts' : 'smart'}
+        current={current}
         tabs={[
           { key: 'smart', label: 'SMART', link: { to: '/disks', search: {} } },
+          { key: 'space', label: m.space_tab(), link: { to: '/disks', search: { tab: 'space' } } },
           { key: 'mounts', label: m.disks_page_mountsTab(), link: { to: '/disks', search: { tab: 'mounts' } } },
         ]}
       />
-      {mounts ? <MountsView /> : <Smart />}
+      {current === 'mounts' ? <MountsView /> : current === 'space' ? <DiskSpace mount={mount} path={path} /> : <Smart />}
     </>
   )
 }

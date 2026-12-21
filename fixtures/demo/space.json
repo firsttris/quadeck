@@ -1,0 +1,920 @@
+{
+ "/": {
+  "var": {
+   "lib": {
+    "containers": {
+     "storage": {
+      "overlay": {
+       "349161939295": 7.3,
+       "637d4fa8cbd5": 2.87,
+       "db007c9539a1": 8.73,
+       "13c31859c35c": 1.92,
+       "cc609ef7590e": 8.08,
+       "ffe4833189cb": 4.47,
+       "b613db9ba94b": 7.21,
+       "a0eb1121879a": 8.05,
+       "a30e32236680": 3.42,
+       "7a8ad6210fa3": 4.38,
+       "8eeccc609760": 2.34,
+       "29aedfd14872": 2.41
+      },
+      "volumes": {
+       "immich-db": 14.2,
+       "jellyfin-cache": 21.5,
+       "pihole": 0.4
+      }
+     }
+    },
+    "flatpak": 6.1
+   },
+   "log": {
+    "journal": {
+     "system.journal": 3.9,
+     "user-1000.journal": 0.6
+    },
+    "caddy": {
+     "access.log": 7.4
+    }
+   },
+   "cache": {
+    "pacman": {
+     "pkg": 18.6
+    }
+   }
+  },
+  "home": {
+   "tristan": {
+    "Bilder": {
+     "2024": 21,
+     "2025": 34
+    },
+    "Projekte": {
+     "quadeck": {
+      "node_modules": 0.6,
+      ".git": 0.1
+     },
+     "homelab": 1.4
+    },
+    ".cache": {
+     "yay": 4.4,
+     "mozilla": 1.1
+    },
+    ".local": {
+     "share": {
+      "Steam": 48
+     }
+    }
+   }
+  },
+  "usr": {
+   "lib": 7.9,
+   "share": 4.2,
+   "bin": 1.3
+  },
+  "srv": {
+   "jellyfin": {
+    "config": 3.2
+   },
+   "scripts": 0.02
+  },
+  "opt": {
+   "ollama": {
+    "models": 28
+   }
+  },
+  "boot": 0.4,
+  "swapfile": 17.2
+ },
+ "/mnt/disk1": {
+  "Serien": {
+   "The Expanse": {
+    "Staffel 1": {
+     "E01.mkv": 25.89,
+     "E02.mkv": 24.83,
+     "E03.mkv": 27.17,
+     "E04.mkv": 25.24,
+     "E05.mkv": 24.53,
+     "E06.mkv": 27.21,
+     "E07.mkv": 31.34,
+     "E08.mkv": 30.4,
+     "E09.mkv": 30.12,
+     "E10.mkv": 25.78
+    },
+    "Staffel 2": {
+     "E01.mkv": 28.29,
+     "E02.mkv": 26.21,
+     "E03.mkv": 25.38,
+     "E04.mkv": 24.85,
+     "E05.mkv": 25.72,
+     "E06.mkv": 31.42,
+     "E07.mkv": 30.63,
+     "E08.mkv": 30.45,
+     "E09.mkv": 30.4,
+     "E10.mkv": 25.55
+    },
+    "Staffel 3": {
+     "E01.mkv": 26.48,
+     "E02.mkv": 29.02,
+     "E03.mkv": 29.86,
+     "E04.mkv": 30.84,
+     "E05.mkv": 31.04,
+     "E06.mkv": 24.69,
+     "E07.mkv": 28.85,
+     "E08.mkv": 29.37,
+     "E09.mkv": 28.05,
+     "E10.mkv": 25.42
+    },
+    "Staffel 4": {
+     "E01.mkv": 27.79,
+     "E02.mkv": 24.71,
+     "E03.mkv": 31.48,
+     "E04.mkv": 30.92,
+     "E05.mkv": 28.38,
+     "E06.mkv": 26.4,
+     "E07.mkv": 31.27,
+     "E08.mkv": 28.58,
+     "E09.mkv": 31.06,
+     "E10.mkv": 30.78
+    },
+    "Staffel 5": {
+     "E01.mkv": 28.07,
+     "E02.mkv": 27.31,
+     "E03.mkv": 28.79,
+     "E04.mkv": 27.45,
+     "E05.mkv": 25.29,
+     "E06.mkv": 26.44,
+     "E07.mkv": 30.5,
+     "E08.mkv": 24.35,
+     "E09.mkv": 24.37,
+     "E10.mkv": 29.01
+    },
+    "Staffel 6": {
+     "E01.mkv": 26.24,
+     "E02.mkv": 28.28,
+     "E03.mkv": 27.77,
+     "E04.mkv": 26.74,
+     "E05.mkv": 31.98,
+     "E06.mkv": 25.56,
+     "E07.mkv": 27.3,
+     "E08.mkv": 25.62,
+     "E09.mkv": 29.06,
+     "E10.mkv": 26.21
+    }
+   },
+   "Dark": {
+    "Staffel 1": {
+     "E01.mkv": 22.85,
+     "E02.mkv": 25.98,
+     "E03.mkv": 22.57,
+     "E04.mkv": 24.47,
+     "E05.mkv": 27.23,
+     "E06.mkv": 20.81,
+     "E07.mkv": 20.49,
+     "E08.mkv": 21.83,
+     "E09.mkv": 26.12
+    },
+    "Staffel 2": {
+     "E01.mkv": 24.92,
+     "E02.mkv": 21.9,
+     "E03.mkv": 22.65,
+     "E04.mkv": 21.42,
+     "E05.mkv": 23.67,
+     "E06.mkv": 20.34,
+     "E07.mkv": 25.58,
+     "E08.mkv": 27.17,
+     "E09.mkv": 27.64
+    },
+    "Staffel 3": {
+     "E01.mkv": 25.88,
+     "E02.mkv": 27.68,
+     "E03.mkv": 20.15,
+     "E04.mkv": 22.31,
+     "E05.mkv": 27.73,
+     "E06.mkv": 26.2,
+     "E07.mkv": 23.28,
+     "E08.mkv": 27.55,
+     "E09.mkv": 24.96
+    }
+   },
+   "Severance": {
+    "Staffel 1": {
+     "E01.mkv": 32.54,
+     "E02.mkv": 28.35,
+     "E03.mkv": 27.53,
+     "E04.mkv": 29.55,
+     "E05.mkv": 27.09,
+     "E06.mkv": 29.05,
+     "E07.mkv": 33.69,
+     "E08.mkv": 28.65,
+     "E09.mkv": 26.08,
+     "E10.mkv": 26.36
+    },
+    "Staffel 2": {
+     "E01.mkv": 27.36,
+     "E02.mkv": 32.27,
+     "E03.mkv": 28.9,
+     "E04.mkv": 28.32,
+     "E05.mkv": 26.78,
+     "E06.mkv": 33.85,
+     "E07.mkv": 29.39,
+     "E08.mkv": 27.66,
+     "E09.mkv": 26.47,
+     "E10.mkv": 26.44
+    }
+   },
+   "Better Call Saul": {
+    "Staffel 1": {
+     "E01.mkv": 9.84,
+     "E02.mkv": 12.38,
+     "E03.mkv": 9.75,
+     "E04.mkv": 9.2,
+     "E05.mkv": 11.45,
+     "E06.mkv": 10.25,
+     "E07.mkv": 13.99,
+     "E08.mkv": 9.61,
+     "E09.mkv": 11.65,
+     "E10.mkv": 12.87
+    },
+    "Staffel 2": {
+     "E01.mkv": 11.05,
+     "E02.mkv": 13.94,
+     "E03.mkv": 11.39,
+     "E04.mkv": 10.21,
+     "E05.mkv": 11.05,
+     "E06.mkv": 9.18,
+     "E07.mkv": 11.11,
+     "E08.mkv": 10.24,
+     "E09.mkv": 13.45,
+     "E10.mkv": 13.16
+    },
+    "Staffel 3": {
+     "E01.mkv": 11.49,
+     "E02.mkv": 9.16,
+     "E03.mkv": 10.27,
+     "E04.mkv": 10.21,
+     "E05.mkv": 10.04,
+     "E06.mkv": 10.16,
+     "E07.mkv": 13.35,
+     "E08.mkv": 9.71,
+     "E09.mkv": 9.26,
+     "E10.mkv": 13.64
+    },
+    "Staffel 4": {
+     "E01.mkv": 11.83,
+     "E02.mkv": 13.95,
+     "E03.mkv": 11.01,
+     "E04.mkv": 13.5,
+     "E05.mkv": 12.27,
+     "E06.mkv": 12.95,
+     "E07.mkv": 12.72,
+     "E08.mkv": 11.47,
+     "E09.mkv": 9.46,
+     "E10.mkv": 10.05
+    },
+    "Staffel 5": {
+     "E01.mkv": 13.37,
+     "E02.mkv": 13.5,
+     "E03.mkv": 13.62,
+     "E04.mkv": 10.68,
+     "E05.mkv": 12.28,
+     "E06.mkv": 13.0,
+     "E07.mkv": 12.21,
+     "E08.mkv": 13.07,
+     "E09.mkv": 11.64,
+     "E10.mkv": 12.27
+    },
+    "Staffel 6": {
+     "E01.mkv": 12.43,
+     "E02.mkv": 10.34,
+     "E03.mkv": 13.61,
+     "E04.mkv": 13.78,
+     "E05.mkv": 9.37,
+     "E06.mkv": 13.86,
+     "E07.mkv": 13.81,
+     "E08.mkv": 12.34,
+     "E09.mkv": 9.22,
+     "E10.mkv": 13.49
+    }
+   },
+   "The Bear": {
+    "Staffel 1": {
+     "E01.mkv": 7.64,
+     "E02.mkv": 11.84,
+     "E03.mkv": 10.34,
+     "E04.mkv": 7.3,
+     "E05.mkv": 7.84,
+     "E06.mkv": 10.18,
+     "E07.mkv": 9.85,
+     "E08.mkv": 10.73,
+     "E09.mkv": 11.64
+    },
+    "Staffel 2": {
+     "E01.mkv": 8.09,
+     "E02.mkv": 7.02,
+     "E03.mkv": 11.61,
+     "E04.mkv": 7.07,
+     "E05.mkv": 11.38,
+     "E06.mkv": 7.58,
+     "E07.mkv": 11.05,
+     "E08.mkv": 10.91,
+     "E09.mkv": 11.39
+    },
+    "Staffel 3": {
+     "E01.mkv": 9.75,
+     "E02.mkv": 11.39,
+     "E03.mkv": 8.01,
+     "E04.mkv": 10.36,
+     "E05.mkv": 8.65,
+     "E06.mkv": 11.46,
+     "E07.mkv": 10.87,
+     "E08.mkv": 9.36,
+     "E09.mkv": 9.63
+    }
+   }
+  },
+  "Filme": {
+   "Der Pate (1972)": {
+    "Der Pate (1972).mkv": 41.5
+   },
+   "Inception (2010)": {
+    "Inception (2010).mkv": 41.9
+   },
+   "Arrival (2016)": {
+    "Arrival (2016).mkv": 72.7
+   },
+   "Dune (2021)": {
+    "Dune (2021).mkv": 66.9
+   },
+   "Dune Part Two (2024)": {
+    "Dune Part Two (2024).mkv": 87.6
+   },
+   "Blade Runner 2049 (2017)": {
+    "Blade Runner 2049 (2017).mkv": 73.4
+   },
+   "Interstellar (2014)": {
+    "Interstellar (2014).mkv": 47.6
+   },
+   "Heat (1995)": {
+    "Heat (1995).mkv": 59.9
+   },
+   "Alien (1979)": {
+    "Alien (1979).mkv": 82.2
+   },
+   "Mad Max Fury Road (2015)": {
+    "Mad Max Fury Road (2015).mkv": 68.8
+   },
+   "Oppenheimer (2023)": {
+    "Oppenheimer (2023).mkv": 40.6
+   },
+   "Tenet (2020)": {
+    "Tenet (2020).mkv": 86.1
+   },
+   "Parasite (2019)": {
+    "Parasite (2019).mkv": 85.5
+   },
+   "Whiplash (2014)": {
+    "Whiplash (2014).mkv": 44.7
+   },
+   "Sicario (2015)": {
+    "Sicario (2015).mkv": 69.9
+   }
+  },
+  "Downloads": {
+   "ubuntu-24.04.iso": 6.2,
+   "alt.zip": 0.12,
+   "incomplete": {
+    "backup-image.img": 412,
+    "game-library.tar": 268
+   },
+   "done": {
+    "linux-isos": {
+     "debian-12.iso": 3.9,
+     "fedora-43.iso": 2.6,
+     "arch-2026.iso": 1.2
+    }
+   }
+  },
+  "Backup": {
+   "laptop": {
+    "data": 2100,
+    "index": 14,
+    "snapshots": 0.4
+   },
+   "Fotos": 620
+  },
+  "Aufnahmen": {
+   "2025": {
+    "Kamera Einfahrt": 719,
+    "Kamera Garten": 395
+   },
+   "2026": {
+    "Kamera Einfahrt": 449,
+    "Kamera Garten": 216
+   }
+  }
+ },
+ "/mnt/disk2": {
+  "Fotos": {
+   "2018": {
+    "01": 30,
+    "02": 55,
+    "03": 44,
+    "04": 58,
+    "05": 83,
+    "06": 70,
+    "07": 20,
+    "08": 42,
+    "09": 58,
+    "10": 54,
+    "11": 70,
+    "12": 54
+   },
+   "2019": {
+    "01": 25,
+    "02": 37,
+    "03": 79,
+    "04": 45,
+    "05": 74,
+    "06": 89,
+    "07": 64,
+    "08": 67,
+    "09": 63,
+    "10": 42,
+    "11": 84,
+    "12": 53
+   },
+   "2020": {
+    "01": 84,
+    "02": 41,
+    "03": 81,
+    "04": 75,
+    "05": 63,
+    "06": 51,
+    "07": 30,
+    "08": 74,
+    "09": 45,
+    "10": 66,
+    "11": 29,
+    "12": 26
+   },
+   "2021": {
+    "01": 30,
+    "02": 77,
+    "03": 32,
+    "04": 83,
+    "05": 46,
+    "06": 60,
+    "07": 45,
+    "08": 63,
+    "09": 27,
+    "10": 48,
+    "11": 86,
+    "12": 33
+   },
+   "2022": {
+    "01": 66,
+    "02": 43,
+    "03": 41,
+    "04": 22,
+    "05": 21,
+    "06": 86,
+    "07": 78,
+    "08": 76,
+    "09": 77,
+    "10": 87,
+    "11": 31,
+    "12": 61
+   },
+   "2023": {
+    "01": 55,
+    "02": 60,
+    "03": 86,
+    "04": 73,
+    "05": 88,
+    "06": 28,
+    "07": 66,
+    "08": 67,
+    "09": 72,
+    "10": 63,
+    "11": 78,
+    "12": 41
+   },
+   "2024": {
+    "01": 85,
+    "02": 48,
+    "03": 62,
+    "04": 83,
+    "05": 69,
+    "06": 42,
+    "07": 36,
+    "08": 43,
+    "09": 64,
+    "10": 90,
+    "11": 83,
+    "12": 48
+   },
+   "2025": {
+    "01": 48,
+    "02": 77,
+    "03": 40,
+    "04": 49,
+    "05": 21,
+    "06": 33,
+    "07": 58,
+    "08": 69,
+    "09": 63,
+    "10": 46,
+    "11": 87,
+    "12": 64
+   }
+  },
+  "Archiv": {
+   "fotos-2019.tar.gz": 0.048,
+   "vm-images": {
+    "windows11.qcow2": 180,
+    "debian.qcow2": 42
+   }
+  },
+  "Musik": {
+   "FLAC": 740,
+   "MP3": 96
+  },
+  "Backup": {
+   "server": 2073
+  }
+ },
+ "/mnt/disk3": {
+  "Filme 4K": {
+   "Film 001": {
+    "film.mkv": 48
+   },
+   "Film 002": {
+    "film.mkv": 43
+   },
+   "Film 003": {
+    "film.mkv": 89
+   },
+   "Film 004": {
+    "film.mkv": 89
+   },
+   "Film 005": {
+    "film.mkv": 86
+   },
+   "Film 006": {
+    "film.mkv": 70
+   },
+   "Film 007": {
+    "film.mkv": 56
+   },
+   "Film 008": {
+    "film.mkv": 45
+   },
+   "Film 009": {
+    "film.mkv": 53
+   },
+   "Film 010": {
+    "film.mkv": 51
+   },
+   "Film 011": {
+    "film.mkv": 86
+   },
+   "Film 012": {
+    "film.mkv": 85
+   },
+   "Film 013": {
+    "film.mkv": 79
+   },
+   "Film 014": {
+    "film.mkv": 47
+   },
+   "Film 015": {
+    "film.mkv": 52
+   },
+   "Film 016": {
+    "film.mkv": 55
+   },
+   "Film 017": {
+    "film.mkv": 87
+   },
+   "Film 018": {
+    "film.mkv": 48
+   },
+   "Film 019": {
+    "film.mkv": 80
+   },
+   "Film 020": {
+    "film.mkv": 74
+   },
+   "Film 021": {
+    "film.mkv": 67
+   },
+   "Film 022": {
+    "film.mkv": 88
+   },
+   "Film 023": {
+    "film.mkv": 53
+   },
+   "Film 024": {
+    "film.mkv": 66
+   },
+   "Film 025": {
+    "film.mkv": 48
+   },
+   "Film 026": {
+    "film.mkv": 45
+   },
+   "Film 027": {
+    "film.mkv": 42
+   },
+   "Film 028": {
+    "film.mkv": 56
+   },
+   "Film 029": {
+    "film.mkv": 46
+   },
+   "Film 030": {
+    "film.mkv": 43
+   },
+   "Film 031": {
+    "film.mkv": 90
+   },
+   "Film 032": {
+    "film.mkv": 54
+   },
+   "Film 033": {
+    "film.mkv": 85
+   },
+   "Film 034": {
+    "film.mkv": 75
+   },
+   "Film 035": {
+    "film.mkv": 77
+   },
+   "Film 036": {
+    "film.mkv": 73
+   },
+   "Film 037": {
+    "film.mkv": 88
+   },
+   "Film 038": {
+    "film.mkv": 84
+   },
+   "Film 039": {
+    "film.mkv": 76
+   },
+   "Film 040": {
+    "film.mkv": 68
+   },
+   "Film 041": {
+    "film.mkv": 75
+   },
+   "Film 042": {
+    "film.mkv": 76
+   },
+   "Film 043": {
+    "film.mkv": 68
+   },
+   "Film 044": {
+    "film.mkv": 65
+   },
+   "Film 045": {
+    "film.mkv": 48
+   },
+   "Film 046": {
+    "film.mkv": 82
+   },
+   "Film 047": {
+    "film.mkv": 64
+   },
+   "Film 048": {
+    "film.mkv": 43
+   },
+   "Film 049": {
+    "film.mkv": 48
+   },
+   "Film 050": {
+    "film.mkv": 84
+   },
+   "Film 051": {
+    "film.mkv": 53
+   },
+   "Film 052": {
+    "film.mkv": 60
+   },
+   "Film 053": {
+    "film.mkv": 74
+   },
+   "Film 054": {
+    "film.mkv": 83
+   },
+   "Film 055": {
+    "film.mkv": 56
+   },
+   "Film 056": {
+    "film.mkv": 59
+   },
+   "Film 057": {
+    "film.mkv": 61
+   },
+   "Film 058": {
+    "film.mkv": 41
+   },
+   "Film 059": {
+    "film.mkv": 84
+   },
+   "Film 060": {
+    "film.mkv": 41
+   },
+   "Film 061": {
+    "film.mkv": 88
+   },
+   "Film 062": {
+    "film.mkv": 48
+   },
+   "Film 063": {
+    "film.mkv": 48
+   },
+   "Film 064": {
+    "film.mkv": 82
+   },
+   "Film 065": {
+    "film.mkv": 81
+   },
+   "Film 066": {
+    "film.mkv": 52
+   },
+   "Film 067": {
+    "film.mkv": 68
+   },
+   "Film 068": {
+    "film.mkv": 64
+   },
+   "Film 069": {
+    "film.mkv": 76
+   },
+   "Film 070": {
+    "film.mkv": 49
+   },
+   "Film 071": {
+    "film.mkv": 81
+   },
+   "Film 072": {
+    "film.mkv": 90
+   },
+   "Film 073": {
+    "film.mkv": 75
+   },
+   "Film 074": {
+    "film.mkv": 86
+   },
+   "Film 075": {
+    "film.mkv": 87
+   },
+   "Film 076": {
+    "film.mkv": 59
+   },
+   "Film 077": {
+    "film.mkv": 82
+   },
+   "Film 078": {
+    "film.mkv": 82
+   },
+   "Film 079": {
+    "film.mkv": 69
+   },
+   "Film 080": {
+    "film.mkv": 45
+   },
+   "Film 081": {
+    "film.mkv": 71
+   },
+   "Film 082": {
+    "film.mkv": 86
+   },
+   "Film 083": {
+    "film.mkv": 55
+   },
+   "Film 084": {
+    "film.mkv": 72
+   },
+   "Film 085": {
+    "film.mkv": 85
+   },
+   "Film 086": {
+    "film.mkv": 70
+   },
+   "Film 087": {
+    "film.mkv": 42
+   },
+   "Film 088": {
+    "film.mkv": 72
+   },
+   "Film 089": {
+    "film.mkv": 53
+   },
+   "Film 090": {
+    "film.mkv": 83
+   },
+   "Film 091": {
+    "film.mkv": 73
+   },
+   "Film 092": {
+    "film.mkv": 55
+   },
+   "Film 093": {
+    "film.mkv": 85
+   },
+   "Film 094": {
+    "film.mkv": 71
+   },
+   "Film 095": {
+    "film.mkv": 57
+   },
+   "Film 096": {
+    "film.mkv": 82
+   },
+   "Film 097": {
+    "film.mkv": 85
+   },
+   "Film 098": {
+    "film.mkv": 85
+   },
+   "Film 099": {
+    "film.mkv": 84
+   },
+   "Film 100": {
+    "film.mkv": 73
+   },
+   "Film 101": {
+    "film.mkv": 75
+   },
+   "Film 102": {
+    "film.mkv": 70
+   },
+   "Film 103": {
+    "film.mkv": 66
+   },
+   "Film 104": {
+    "film.mkv": 89
+   },
+   "Film 105": {
+    "film.mkv": 58
+   },
+   "Film 106": {
+    "film.mkv": 44
+   },
+   "Film 107": {
+    "film.mkv": 76
+   },
+   "Film 108": {
+    "film.mkv": 65
+   },
+   "Film 109": {
+    "film.mkv": 67
+   },
+   "Film 110": {
+    "film.mkv": 70
+   },
+   "Film 111": {
+    "film.mkv": 52
+   },
+   "Film 112": {
+    "film.mkv": 50
+   },
+   "Film 113": {
+    "film.mkv": 44
+   },
+   "Film 114": {
+    "film.mkv": 79
+   },
+   "Film 115": {
+    "film.mkv": 85
+   },
+   "Film 116": {
+    "film.mkv": 75
+   },
+   "Film 117": {
+    "film.mkv": 46
+   },
+   "Film 118": {
+    "film.mkv": 89
+   },
+   "Film 119": {
+    "film.mkv": 81
+   },
+   "Film 120": {
+    "film.mkv": 65
+   }
+  },
+  "Medien": {
+   "Hörbücher": 310,
+   "Podcasts": 88
+  },
+  "Archiv": {
+   "alte-platten": 4053
+  }
+ },
+ "/mnt/parity1": {
+  "snapraid.parity": 12590
+ }
+}

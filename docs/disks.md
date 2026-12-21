@@ -1,7 +1,7 @@
 # Disks and files
 
-The **Disks** page has two tabs: **SMART** for the health of every drive and **Mounts**,
-a configurator for `/etc/fstab`. **Files** in the navigation is a small file explorer for the data
+The **Disks** page has three tabs: **SMART** for the health of every drive, **Space** for the
+folders that fill it, and **Mounts**, a configurator for `/etc/fstab`. **Files** in the navigation is a small file explorer for the data
 areas.
 
 <img src="screenshot-disks.png" alt="Disks page: SMART verdict, temperature, hours and sector counters per disk, with advice" width="900">
@@ -24,8 +24,8 @@ Each card also shows what is mounted from that disk: partition → mount point �
 full it is (the bar turns yellow at 85 %, red at 90 % or when it is full within two weeks) and at
 what pace it fills up – "+1.8 TB a month · full in about 4 weeks", with a small line of the last
 30 days. A file system on RAID or LVM over several disks shows on each of them, "shared with sdb".
-A disk without a mounted partition links to **Mounts**; from 85 % there is a link to the folder in
-the file explorer.
+A disk without a mounted partition links to **Mounts**; **What uses the space?** leads to the
+[Space](#space) tab.
 
 The fill level comes from `statfs` of the mounted file systems, which only reads the kernel's
 numbers: no disk access, sleeping disks stay asleep. Quadeck keeps one value per file system and
@@ -125,6 +125,29 @@ link here. SMART problems also go out as [notifications](notifications.md).
 
 The page shows an install button with the command for your distribution. Without SMART, the
 storage card still shows usage and the file explorer works.
+
+## Space
+
+**Space** shows which folders use a disk, as rings like in Filelight: the open folder in the middle,
+its subfolders in the first ring, theirs in the next, four levels at once. The wider a segment, the
+more space it uses. A click on a segment opens that folder, also several levels further out; a click
+in the middle goes back up. The list next to it has the same entries by size and works with the
+keyboard and on a phone. In the data areas a button opens the folder in the [file explorer](#file-explorer).
+
+- **Scan** reads the size of every file with `du`, at idle priority (`nice`, `ionice -c 3`). It runs
+  only when you start it: on big hard disks it can take minutes, and it wakes a sleeping disk. It
+  goes on when you leave the page and can be cancelled.
+- The result is kept until the next scan (`/var/lib/quadeck-helper/space`, readable by root only), so
+  clicking around does not touch the disk. The page says how old it is.
+- Small entries are summed up as "smaller entries".
+- File systems outside the data areas, like the system disk, are shown and scanned only after the
+  [unlock](security.md#unlock).
+
+A scan stays on its file system: other disks mounted inside are left out, folders mounted twice count
+once, and so do hard links. On btrfs the mounted and nested subvolumes belong to it, the snapshots of
+snapper and Timeshift do not. When the folders and the fill level differ by more than 2 %, the page
+says so: metadata, snapshots and deleted files that are still open use space without a folder;
+compressed or shared data (reflinks) counts in full in every folder.
 
 ## Mounts (fstab)
 

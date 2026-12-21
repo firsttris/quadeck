@@ -20,6 +20,7 @@ import type { BuildInfo, PodmanConfigName, PodmanSettings, QuadletFile, RemovalP
 import type { SecretsState } from '~/shared/secrets'
 import type { ShareChange, SharePreview, ShareServiceAction, SharesState } from '~/shared/shares'
 import type { SmartReport } from '~/shared/smart'
+import type { SpaceState } from '~/shared/space'
 import type { SshChange, SshPreview, SshState } from '~/shared/ssh'
 import type { TerminalInfo } from '~/shared/terminal'
 import type { CalendarPreview, TimerAction, TimerSpec, TimersState } from '~/shared/timers'
@@ -197,6 +198,12 @@ export class HelperClient implements Privileged {
   }
   listDir(path: string) {
     return this.call<DirListing>('POST', '/files/list', { path }, 60_000)
+  }
+  diskSpace(token: string | undefined, mount: string, path: string) {
+    return this.call<SpaceState>('POST', '/space/state', { token, mount, path })
+  }
+  async diskSpaceScan(token: string | undefined, mount: string, action: 'scan' | 'cancel') {
+    await this.call('POST', '/space/scan', { token, mount, action })
   }
   async makeDir(token: string | undefined, path: string) {
     await this.call('POST', '/files/mkdir', { token, path })

@@ -1,9 +1,11 @@
+import { join } from 'node:path'
 import { verifyPassword } from '../auth'
 import { FixtureBackup, quadletContents, SystemBackup } from '../backup/backend'
 import { FixtureBoot, SystemBoot } from '../boot/backend'
 import { CaddyManager, FixtureCaddyHost, SystemCaddyHost } from '../caddy/backend'
 import { config } from '../config'
 import { FixtureFiles, SystemFiles } from '../files/backend'
+import { FixtureSpaceHost, SpaceScanner, SystemSpaceHost, spaceDir } from '../files/space'
 import { FixtureFstabHost, FstabManager, SystemFstabHost } from '../fstab/backend'
 import { FixtureHardware, SystemHardware } from '../hardware/collect'
 import { bilingual } from '../lang'
@@ -72,6 +74,7 @@ export function privileged(): Privileged {
             new CaddyManager(fixtures ? new FixtureCaddyHost(fixtures) : new SystemCaddyHost()),
             fixtures ? new FixtureBackup(quadletContents(podman)) : new SystemBackup({ self: selfArgv(), quadlets: quadletContents(podman) }),
             fixtures ? new FixturePower() : new SystemPower(),
+            fixtures ? new SpaceScanner(new FixtureSpaceHost(fixtures), join(config().dataDir, 'space')) : new SpaceScanner(new SystemSpaceHost(), spaceDir()),
           ),
         )
       : new HelperClient(config().helperSocket)

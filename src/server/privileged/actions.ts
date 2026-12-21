@@ -23,6 +23,7 @@ import type { PodmanConfigName } from '~/shared/quadlets'
 import type { SecretsState } from '~/shared/secrets'
 import type { ShareChange, ShareServiceAction, SharesState } from '~/shared/shares'
 import type { SmartReport } from '~/shared/smart'
+import type { SpaceState } from '~/shared/space'
 import type { SshChange, SshState } from '~/shared/ssh'
 import type { TerminalInfo } from '~/shared/terminal'
 import type { TimerAction, TimerSpec, TimersState } from '~/shared/timers'
@@ -104,6 +105,9 @@ export interface Privileged
   applySsh(token: string | undefined, change: SshChange): Promise<SshState>
   sshService(token: string | undefined, action: 'start' | 'restart' | 'enable'): Promise<SshState>
   smartSelfTest(token: string | undefined, disk: string, type: SelfTestType): Promise<SmartReport>
+  /** Which folders use the space of a mounted file system: the last scan. Outside the file explorer's areas only when unlocked. */
+  diskSpace(token: string | undefined, mount: string, path: string): Promise<SpaceState>
+  diskSpaceScan(token: string | undefined, mount: string, action: 'scan' | 'cancel'): Promise<void>
   makeDir(token: string | undefined, path: string): Promise<void>
   makeFile(token: string | undefined, path: string): Promise<void>
   renamePath(token: string | undefined, path: string, newName: string): Promise<void>

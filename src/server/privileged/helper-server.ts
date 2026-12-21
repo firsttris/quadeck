@@ -117,6 +117,12 @@ export const HELPER_ROUTES: Record<string, Handler> = {
     if (!DISK_NAME.test(str(b.disk) ?? '') || (b.type !== 'short' && b.type !== 'long')) throw new HttpError(400, msg(m.api_disks_diskTypeRequired))
     return p.smartSelfTest(str(b.token), str(b.disk)!, b.type)
   },
+  '/space/state': (b, p) => p.diskSpace(str(b.token), str(b.mount) ?? '', str(b.path) ?? ''),
+  '/space/scan': async (b, p) => {
+    if (b.action !== 'scan' && b.action !== 'cancel') throw new HttpError(400, msg(m.common_errors_unknownRequest))
+    await p.diskSpaceScan(str(b.token), str(b.mount) ?? '', b.action)
+    return { ok: true }
+  },
   '/files/roots': async (_b, p) => ({ data: await p.fileRoots() }),
   '/files/list': (b, p) => p.listDir(str(b.path) ?? ''),
   '/files/read': (b, p) => p.readTextFile(str(b.token), str(b.path) ?? ''),

@@ -11,6 +11,7 @@ import { config } from './server/config'
 import { db } from './server/db'
 import { checkExpectations, doctorReport, formatReport } from './server/doctor'
 import { SystemFiles } from './server/files/backend'
+import { SpaceScanner, SystemSpaceHost, spaceDir } from './server/files/space'
 import { FstabManager, SystemFstabHost } from './server/fstab/backend'
 import { SystemHardware } from './server/hardware/collect'
 import { installNoLang, installRequestLang, withRequestLang } from './server/lang'
@@ -283,6 +284,7 @@ export async function main(argv: string[], opts: MainOptions) {
           new CaddyManager(new SystemCaddyHost()),
           new SystemBackup({ self: selfArgv(), quadlets: quadletContents(podman) }),
           new SystemPower(),
+          new SpaceScanner(new SystemSpaceHost(), spaceDir()),
         ),
       )
       return
