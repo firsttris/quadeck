@@ -78,7 +78,7 @@ export function rowDetail(r: Row) {
   return u && u.description !== u.name ? u.description : ''
 }
 
-/** How the service starts: from its timer, a socket, at boot or by hand (switch for the boot). */
+/** How the service starts: from its timer, a socket, at boot or by hand (switch for the boot). Cut in the table (no wrapping there), wrapped on the service page. */
 export function StartCell({ row, readonly }: { row: Row; readonly: boolean }) {
   const guarded = useGuardedApi()
   const say = useToast()
@@ -97,7 +97,7 @@ export function StartCell({ row, readonly }: { row: Row; readonly: boolean }) {
         <span className="shrink-0 text-muted">
           <Glyph name="clock" size={14} />
         </span>
-        <span className="truncate">{text}</span>
+        <span className="overflow-hidden text-ellipsis wrap-anywhere">{text}</span>
       </span>
     )
   }
@@ -109,7 +109,7 @@ export function StartCell({ row, readonly }: { row: Row; readonly: boolean }) {
         <span className="shrink-0 text-muted">
           <Glyph name="plug" size={14} />
         </span>
-        <span className="truncate">{text}</span>
+        <span className="overflow-hidden text-ellipsis wrap-anywhere">{text}</span>
       </span>
     )
   }
