@@ -86,23 +86,30 @@ export function StartCell({ row, readonly }: { row: Row; readonly: boolean }) {
   const u = row.unit
   if (row.timer?.timer) {
     const t = row.timer.timer
+    // no calendar: it runs in intervals (OnUnitActiveSec), as Podman's healthchecks do
+    const text = t.calendar ? describeCalendar(t.calendar) : m.units_start_interval()
     return (
-      <span className="inline-flex items-center gap-1.5 text-[13px]" title={t.next ? m.units_nextRun({ when: relative(t.next) }) : undefined} suppressHydrationWarning>
-        <span className="text-muted">
+      <span
+        className="flex min-w-0 items-center gap-1.5 text-[13px]"
+        title={[text, row.timer.name, t.next && m.units_nextRun({ when: relative(t.next) })].filter(Boolean).join(' · ')}
+        suppressHydrationWarning
+      >
+        <span className="shrink-0 text-muted">
           <Glyph name="clock" size={14} />
         </span>
-        {t.calendar ? describeCalendar(t.calendar) : row.timer.name}
+        <span className="truncate">{text}</span>
       </span>
     )
   }
   if (row.socket) {
     const listen = row.socket.socket?.listen[0]?.replace(/ \((Stream|Datagram|SequentialPacket)\)$/, '')
+    const text = listen ? m.units_start_socketAt({ addr: listen }) : m.units_start_socket()
     return (
-      <span className="inline-flex items-center gap-1.5 text-[13px]" title={row.socket.name}>
-        <span className="text-muted">
+      <span className="flex min-w-0 items-center gap-1.5 text-[13px]" title={`${text} · ${row.socket.name}`}>
+        <span className="shrink-0 text-muted">
           <Glyph name="plug" size={14} />
         </span>
-        {listen ? m.units_start_socketAt({ addr: listen }) : m.units_start_socket()}
+        <span className="truncate">{text}</span>
       </span>
     )
   }
@@ -128,7 +135,7 @@ export function StartCell({ row, readonly }: { row: Row; readonly: boolean }) {
       }
     })
   return (
-    <label className="inline-flex items-center gap-2 text-[13px]">
+    <label className="flex w-fit items-center gap-2 text-[13px]">
       <input
         type="checkbox"
         role="switch"

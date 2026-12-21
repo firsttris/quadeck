@@ -106,20 +106,23 @@ function Services() {
           {filter === 'timer' ? (
             <TimersView />
           ) : (
-            <div className="panel relative overflow-x-auto" tabIndex={-1}>
-              <table className="tbl">
+            <div className="panel relative overflow-x-auto bg-panel-2 bg-none" tabIndex={-1}>
+              <table className="tbl rows">
                 <thead>
                   <tr>
-                    <th>{m.units_col_unit()}</th>
+                    <th className="w-full 2xl:w-[36%]">
+                      {/* takes the width the others leave, but never less than this; wide screens share it out */}
+                      <div className="min-w-[9rem] sm:min-w-[11rem]">{m.units_col_unit()}</div>
+                    </th>
                     <th className="hidden lg:table-cell">{m.units_col_type()}</th>
-                    <th className="hidden md:table-cell" title={m.units_autostartHelp()}>
+                    <th className="hidden lg:table-cell" title={m.units_autostartHelp()}>
                       {m.units_col_start()}
                     </th>
                     <th>{m.units_col_status()}</th>
-                    <th className="hidden xl:table-cell">{m.units_col_cpu()}</th>
-                    <th className="hidden sm:table-cell">{m.units_col_ram()}</th>
+                    <th className="hidden !text-right xl:table-cell">{m.units_col_cpu()}</th>
+                    <th className="hidden !text-right sm:table-cell md:max-lg:hidden">{m.units_col_ram()}</th>
                     <th className="hidden 2xl:table-cell">{m.units_col_since()}</th>
-                    <th className="max-sm:hidden">
+                    <th className="stick w-px max-sm:hidden">
                       <span className="sr-only">{m.units_col_actions()}</span>
                     </th>
                   </tr>
@@ -174,20 +177,20 @@ function ServiceRow({
   const items = useServiceMenu(row, () => setRemoving(true))
   return (
     <tr data-testid="unit-row">
-      <td>
+      <td className="max-w-0">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-raised text-subtle" aria-hidden="true">
             <Glyph name={kindGlyph(kind)} size={16} />
           </span>
-          <div className="min-w-0">
-            <div className="flex max-w-[13rem] min-w-0 items-center gap-2 lg:max-w-[22rem] 2xl:max-w-[28rem]">
-              <Link to="/units/$name" params={{ name: rowSlug(row) }} className="truncate font-mono text-[13px] font-medium text-fg hover:text-accent">
+          <div className="min-w-0 grow">
+            <div className="flex min-w-0 items-center gap-2">
+              <Link to="/units/$name" params={{ name: rowSlug(row) }} className="max-w-full shrink-0 truncate font-mono text-[13px] font-medium text-fg hover:text-accent">
                 {rowName(row)}
               </Link>
-              {c && u && c.name !== u.name.replace(/\.service$/, '') && <span className="chip">{c.name}</span>}
+              {c && u && c.name !== u.name.replace(/\.service$/, '') && <span className="chip min-w-0 truncate">{c.name}</span>}
             </div>
             {detail && (
-              <div title={detail} className={`max-w-[13rem] truncate text-[12px] lg:max-w-[22rem] 2xl:max-w-[28rem] ${failed(row) ? 'text-bad-fg' : 'text-muted'}`}>
+              <div title={detail} className={`truncate text-[12px] ${failed(row) ? 'text-bad-fg' : 'text-muted'}`}>
                 {detail}
               </div>
             )}
@@ -199,27 +202,29 @@ function ServiceRow({
           {kindLabel(kind)}
         </span>
       </td>
-      <td className="hidden md:table-cell">
-        <StartCell row={row} readonly={readonly} />
+      <td className="hidden lg:table-cell">
+        <div className="max-w-[14rem]">
+          <StartCell row={row} readonly={readonly} />
+        </div>
       </td>
       <td>
         <Pill tone={st.tone}>{st.label}</Pill>
       </td>
       <td className="hidden xl:table-cell">
         {c && c.state === 'running' ? (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-end gap-2">
             <Sparkline values={c.cpuHistory} />
-            <span className="w-12 font-mono text-[12px] tabular-nums">{c.cpu !== undefined ? `${num(c.cpu, c.cpu < 10 ? 1 : 0)} %` : '–'}</span>
+            <span className="w-12 text-right font-mono text-[12px] tabular-nums">{c.cpu !== undefined ? `${num(c.cpu, c.cpu < 10 ? 1 : 0)} %` : '–'}</span>
           </div>
         ) : (
-          <span className="text-muted">–</span>
+          <div className="text-right text-muted">–</div>
         )}
       </td>
-      <td className="hidden font-mono text-[12px] tabular-nums sm:table-cell">{bytes(memory)}</td>
+      <td className="hidden text-right font-mono text-[12px] tabular-nums sm:table-cell md:max-lg:hidden">{bytes(memory)}</td>
       <td className="hidden 2xl:table-cell" suppressHydrationWarning>
         {u ? age(u.since) : '–'}
       </td>
-      <td className="max-sm:hidden">
+      <td className="stick max-sm:hidden">
         <div className="flex justify-end gap-1.5">
           {!readonly && !noPrimary && (
             <BusyButton

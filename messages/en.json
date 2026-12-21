@@ -4463,6 +4463,7 @@
   "units_start_boot": "at boot",
   "units_start_manual": "by hand",
   "units_start_static": "by another unit",
+  "units_start_interval": "at intervals",
   "units_start_socket": "on connection",
   "units_start_socketAt": "on connection to {addr}",
   "units_menu_log": "Log",

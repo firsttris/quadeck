@@ -757,7 +757,7 @@ test.describe
     test('services: filters, one page per service, its log', async ({ page }) => {
       await login(page)
       await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste' }).click()
-      await expect(page.getByTestId('unit-row')).toHaveCount(16) // all: timers and sockets that start a listed service are part of its row
+      await expect(page.getByTestId('unit-row')).toHaveCount(17) // all: timers and sockets that start a listed service are part of its row
       await page
         .getByRole('group', { name: 'Filter' })
         .getByRole('link', { name: /^Container/ })
