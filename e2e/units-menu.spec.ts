@@ -174,3 +174,20 @@ test('service list: a healthcheck timer with its 80-character name does not wide
     expect(off).toBeLessThan(1.5)
   }
 })
+
+test('service list: next to a long service name the container name stays readable, in full in the tooltip', async ({ page }) => {
+  await login(page)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/units')
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+  const cell = page.getByTestId('unit-row').filter({ hasText: 'immich-server' }).getByRole('cell').first()
+  // Quadlet's default: the container of paperless-webserver.container is "systemd-paperless-webserver"
+  await cell.getByRole('link').evaluate((el) => {
+    el.textContent = 'paperless-webserver'
+  })
+  const chip = cell.getByText('immich-server', { exact: true })
+  // room for text beyond the chip's own 16 px of padding, and inside the column
+  expect(await chip.evaluate((el) => el.clientWidth - 16)).toBeGreaterThan(20)
+  expect(await chip.evaluate((el) => el.closest('td')!.getBoundingClientRect().right - el.getBoundingClientRect().right)).toBeGreaterThanOrEqual(13)
+  await expect(chip).toHaveAttribute('title', 'immich-server')
+})
