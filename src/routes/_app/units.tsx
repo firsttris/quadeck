@@ -184,10 +184,15 @@ function ServiceRow({
           </span>
           <div className="min-w-0 grow">
             <div className="flex min-w-0 items-center gap-2">
-              <Link to="/units/$name" params={{ name: rowSlug(row) }} className="max-w-full shrink-0 truncate font-mono text-[13px] font-medium text-fg hover:text-accent">
+              <Link to="/units/$name" params={{ name: rowSlug(row) }} className="truncate font-mono text-[13px] font-medium text-fg hover:text-accent">
                 {rowName(row)}
               </Link>
-              {c && u && c.name !== u.name.replace(/\.service$/, '') && <span className="chip min-w-0 truncate">{c.name}</span>}
+              {/* the chip gives way first, but keeps its first letters; then the name is cut */}
+              {c && u && c.name !== u.name.replace(/\.service$/, '') && (
+                <span className="chip min-w-12 shrink-[9999] truncate" title={c.name}>
+                  {c.name}
+                </span>
+              )}
             </div>
             {detail && (
               <div title={detail} className={`truncate text-[12px] ${failed(row) ? 'text-bad-fg' : 'text-muted'}`}>
