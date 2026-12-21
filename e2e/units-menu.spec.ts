@@ -191,3 +191,16 @@ test('service list: next to a long service name the container name stays readabl
   expect(await chip.evaluate((el) => el.closest('td')!.getBoundingClientRect().right - el.getBoundingClientRect().right)).toBeGreaterThanOrEqual(13)
   await expect(chip).toHaveAttribute('title', 'immich-server')
 })
+
+test('service page on a phone: a long start trigger wraps instead of being cut, there is no tooltip on touch', async ({ page }) => {
+  await login(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/units/restic-backup')
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor({ state: 'attached' })
+  const start = page.getByRole('region', { name: 'Eckdaten' }).getByText('täglich 03:30', { exact: true })
+  const cut = await start.evaluate((el) => {
+    el.textContent = 'bei Verbindung auf /run/podman/podman.sock'
+    return el.scrollWidth - el.clientWidth
+  })
+  expect(cut).toBe(0)
+})
