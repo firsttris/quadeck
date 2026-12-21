@@ -117,3 +117,73 @@ describe('manual links on a host Caddy serves', () => {
     expect(groups.flatMap((g) => g.items).find((s) => s.key === 'manual:2')!.probe).toBeUndefined()
   })
 })
+
+describe('checkUrl: when GET is (not) sent', () => {
+  it('does not retry with GET when HEAD runs out of time', async () => {
+    const { port, seen } = await serve(() => {})
+    const r = await checkUrl(`http://127.0.0.1:${port}/`, 400)
+    expect(r.health).toBe('bad')
+    expect(seen).toEqual(['HEAD /'])
+  })
+
+  it.each(['301 Moved Permanently', '302 Found', '401 Unauthorized', '403 Forbidden', '404 Not Found'])('HEAD %s → no GET', async (status) => {
+    const { port, seen } = await serve((_m, _p, socket) => reply(socket, status))
+    expect((await checkUrl(`http://127.0.0.1:${port}/`)).health).toBe('ok')
+    expect(seen).toEqual(['HEAD /'])
+  })
+
+  it('HEAD 405, GET streams forever → ends quickly with the GET status', async () => {
+    const { port } = await serve((method, _p, socket) => {
+      if (method === 'HEAD') return reply(socket, '405 Method Not Allowed')
+      socket.write('HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=f\r\nTransfer-Encoding: chunked\r\n\r\n')
+      const t = setInterval(() => socket.writable && socket.write('5\r\nframe\r\n'), 20)
+      socket.on('close', () => clearInterval(t))
+    })
+    const started = performance.now()
+    const r = await checkUrl(`http://127.0.0.1:${port}/stream`, 3000)
+    expect(r.health).toBe('ok')
+    expect(performance.now() - started).toBeLessThan(1000)
+  })
+})
+
+describe('manual link probe target', () => {
+  const probeFor = (candidates: { host: string; url: string; upstreams: string[] }[], url: string) =>
+    mergeServices({
+      candidates: candidates.map((c) => ({ ...c, provider: 'caddy' })),
+      containers: [],
+      manual: [{ id: 9, name: 'x', url, healthCheck: true }],
+      overrides: [],
+      httpHealth: new Map(),
+      localHosts: localHostSet([]),
+    })
+      .flatMap((g) => g.items)
+      .find((s) => s.key === 'manual:9')!.probe
+
+  it('longest path prefix wins, /addonsx is not /addons', () => {
+    const c = [
+      { host: 'h.invalid', url: 'https://h.invalid', upstreams: ['10.0.0.1:80'] },
+      { host: 'h.invalid', url: 'https://h.invalid/addons', upstreams: ['10.0.0.2:81'] },
+    ]
+    expect(probeFor(c, 'https://h.invalid/addons/mui/')).toBe('http://10.0.0.2:81/addons/mui/')
+    expect(probeFor(c, 'https://h.invalid/addons')).toBe('http://10.0.0.2:81/addons')
+    expect(probeFor(c, 'https://h.invalid/addonsx')).toBe('http://10.0.0.1/addonsx')
+  })
+
+  it('host is matched case-insensitively, fragment is dropped', () => {
+    expect(probeFor([{ host: 'h.invalid', url: 'https://h.invalid', upstreams: ['10.0.0.1:8080'] }], 'https://H.Invalid/a?b=1#frag')).toBe('http://10.0.0.1:8080/a?b=1')
+  })
+
+  it('keeps the probe on the upstream host for a path starting with //', () => {
+    const p = probeFor([{ host: 'h.invalid', url: 'https://h.invalid', upstreams: ['10.0.0.1:8080'] }], 'https://h.invalid//elsewhere.invalid/x')
+    expect(new URL(p!).host).toBe('10.0.0.1:8080')
+  })
+
+  it('a link on another port of the host is not the Caddy site', () => {
+    // Caddy serves https://nas.invalid (→ 10.0.0.1:8080); the link goes straight to port 5000 on that host.
+    expect(probeFor([{ host: 'nas.invalid', url: 'https://nas.invalid', upstreams: ['10.0.0.1:8080'] }], 'http://nas.invalid:5000/')).toBeUndefined()
+  })
+
+  it('http and https on the default port are the same Caddy site', () => {
+    expect(probeFor([{ host: 'h.invalid', url: 'https://h.invalid', upstreams: ['10.0.0.1:8080'] }], 'http://h.invalid/')).toBe('http://10.0.0.1:8080/')
+  })
+})
