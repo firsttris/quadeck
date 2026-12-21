@@ -1,7 +1,6 @@
 # Start page and apps
 
-**Start** is the first page: what needs attention (failed services, one line each with the reason,
-the log and a restart), the apps, gauges for the host, storage, the next timers and your shares, plus whatever you add from the
+**Start** is the first page: the apps, gauges for the host, storage, the next timers and your shares, plus whatever you add from the
 [widget catalog](#adding-widgets). Everything on it is discovered; the layout, the widgets, the
 tiles and the links are the only things you edit.
 
@@ -71,7 +70,7 @@ the same card as the discovered services and are edited in the same dialog.
 
 ### Editing a service
 
-In edit mode (**Edit** or the `E` key) a click on a tile opens **Edit <name>**: name,
+In edit mode (**Customize** or the `E` key) a click on a tile opens **Edit <name>**: name,
 group, URL and icon (with a search over the dashboard-icons collection) override the discovery,
 empty fields follow it. Tiles can be pinned (always first in their group) and hidden; hidden
 services are listed in the edit bar so they can be shown again.
@@ -125,9 +124,10 @@ sensor the card says so instead of showing zero.
 
 ## Failed units
 
-Units in the `failed` state appear at the top of the overview with the reason systemd recorded:
-OOM kill with the memory limit that was hit, exit code, signal, timeout, start limit. **Restart**
-restarts the unit through systemd after a confirmation; **Show journal** opens its journal.
+The red number next to **Services** in the navigation counts the units in the `failed` state (on
+phones a red dot on the menu button). The services page lists them with the reason systemd recorded:
+OOM kill with the memory limit that was hit, exit code, signal, timeout, start limit. To see problems
+on the start page as well, add the **Notifications** widget.
 
 ## Storage card
 
@@ -149,7 +149,7 @@ red dot means the last run of the triggered service failed. **All** opens the ti
 ## Layout editing
 
 The overview starts with a finished layout. It has no title of its own (the navigation and the host
-card already say where you are), so the widgets start at the top. **Edit** in the top-right corner
+card already say where you are), so the widgets start at the top. **Customize** in the top bar
 (or `E`, or *Edit the overview* in the command palette) edits it on two levels:
 
 - **Widgets** (CPU, RAM, temperature, network, GPU, power, services, storage, timers, shares and

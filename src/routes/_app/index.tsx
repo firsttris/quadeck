@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { actionBusyLabel, useActions } from '~/components/Actions'
 import { BusyButton, useBusy } from '~/components/Busy'
 import {
   AlertsWidget,
@@ -20,10 +19,11 @@ import { Glyph } from '~/components/Glyph'
 import { MetricCard, type MetricCardId, MetricDialog } from '~/components/MetricCards'
 import { ConfirmDialog } from '~/components/Modal'
 import { HiddenServices, Services, useEditKey } from '~/components/Services'
-import { Dot, Pill } from '~/components/Status'
+import { Dot } from '~/components/Status'
 import { useToast } from '~/components/Toast'
 import { type CatalogEntry, type CatalogKind, type Configurable, NoteDialog, NoteWidget, WidgetCatalog, WidgetSettingsDialog, widgetName } from '~/components/Widgets'
 import { api } from '~/lib/api'
+import { setEditMode, toggleEditMode, useEditMode } from '~/lib/edit-mode'
 import { calendarLabel, diskSize, pct, relative } from '~/lib/format'
 import { useMetricHistory } from '~/lib/history'
 import { useLive } from '~/lib/live'
@@ -32,7 +32,7 @@ import { m } from '~/paraglide/messages'
 import type { DashboardLayout, GridItem, IconSize, LayoutScope } from '~/shared/layout'
 import type { PluginInfo } from '~/shared/plugins'
 import type { Disk, Share, Snapshot, Unit } from '~/shared/types'
-import { failureReason, healthcheckContainerId, unitLabel } from '~/shared/units'
+import { healthcheckContainerId } from '~/shared/units'
 import { BUILTIN_CARDS, type BuiltinCard, defaultConfig, INSTANCE_KINDS, type InstanceKind, isBuiltinCard, WIDGETS, type WidgetInstance } from '~/shared/widgets'
 
 export const Route = createFileRoute('/_app/')({
@@ -116,13 +116,14 @@ function Overview() {
   const { snapshot } = useLive()
   const initial = Route.useLoaderData()
   const [layout, setLayout] = useState<DashboardLayout>(initial)
-  const [editing, setEditing] = useState(false)
+  const editing = useEditMode()
+  useEffect(() => () => setEditMode(false), []) // leaving the page ends it
   const say = useToast()
   const { edit } = Route.useSearch()
   const navigate = Route.useNavigate()
   useEffect(() => {
     if (!edit) return
-    setEditing(true)
+    setEditMode(true)
     void navigate({ search: {}, replace: true })
   }, [edit, navigate])
   const instance = (id: string) => layout.widgets.find((w) => w.id === id)
@@ -137,10 +138,9 @@ function Overview() {
     if (w) return widgetName(w.kind)
     return isBuiltinCard(id) ? widgetName(id) : id
   }
-  const failed = snapshot.units.filter((u) => u.active === 'failed')
   const pluginTitles = usePluginTitles(layout.widgets.some((w) => w.kind === 'plugin'))
 
-  useEditKey(() => setEditing((v) => !v))
+  useEditKey(toggleEditMode)
 
   const save = useCallback(
     (scope: LayoutScope, bp: string, items: GridItem[]) => {
@@ -283,18 +283,9 @@ function Overview() {
 
   return (
     <>
-      {/* No visible title: the navigation and the host card already say where this is, the widgets
-          get the room. One slim row with the edit button; the host name only on phones, which
-          have no sidebar. */}
-      <header className="-mt-1.5 -mb-1 flex min-h-[30px] flex-wrap items-center gap-2">
-        <h1 className="sr-only">{m.overview_title()}</h1>
-        {/* Failed services share this row instead of a box of their own above the cards. */}
-        {failed.length > 0 && <Attention units={failed} snapshot={snapshot} />}
-        <button type="button" className={`btn sm ml-auto ${editing ? 'primary' : ''}`} onClick={() => setEditing(!editing)} aria-pressed={editing} title={m.overview_edit_toggleTitle()}>
-          <Glyph name={editing ? 'check' : 'edit'} size={14} strokeWidth={2} />
-          {editing ? m.overview_edit_done() : m.overview_edit_edit()}
-        </button>
-      </header>
+      {/* No visible title: the navigation and the top bar (which also has the edit button) already say
+          where this is, the widgets get the room. Failed services: the badge in the navigation. */}
+      <h1 className="sr-only">{m.overview_title()}</h1>
       {editing && (
         <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-accent/35 bg-accent/8 px-[14px] py-[10px] text-[13px] text-accent-soft" role="status">
           <span className="grow">{m.overview_edit_help()}</span>
@@ -387,54 +378,6 @@ function usePluginTitles(any: boolean): Record<string, string> {
       .catch(() => {})
   }, [any])
   return titles
-}
-
-// ---------- what needs attention ----------
-
-/** Failed services, one line each, with the reason and what to do: the first thing on the page. */
-function Attention({ units, snapshot }: { units: Unit[]; snapshot: Snapshot }) {
-  const { run, busy, busyAction, readonly } = useActions()
-  // One line per failed unit; past the first, the others wait behind "+N more" so the row stays slim.
-  const [all, setAll] = useState(false)
-  const shown = all ? units : units.slice(0, 1)
-  return (
-    <div className="attention" role="group" aria-label={m.overview_alert_list()}>
-      {shown.map((unit) => {
-        const reason = failureReason(unit)
-        const container = snapshot.containers.find((c) => c.unit === unit.name)
-        const name = unit.name.replace(/\.service$/, '')
-        const label = unit.healthcheck ? unitLabel(unit) : name
-        const detail = `${relative(unit.since)} · ${reason ?? m.overview_alert_stateFailed()}${container && container.name !== name ? ` · ${m.overview_alert_container({ name: container.name })}` : ''}`
-        return (
-          <section key={unit.name} className="attention-row" aria-label={m.overview_alert_label({ name: unitLabel(unit) })}>
-            <Pill tone="bad">{m.overview_alert_pill()}</Pill>
-            <span className="attention-text" title={`${label} · ${detail}`} suppressHydrationWarning>
-              <Link to="/units/$name" params={{ name }} className="font-mono font-medium text-fg hover:text-accent">
-                {label}
-              </Link>
-              <span className="text-subtle" suppressHydrationWarning>
-                {' · '}
-                {detail}
-              </span>
-            </span>
-            <Link to="/units/$name" params={{ name }} search={{ tab: 'log' }} className="btn sm">
-              {m.overview_alert_showJournal()}
-            </Link>
-            {!readonly && (
-              <BusyButton className="btn sm" busy={busy === unit.name} busyLabel={actionBusyLabel(busyAction ?? 'restart')} onClick={() => run('restart', { kind: 'unit', name: unit.name })}>
-                {m.common_restart()}
-              </BusyButton>
-            )}
-          </section>
-        )
-      })}
-      {units.length > 1 && (
-        <button type="button" className="btn sm self-start" aria-expanded={all} onClick={() => setAll(!all)}>
-          {all ? m.overview_alert_less() : m.overview_alert_more({ count: units.length - 1 })}
-        </button>
-      )}
-    </div>
-  )
 }
 
 // ---------- storage ----------

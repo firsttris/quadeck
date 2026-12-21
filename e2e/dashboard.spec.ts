@@ -35,13 +35,14 @@ test.describe
       await page.getByRole('button', { name: 'Passwort festlegen' }).click()
       await expect(page).toHaveURL('/')
 
-      // no visible title: the page starts with what needs attention (the heading is there for screen readers)
+      // no visible title: the page starts with the widgets (the heading is there for screen readers)
       await expect(page.getByRole('heading', { name: 'Start', level: 1 })).toHaveCount(1)
       // the top bar has the host
       await expect(page.getByRole('banner').getByRole('link', { name: /nas-01/ })).toBeVisible()
-      // What needs attention: the OOM-killed Quadlet, one line with the reason
-      const alarm = page.getByRole('region', { name: 'Fehlgeschlagen: immich-ml.service' })
-      await expect(alarm).toContainText('OOM-Kill: Speicherlimit MemoryMax=2G erreicht')
+      await expect(page.getByRole('banner').getByRole('button', { name: 'Anpassen' })).toBeVisible()
+      // failed services are not on the page, only counted in the navigation
+      await expect(page.locator('main').getByText('OOM-Kill')).toHaveCount(0)
+      await expect(page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste' }).locator('.nav-badge')).toHaveText(/^[1-9]/)
       // Services discovered from Caddy and matched to containers
       const tiles = page.getByTestId('service-tile')
       await expect(tiles.filter({ hasText: 'Jellyfin' })).toHaveAttribute('href', 'https://jellyfin.home.example')
@@ -151,16 +152,18 @@ test.describe
       await expect(page.getByTestId('unit-row').filter({ hasText: 'docker.io/library/caddy' })).toContainText('läuft')
     })
 
-    test('restart a failed unit from the attention list goes through systemd after confirmation', async ({ page }) => {
+    test('restart a failed unit from the services page goes through systemd after confirmation', async ({ page }) => {
       await login(page)
-      const alarm = page.getByRole('region', { name: 'Fehlgeschlagen: immich-ml.service' })
-      await alarm.getByRole('button', { name: 'Neu starten' }).click()
+      await page.goto('/units?filter=failed')
+      const row = page.getByTestId('unit-row').filter({ hasText: 'immich-ml' })
+      await expect(row).toContainText('OOM-Kill: Speicherlimit MemoryMax=2G erreicht')
+      await row.getByRole('button', { name: 'immich-ml.service neu starten' }).click()
       await unlock(page)
       const dialog = page.getByRole('dialog')
       await expect(dialog).toContainText('systemctl restart immich-ml.service')
       await dialog.getByRole('button', { name: 'Neu starten' }).click()
       await expect(page.getByRole('status')).toContainText('immich-ml.service neu gestartet (systemctl restart)')
-      await expect(alarm).toHaveCount(0) // pushed via SSE
+      await expect(row).toHaveCount(0) // pushed via SSE
     })
 
     test('container with Quadlet unit is stopped via systemd, container without unit via Podman', async ({ page }) => {
