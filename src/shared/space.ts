@@ -234,19 +234,27 @@ const join = (dir: string, rest: string) => (rest ? (dir === '/' ? rest : `${dir
  * Subvolumes mounted at their own place (/home on @home) belong to the disk and stay in.
  */
 export function mountsToSkip(mounts: MountEntry[], target: MountEntry): string[] {
-  const included = [target]
-  const skip: string[] = []
   const below = mounts.filter((x) => x.mount !== target.mount && inside(x.mount, target.mount)).sort((a, b) => a.mount.length - b.mount.length)
-  for (const x of below) {
-    if (skip.some((s) => inside(x.mount, s))) continue
-    const twice = included.some((i) => {
-      if (inside(x.root, i.root)) return join(i.mount, i.root === '/' ? (x.root === '/' ? '' : x.root) : x.root.slice(i.root.length)) !== x.mount
-      return inside(i.root, x.root)
-    })
-    if (x.dev !== target.dev || twice) skip.push(x.mount)
-    else included.push(x)
+  const others: string[] = []
+  for (const x of below) if (x.dev !== target.dev && !others.some((s) => inside(x.mount, s))) others.push(x.mount)
+  // the largest part of the file system first: /home (@home) counts, not a folder of it bound to /srv
+  let same = below.filter((x) => x.dev === target.dev && !others.some((s) => inside(x.mount, s))).sort((a, b) => a.root.length - b.root.length)
+  for (;;) {
+    const included = [target]
+    const twice: string[] = []
+    for (const x of same) {
+      const counted = included.some((i) => {
+        if (inside(x.root, i.root)) return join(i.mount, i.root === '/' ? (x.root === '/' ? '' : x.root) : x.root.slice(i.root.length)) !== x.mount
+        return inside(i.root, x.root)
+      })
+      if (counted) twice.push(x.mount)
+      else included.push(x)
+    }
+    // what is mounted inside a folder left out is not scanned there, so it must not stand in for another place
+    const reached = same.filter((x) => !twice.some((s) => s !== x.mount && inside(x.mount, s)))
+    if (reached.length === same.length) return [...others, ...twice]
+    same = reached
   }
-  return skip
 }
 
 /** Folders of snapshot tools: the same data again and again, `du` would count it every time. */
