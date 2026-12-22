@@ -48,9 +48,10 @@ Also as a website with search: **https://firsttris.github.io/quadeck/**
 Quadeck works like a desktop. The **start page** is the desktop itself: your apps and widgets on the
 wallpaper. The **dock** at the bottom of every page has Quadeck's own apps; a red number on an icon
 counts what needs attention there (failed services, disks with a finding, failed or overdue
-backups). An app opens over the desktop and fills the screen between the top bar and the dock; its
-header has the app's sections, and the × leads back to the start page, like the Quadeck logo at the
-top left. Pages keep their own addresses, so bookmarks and the browser's back button work as usual.
+backups). An app opens as a window on the desktop, with the wallpaper dimmed and blurred around it;
+below 1280 px and on phones it fills the screen between the top bar and the dock. Its header has the
+app's sections, and the × leads back to the start page, like the Quadeck logo at the top left.
+Pages keep their own addresses, so bookmarks and the browser's back button work as usual.
 
 The bar above every page shows the host and its connection (a click opens *Hardware*), the search
 (**Ctrl+K**), a running job, the unlock and the time. On a phone the bar keeps the icons and the

@@ -359,6 +359,35 @@
   .window-close {
     margin-left: auto;
   }
+  /* Large screens: a window in the middle of the desktop, as wide as its content, with the wallpaper
+     dimmed and out of focus around it. It scrolls with the page and ends above the dock. */
+  @media (min-width: 1280px) {
+    .window {
+      --gap: 16px;
+      --side: max(24px, (100vw - 1680px) / 2);
+      width: min(1680px, 100% - 48px);
+      margin: var(--gap) auto 98px;
+      border: 1px solid rgb(255 255 255 / 0.14);
+      border-radius: 14px;
+      box-sizing: border-box;
+      background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+      box-shadow: 0 24px 70px rgb(0 0 0 / 0.5);
+      transform-origin: calc(var(--from-x, 50vw) - var(--side)) calc(var(--from-y, 60vh) - 52px - var(--gap));
+    }
+    .window::before {
+      background: rgb(6 11 18 / 0.25);
+    }
+    .window .page {
+      min-height: calc(100dvh - 52px - var(--gap) - var(--head) - 100px);
+      padding-bottom: 24px;
+    }
+    .window-head {
+      border-radius: 13px 13px 0 0;
+    }
+    .shell[data-open] .wallpaper {
+      filter: blur(8px);
+    }
+  }
   @media (min-width: 768px) {
     .window-head {
       padding-inline: 28px 20px;
