@@ -1,33 +1,23 @@
 <div align="center">
 
-<h1>Run your home server, not a platform.</h1>
+<h1>Quadeck</h1>
 
-<img src="docs/screenshot-dashboard.png" alt="Quadeck start page: the apps discovered from Caddy and Quadlets on the wallpaper, gauges for CPU, RAM, temperature and network with history, the Updates and Backups widgets, the dock with Quadeck's own apps" width="900">
+<h3>A desktop for your server</h3>
 
-**Self-hosted web UI for Podman Quadlets and systemd: the dashboard and server console for your home server.**
-
-Containers, Quadlets, systemd, updates, disks, backups, shares, users, network and reverse proxy in one place.
-One binary on the host, on the distribution you already run. No container, no socket mounts, nothing to configure.
+Manage containers, updates, disks, backups and your network from the browser.<br>
+Built on Podman Quadlets and systemd, on the Linux distribution you already run.
 
 [![CI](https://github.com/firsttris/quadeck/actions/workflows/ci.yml/badge.svg)](https://github.com/firsttris/quadeck/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/firsttris/quadeck?logo=github&label=release)](https://github.com/firsttris/quadeck/releases/latest)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Fquadeck-4f46e5?logo=zensical&logoColor=white)](https://firsttris.github.io/quadeck/)
-[![Platforms](https://img.shields.io/badge/platform-x64%20%7C%20arm64%20%7C%20musl-lightgrey)](https://github.com/firsttris/quadeck/releases/latest)
-[![Podman](https://img.shields.io/badge/Podman-Quadlets-892ca0?logo=podman&logoColor=white)](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html)
 
-[Why?](#why-quadeck) •
+[Tour in pictures](https://firsttris.github.io/quadeck/) •
 [Features](#features) •
 [Quick start](#quick-start) •
 [FAQ](#faq) •
-[Documentation](https://firsttris.github.io/quadeck/) •
-[Development](#development)
+[Documentation](https://firsttris.github.io/quadeck/overview.html)
 
-🖼️ **[Tour in pictures](https://firsttris.github.io/quadeck/)**: services, Quadlet editor, updates, disks, backups and more, without installing anything
-
-🤖 **Let an agent set it up**: give Claude Code or another coding agent this repository and SSH access to your server, see [Quick start](#quick-start)
-
-<sub>Deutsch: Quadeck ist die Weboberfläche für Podman-Quadlets und systemd auf deinem Heimserver: Container, Updates, Festplatten, Backups, Freigaben und Netzwerk an einem Ort. Die Oberfläche und die Benachrichtigungen gibt es auf Deutsch und Englisch, die [Dokumentation](https://firsttris.github.io/quadeck/) auf Englisch.</sub>
+<img src="docs/screenshot-dashboard.png" alt="Quadeck start page: the apps discovered from Caddy and Quadlets on the wallpaper, gauges for CPU, RAM, temperature and network with history, the Updates and Backups widgets, the dock with Quadeck's own apps" width="900">
 
 </div>
 
@@ -38,48 +28,49 @@ One binary on the host, on the distribution you already run. No container, no so
 
 ## Why Quadeck?
 
-**Your server stays plain Linux.** 🐧
+Podman Quadlets are a clean way to run containers on a server: plain files, started and supervised by systemd. Quadeck
+adds the interface for them, and for the rest of the server.
 
-Podman Quadlets are the clean way to run containers on a home server: plain files, started and supervised by
-systemd. What they lack is a face. Quadeck is that face, plus the rest of the server around it, without an app store,
-a container platform or a second source of truth.
+- **A desktop in the browser:** your apps as icons on the start page, widgets for load, updates and backups, and a dock
+  with Quadeck's own apps for files, services, disks, backups, updates, network and terminal. Arrange it the way you
+  like; on a phone it becomes a home screen.
+- **The whole server in one place:** containers and services, updates, disks, backups, shares, users, SSH, network and
+  reverse proxy.
+- **Standard Linux underneath:** changes go into the usual units and config files. If you remove Quadeck, everything
+  keeps running.
+- **Checked before it is saved:** Podman's own generator checks every Quadlet, systemd every unit.
+- **Separated privileges:** the web app runs without root. A small root helper with a fixed list of actions makes the
+  changes, after an unlock with a Linux administrator's password. See
+  [Security](https://firsttris.github.io/quadeck/security.html).
 
-**For whom?** Anyone running one home server, homelab box or NAS with Podman on a regular distribution: Arch, Fedora,
-Debian, Ubuntu, openSUSE and more, on x64 or a 64-bit Raspberry Pi. Not for clusters.
-
-- **Quadlets with a face**: start, stop, edit and watch your containers and units; every Quadlet change is checked by
-  Podman's own generator before it is saved
-- **The whole server in one place**: disks and SMART, updates, backups, users, Samba/NFS, SSH, network and reverse proxy
-- **Plain Linux underneath**: changes go into the usual units and config files, so you can leave at any time and
-  nothing breaks
-- **Safe by design**: an unprivileged web app and a small root helper with a fixed list of actions; every change needs
-  the unlock with a Linux administrator password, see [Security](https://firsttris.github.io/quadeck/security.html)
+Quadeck is made for a single server, such as a home server, homelab machine or NAS, with x64 or 64-bit ARM (Raspberry Pi
+included). It does not manage clusters.
 
 ## Features
 
-One line per area; the details are on the linked page of the [documentation](https://firsttris.github.io/quadeck/).
+The details are on the linked page of the [documentation](https://firsttris.github.io/quadeck/).
 
-| Area | What Quadeck does |
+| Area | What you can do |
 |---|---|
-| 📊 [Start page](https://firsttris.github.io/quadeck/dashboard.html) | Your apps as icons with health checks, and widgets: CPU, RAM, temperature, network, GPU and power with history, updates, backups, single disks, the busiest containers, LAN devices with Wake-on-LAN, speed test, SSH logins, notes, link groups and your own widgets from [plugins](https://firsttris.github.io/quadeck/plugins.html) |
-| 📦 [Services and Quadlets](https://firsttris.github.io/quadeck/quadlets.html) | One list of everything systemd runs, a page per service with configuration, log and usage, CPU and RAM per container over 30 days, healthcheck units under their container's name, a Quadlet editor (form or text) checked by the real generator, templates, docker-compose import; images and volumes with what uses them, cleanup with a preview, Podman secrets |
-| ⚙️ [systemd and timers](https://firsttris.github.io/quadeck/systemd.html) | Edit any unit through overrides, verified before saving; timers with a schedule builder as the cron replacement |
-| 📜 [Journal](https://firsttris.github.io/quadeck/dashboard.html#journal) | Follow units live or search the whole system journal by time range, boot, unit, program, priority and full text, with every field of an entry |
-| ⬆️ [Updates](https://firsttris.github.io/quadeck/updates.html) | pacman (with AUR), apt, dnf, zypper, apk, rpm-ostree and container images as live jobs; reboot hints and Arch news |
-| 🥾 [Boot](https://firsttris.github.io/quadeck/updates.html#boot-and-reboot) | Reboot, boot once into another entry, edit systemd-boot entries with every kernel parameter explained, second kernel on Arch |
-| 🛟 [Backups](https://firsttris.github.io/quadeck/backups.html) | restic to a second disk, NAS, B2/S3 or a REST server, retention chosen by how far back you want to go, snapshots to browse and restore; a rest-server for your other Linux computers, set up with a one-line script, with a warning when one falls behind |
-| 💽 [Disks and files](https://firsttris.github.io/quadeck/disks.html) | SMART health with plain advice and a year of history, standby time and spin-ups, usage with a 30-day trend and a warning before a disk is full, rings that show which folders use the space, an fstab editor that checks every change; a two-pane file explorer that edits text, handles archives and previews photos, PDFs and videos |
-| 🌐 [Network and reverse proxy](https://firsttris.github.io/quadeck/network.html) | Interfaces, LAN devices (vendor, services, Wake-on-LAN, alert on new ones), ports with the container behind them, firewall; Caddy domains in a dialog |
-| 🚀 [Speed test](https://firsttris.github.io/quadeck/network.html#speed-test) | Device ↔ server and server ↔ internet with a live gauge in Mbit/s and MB/s; optional daily runs with a graph and an alert when the line gets slow |
-| 🔐 [Users](https://firsttris.github.io/quadeck/users.html) · [Shares](https://firsttris.github.io/quadeck/shares.html) · [SSH](https://firsttris.github.io/quadeck/ssh.html) | Accounts and groups, SMB and NFS shares, SSH keys and hardening with a lock-out guard |
-| 🖥️ [Terminal](https://firsttris.github.io/quadeck/terminal.html) | A shell on the server and inside containers in the browser: off by default, bound to the unlock, home network only |
-| 🔔 [Notifications](https://firsttris.github.io/quadeck/notifications.html) | ntfy, Gotify, Telegram, e-mail or webhook when something fails, a disk fills up, the internet is slow or updates are waiting; in the language you use Quadeck in |
+| 📊 [Start page](https://firsttris.github.io/quadeck/dashboard.html) | Your apps with their health, and widgets you arrange yourself |
+| 📦 [Services and Quadlets](https://firsttris.github.io/quadeck/quadlets.html) | Start, stop and edit containers and services, with logs and usage; compose import |
+| ⚙️ [systemd and timers](https://firsttris.github.io/quadeck/systemd.html) | Edit units through overrides and schedule jobs |
+| 📜 [Journal](https://firsttris.github.io/quadeck/dashboard.html#journal) | Follow logs live or search the whole system journal |
+| ⬆️ [Updates](https://firsttris.github.io/quadeck/updates.html) | System packages and container images, with live output |
+| 🥾 [Boot](https://firsttris.github.io/quadeck/updates.html#boot-and-reboot) | Reboot, boot once into another entry, edit systemd-boot entries |
+| 🛟 [Backups](https://firsttris.github.io/quadeck/backups.html) | Back up this server and your other Linux computers with restic, browse and restore |
+| 💽 [Disks and files](https://firsttris.github.io/quadeck/disks.html) | Disk health in plain words, what uses the space, mounts and a file explorer |
+| 🌐 [Network and reverse proxy](https://firsttris.github.io/quadeck/network.html) | Devices, ports, firewall and Caddy domains |
+| 🚀 [Speed test](https://firsttris.github.io/quadeck/network.html#speed-test) | From your device to the server and from the server to the internet |
+| 🔐 [Users](https://firsttris.github.io/quadeck/users.html) · [Shares](https://firsttris.github.io/quadeck/shares.html) · [SSH](https://firsttris.github.io/quadeck/ssh.html) | Accounts and groups, SMB and NFS shares, SSH keys and hardening |
+| 🖥️ [Terminal](https://firsttris.github.io/quadeck/terminal.html) | A shell on the server and in containers; off by default |
+| 🔔 [Notifications](https://firsttris.github.io/quadeck/notifications.html) | ntfy, Gotify, Telegram, e-mail or webhook when something needs attention |
+| 🧩 [Plugins](https://firsttris.github.io/quadeck/plugins.html) | Your own widgets for the start page |
 
-Also: power usage and its cost, [hardware details](https://firsttris.github.io/quadeck/hardware.html) (memory slots,
-GPU passthrough, stable USB paths), a command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>), five color themes and three
-animation levels, English and German, installable on a phone's home screen, login with a
-[passkey](https://firsttris.github.io/quadeck/security.html#login), a read-only mode and an unlock that expires after
-15 minutes.
+Also included: [hardware details](https://firsttris.github.io/quadeck/hardware.html), a command palette
+(<kbd>Ctrl</kbd>+<kbd>K</kbd>), color themes, login with a
+[passkey](https://firsttris.github.io/quadeck/security.html#login), a read-only mode, and an interface in English and
+German.
 
 ## Screenshots
 
@@ -110,8 +101,8 @@ animation levels, English and German, installable on a phone's home screen, logi
 
 ## Quadeck and the alternatives
 
-Good tools exist for neighbouring jobs. Quadeck is for one home server that runs its containers as
-**Podman Quadlets** under systemd, on the distribution you already have.
+Quadeck is for a single server that runs its containers as **Podman Quadlets** under systemd, on the distribution you
+already have. How it compares with other tools:
 
 | | What it is | Where Quadeck differs |
 |---|---|---|
@@ -138,7 +129,7 @@ Pick the way that suits your server:
 
 - **By hand:** binary, user and units step by step under
   [Manual installation](https://firsttris.github.io/quadeck/installation.html#manual-installation).
-- **From an agent:** give Claude Code or another coding agent this repository and SSH access to your server and say:
+- **With a coding agent:** give Claude Code or another agent this repository and SSH access to your server and say:
   "Install Quadeck on my server following the [installation guide](https://firsttris.github.io/quadeck/installation.html)."
 
 Then open the printed link **http://\<host\>:8484/setup?token=…** and set your admin password. Behind a reverse proxy
