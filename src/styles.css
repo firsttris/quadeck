@@ -806,6 +806,11 @@
   height: 100%;
   overflow: auto;
 }
+/* A tile dragged past the edge of its card: no scrollbars, they would take width from the tile grid
+   and change its columns in the middle of the drag. */
+.grid-item-scroll:has(.react-draggable-dragging) {
+  overflow: hidden;
+}
 .grid-item.card {
   background: linear-gradient(180deg, var(--color-panel), var(--color-panel-2));
   border: 1px solid var(--color-edge);
