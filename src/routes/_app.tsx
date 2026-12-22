@@ -148,8 +148,8 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
       <span className="grow" />
       <button type="button" className="searchbtn" onClick={onSearch} aria-keyshortcuts="Control+K" aria-label={m.shell_bar_search()}>
         <Glyph name="search" size={15} strokeWidth={2} />
-        <span className="grow text-left max-md:hidden">{m.shell_bar_searchFull()}</span>
-        <kbd className="max-md:hidden">{m.shell_bar_searchKey()}</kbd>
+        <span className="min-w-0 grow truncate text-left max-md:hidden">{m.shell_bar_searchFull()}</span>
+        <kbd className="shrink-0 whitespace-nowrap max-md:hidden">{m.shell_bar_searchKey()}</kbd>
       </button>
       <JobChip />
       <EditButton />
