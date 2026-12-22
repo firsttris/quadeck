@@ -1169,39 +1169,39 @@
     grid-row: var(--place);
   }
 }
-/* PAGE_GRID in lib/desktop-grid.ts plus the page's padding */
+/* PAGE_GRID in lib/desktop-grid.ts plus the page's padding. Only the page's own grid (.wide): the grids of the groups in it inherit its variables. */
 @media (min-width: 1816px) {
-  .ssr-grid {
+  .ssr-grid.wide {
     grid-template-columns: repeat(var(--cols-xl, var(--cols)), minmax(0, 1fr));
   }
-  .ssr-grid > * {
+  .ssr-grid.wide > * {
     grid-column: var(--column-xl, var(--column));
     grid-row: var(--place-xl, var(--place));
   }
 }
 @media (min-width: 2256px) {
-  .ssr-grid {
+  .ssr-grid.wide {
     grid-template-columns: repeat(var(--cols-xxl, var(--cols)), minmax(0, 1fr));
   }
-  .ssr-grid > * {
+  .ssr-grid.wide > * {
     grid-column: var(--column-xxl, var(--column));
     grid-row: var(--place-xxl, var(--place));
   }
 }
 @media (min-width: 3056px) {
-  .ssr-grid {
+  .ssr-grid.wide {
     grid-template-columns: repeat(var(--cols-xxxl, var(--cols)), minmax(0, 1fr));
   }
-  .ssr-grid > * {
+  .ssr-grid.wide > * {
     grid-column: var(--column-xxxl, var(--column));
     grid-row: var(--place-xxxl, var(--place));
   }
 }
 @media (min-width: 3656px) {
-  .ssr-grid {
+  .ssr-grid.wide {
     grid-template-columns: repeat(var(--cols-ultra, var(--cols)), minmax(0, 1fr));
   }
-  .ssr-grid > * {
+  .ssr-grid.wide > * {
     grid-column: var(--column-ultra, var(--column));
     grid-row: var(--place-ultra, var(--place));
   }

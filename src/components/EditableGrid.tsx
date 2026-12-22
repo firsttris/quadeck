@@ -295,7 +295,7 @@ export function EditableGrid({
       return css as CSSProperties
     }
     return (
-      <div ref={containerRef} className={`ssr-grid ${className ?? ''}`} style={style as CSSProperties}>
+      <div ref={containerRef} className={`ssr-grid ${ssrWide.length ? 'wide' : ''} ${className ?? ''}`} style={style as CSSProperties}>
         {items.map((it) => {
           if (!lay.some((x) => x.i === it.i)) return null
           return (
