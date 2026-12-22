@@ -1,0 +1,52 @@
+import { type BrowserContext, expect, type Page, test } from '@playwright/test'
+
+// Runs after dashboard.spec.ts (password set there). The start page as a desktop: menus, gallery, touch.
+const PASSWORD = 'e2e-password-123'
+
+async function login(page: Page) {
+  await page.goto('/login')
+  await page.getByLabel('Passwort').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Anmelden' }).click()
+  await expect(page).toHaveURL('/')
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+}
+
+type Point = { x: number; y: number }
+
+/** A finger on the screen, as the browser gets it (scrolling included). */
+async function finger(context: BrowserContext, page: Page) {
+  const cdp = await context.newCDPSession(page)
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Point[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  return {
+    down: (at: Point) => send('touchStart', [at]),
+    move: async (from: Point, to: Point) => {
+      for (let n = 1; n <= 10; n++) await send('touchMove', [{ x: from.x + ((to.x - from.x) * n) / 10, y: from.y + ((to.y - from.y) * n) / 10 }])
+    },
+    up: () => send('touchEnd', []),
+  }
+}
+
+test('a menu opened near the bottom of the screen shows all of its items', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await login(page)
+  await page.mouse.click(4, 880, { button: 'right' })
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeVisible()
+  const box = (await menu.boundingBox())!
+  expect(box.y + box.height).toBeLessThanOrEqual(900)
+})
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('a menu opened near the bottom of the screen shows all of its items', async ({ page, context }) => {
+    await login(page)
+    const touch = await finger(context, page)
+    await touch.down({ x: 6, y: 700 })
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
+    await touch.up()
+    const box = (await menu.boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(844)
+  })
+})
