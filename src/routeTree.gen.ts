@@ -40,6 +40,7 @@ import { Route as ApiJournalSystemRouteImport } from './routes/api/journal-syste
 import { Route as ApiLangRouteImport } from './routes/api/lang'
 import { Route as ApiUnitsRouteImport } from './routes/api/units'
 import { Route as ApiUnlockRouteImport } from './routes/api/unlock'
+import { Route as ApiWallpaperRouteImport } from './routes/api/wallpaper'
 import { Route as AppUnitsNameRouteImport } from './routes/_app/units_.$name'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
@@ -60,6 +61,7 @@ import { Route as ApiIconsSearchRouteImport } from './routes/api/icons/search'
 import { Route as ApiJobsIndexRouteImport } from './routes/api/jobs/index'
 import { Route as ApiJobsIdRouteImport } from './routes/api/jobs/$id'
 import { Route as ApiLayoutIndexRouteImport } from './routes/api/layout/index'
+import { Route as ApiLayoutDesksRouteImport } from './routes/api/layout/desks'
 import { Route as ApiLayoutHiddenRouteImport } from './routes/api/layout/hidden'
 import { Route as ApiLayoutWidgetsRouteImport } from './routes/api/layout/widgets'
 import { Route as ApiLinksIndexRouteImport } from './routes/api/links/index'
@@ -259,6 +261,11 @@ const ApiUnlockRoute = ApiUnlockRouteImport.update({
   path: '/api/unlock',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWallpaperRoute = ApiWallpaperRouteImport.update({
+  id: '/api/wallpaper',
+  path: '/api/wallpaper',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppUnitsNameRoute = AppUnitsNameRouteImport.update({
   id: '/units_/$name',
   path: '/units/$name',
@@ -357,6 +364,11 @@ const ApiJobsIdRoute = ApiJobsIdRouteImport.update({
 const ApiLayoutIndexRoute = ApiLayoutIndexRouteImport.update({
   id: '/api/layout/',
   path: '/api/layout/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLayoutDesksRoute = ApiLayoutDesksRouteImport.update({
+  id: '/api/layout/desks',
+  path: '/api/layout/desks',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiLayoutHiddenRoute = ApiLayoutHiddenRouteImport.update({
@@ -611,6 +623,7 @@ export interface FileRoutesByFullPath {
   '/api/lang': typeof ApiLangRoute
   '/api/units': typeof ApiUnitsRoute
   '/api/unlock': typeof ApiUnlockRoute
+  '/api/wallpaper': typeof ApiWallpaperRoute
   '/units/$name': typeof AppUnitsNameRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -623,6 +636,7 @@ export interface FileRoutesByFullPath {
   '/api/icons/$slug': typeof ApiIconsSlugRoute
   '/api/icons/search': typeof ApiIconsSearchRoute
   '/api/jobs/$id': typeof ApiJobsIdRoute
+  '/api/layout/desks': typeof ApiLayoutDesksRoute
   '/api/layout/hidden': typeof ApiLayoutHiddenRoute
   '/api/layout/widgets': typeof ApiLayoutWidgetsRoute
   '/api/links/$id': typeof ApiLinksIdRoute
@@ -706,6 +720,7 @@ export interface FileRoutesByTo {
   '/api/lang': typeof ApiLangRoute
   '/api/units': typeof ApiUnitsRoute
   '/api/unlock': typeof ApiUnlockRoute
+  '/api/wallpaper': typeof ApiWallpaperRoute
   '/': typeof AppIndexRoute
   '/units/$name': typeof AppUnitsNameRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
@@ -719,6 +734,7 @@ export interface FileRoutesByTo {
   '/api/icons/$slug': typeof ApiIconsSlugRoute
   '/api/icons/search': typeof ApiIconsSearchRoute
   '/api/jobs/$id': typeof ApiJobsIdRoute
+  '/api/layout/desks': typeof ApiLayoutDesksRoute
   '/api/layout/hidden': typeof ApiLayoutHiddenRoute
   '/api/layout/widgets': typeof ApiLayoutWidgetsRoute
   '/api/links/$id': typeof ApiLinksIdRoute
@@ -804,6 +820,7 @@ export interface FileRoutesById {
   '/api/lang': typeof ApiLangRoute
   '/api/units': typeof ApiUnitsRoute
   '/api/unlock': typeof ApiUnlockRoute
+  '/api/wallpaper': typeof ApiWallpaperRoute
   '/_app/': typeof AppIndexRoute
   '/_app/units_/$name': typeof AppUnitsNameRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
@@ -817,6 +834,7 @@ export interface FileRoutesById {
   '/api/icons/$slug': typeof ApiIconsSlugRoute
   '/api/icons/search': typeof ApiIconsSearchRoute
   '/api/jobs/$id': typeof ApiJobsIdRoute
+  '/api/layout/desks': typeof ApiLayoutDesksRoute
   '/api/layout/hidden': typeof ApiLayoutHiddenRoute
   '/api/layout/widgets': typeof ApiLayoutWidgetsRoute
   '/api/links/$id': typeof ApiLinksIdRoute
@@ -903,6 +921,7 @@ export interface FileRouteTypes {
     | '/api/lang'
     | '/api/units'
     | '/api/unlock'
+    | '/api/wallpaper'
     | '/units/$name'
     | '/api/auth/login'
     | '/api/auth/logout'
@@ -915,6 +934,7 @@ export interface FileRouteTypes {
     | '/api/icons/$slug'
     | '/api/icons/search'
     | '/api/jobs/$id'
+    | '/api/layout/desks'
     | '/api/layout/hidden'
     | '/api/layout/widgets'
     | '/api/links/$id'
@@ -998,6 +1018,7 @@ export interface FileRouteTypes {
     | '/api/lang'
     | '/api/units'
     | '/api/unlock'
+    | '/api/wallpaper'
     | '/'
     | '/units/$name'
     | '/api/auth/login'
@@ -1011,6 +1032,7 @@ export interface FileRouteTypes {
     | '/api/icons/$slug'
     | '/api/icons/search'
     | '/api/jobs/$id'
+    | '/api/layout/desks'
     | '/api/layout/hidden'
     | '/api/layout/widgets'
     | '/api/links/$id'
@@ -1095,6 +1117,7 @@ export interface FileRouteTypes {
     | '/api/lang'
     | '/api/units'
     | '/api/unlock'
+    | '/api/wallpaper'
     | '/_app/'
     | '/_app/units_/$name'
     | '/api/auth/login'
@@ -1108,6 +1131,7 @@ export interface FileRouteTypes {
     | '/api/icons/$slug'
     | '/api/icons/search'
     | '/api/jobs/$id'
+    | '/api/layout/desks'
     | '/api/layout/hidden'
     | '/api/layout/widgets'
     | '/api/links/$id'
@@ -1175,6 +1199,7 @@ export interface RootRouteChildren {
   ApiLangRoute: typeof ApiLangRoute
   ApiUnitsRoute: typeof ApiUnitsRoute
   ApiUnlockRoute: typeof ApiUnlockRoute
+  ApiWallpaperRoute: typeof ApiWallpaperRoute
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthPasskeysRoute: typeof ApiAuthPasskeysRouteWithChildren
@@ -1186,6 +1211,7 @@ export interface RootRouteChildren {
   ApiIconsSlugRoute: typeof ApiIconsSlugRoute
   ApiIconsSearchRoute: typeof ApiIconsSearchRoute
   ApiJobsIdRoute: typeof ApiJobsIdRoute
+  ApiLayoutDesksRoute: typeof ApiLayoutDesksRoute
   ApiLayoutHiddenRoute: typeof ApiLayoutHiddenRoute
   ApiLayoutWidgetsRoute: typeof ApiLayoutWidgetsRoute
   ApiLinksIdRoute: typeof ApiLinksIdRoute
@@ -1457,6 +1483,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUnlockRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/wallpaper': {
+      id: '/api/wallpaper'
+      path: '/api/wallpaper'
+      fullPath: '/api/wallpaper'
+      preLoaderRoute: typeof ApiWallpaperRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/units_/$name': {
       id: '/_app/units_/$name'
       path: '/units/$name'
@@ -1595,6 +1628,13 @@ declare module '@tanstack/react-router' {
       path: '/api/layout'
       fullPath: '/api/layout/'
       preLoaderRoute: typeof ApiLayoutIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/layout/desks': {
+      id: '/api/layout/desks'
+      path: '/api/layout/desks'
+      fullPath: '/api/layout/desks'
+      preLoaderRoute: typeof ApiLayoutDesksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/layout/hidden': {
@@ -1983,6 +2023,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLangRoute: ApiLangRoute,
   ApiUnitsRoute: ApiUnitsRoute,
   ApiUnlockRoute: ApiUnlockRoute,
+  ApiWallpaperRoute: ApiWallpaperRoute,
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthPasskeysRoute: ApiAuthPasskeysRouteWithChildren,
@@ -1994,6 +2035,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiIconsSlugRoute: ApiIconsSlugRoute,
   ApiIconsSearchRoute: ApiIconsSearchRoute,
   ApiJobsIdRoute: ApiJobsIdRoute,
+  ApiLayoutDesksRoute: ApiLayoutDesksRoute,
   ApiLayoutHiddenRoute: ApiLayoutHiddenRoute,
   ApiLayoutWidgetsRoute: ApiLayoutWidgetsRoute,
   ApiLinksIdRoute: ApiLinksIdRoute,

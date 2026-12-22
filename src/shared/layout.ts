@@ -13,9 +13,10 @@ export interface GridItem {
   h: number
 }
 
+import { type Desks, MAIN_DESK } from './desks'
 import type { WidgetInstance } from './widgets'
 
-export interface DashboardLayout {
+export interface DashboardLayout extends Desks {
   layouts: Record<LayoutScope, Record<string, GridItem[]>>
   hidden: string[] // ids of hidden cards and groups; "services" hides all apps
   /** Ids of the groups that are shown as a folder. */
@@ -30,4 +31,4 @@ export const ICON_SIZES = ['sm', 'md', 'lg'] as const
 export type IconSize = (typeof ICON_SIZES)[number]
 export const isIconSize = (v: unknown): v is IconSize => ICON_SIZES.includes(v as IconSize)
 
-export const EMPTY_LAYOUT: DashboardLayout = { layouts: { page: {}, tiles: {} }, hidden: [], folders: [], widgets: [], iconSize: 'md' }
+export const EMPTY_LAYOUT: DashboardLayout = { layouts: { page: {}, tiles: {} }, hidden: [], folders: [], widgets: [], iconSize: 'md', desks: [{ id: MAIN_DESK, name: '' }], onDesk: {} }

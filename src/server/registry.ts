@@ -8,6 +8,7 @@
 //   5. overrides from the UI (SQLite)
 
 import { m } from '~/paraglide/messages'
+import { LINKS_GROUP } from '~/shared/groups'
 import { msg } from '~/shared/i18n'
 import type { Container, Health, IconRef, Service, ServiceGroup } from '~/shared/types'
 import { colorFor, type IconIndex, knownApp, matchIcon, slugCandidates, slugify } from './icons'
@@ -223,7 +224,7 @@ export function mergeServices(input: MergeInput): ServiceGroup[] {
       name,
       url,
       host: hostOf(url),
-      group: o.manual?.group ?? label(c, 'group') ?? (o.source === 'manual' ? 'Links' : (known?.group ?? 'Apps')),
+      group: o.manual?.group ?? label(c, 'group') ?? (o.source === 'manual' ? LINKS_GROUP : (known?.group ?? 'Apps')),
       icon: resolveIcon(o.manual?.icon ?? label(c, 'icon'), candidates, input.iconIndex, o.key),
       iconFallback: known?.glyph ?? (o.source === 'manual' ? 'globe' : 'box'),
       color: known?.color ?? colorFor(o.key),
@@ -326,7 +327,7 @@ export function mergeServices(input: MergeInput): ServiceGroup[] {
   const order = input.groupOrder ?? []
   const rank = (g: string) => {
     const i = order.indexOf(g)
-    return i >= 0 ? i : g === 'Links' ? 10_000 : g.startsWith('~') ? 20_000 : 1_000
+    return i >= 0 ? i : g === LINKS_GROUP ? 10_000 : g.startsWith('~') ? 20_000 : 1_000
   }
   return [...byGroup.entries()]
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, 'de'))

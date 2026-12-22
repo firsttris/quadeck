@@ -145,19 +145,23 @@ export function savedPage(saved: Record<string, GridItem[]>, groups: ServiceGrou
     // Icons had a size once: they are one cell now
     const isIcon = icons(groups, folders)
     const sized = page.map((it) => (isIcon(it.i) || PHONE_HOME.some((app) => it.i === ownAppId(app.id)) ? { ...it, w: 1, h: ICON_ROWS } : it))
-    out[bp] = bp === 'phone' ? withOwnApps(sized, groups, folders) : sized
+    // only the first desktop has these apps
+    const ownAppsShown = !shownIds || PHONE_HOME.some((app) => shownIds.includes(ownAppId(app.id)))
+    out[bp] = bp === 'phone' && ownAppsShown ? withOwnApps(sized, groups, folders) : sized
   }
   let base: PageBreakpoint = 'lg'
+  // places of groups and widgets that are gone or hidden are still stored, but nothing lies there
+  const groupIds = new Set(groups.map((g) => groupId(g.name)))
+  const isShown = (it: GridItem) => (isGroupId(it.i) ? groupIds.has(it.i) : !shownIds || shownIds.includes(it.i))
   for (const bp of WIDE) {
-    if (out[bp]!.length) base = bp
+    const own = out[bp]!
+    const smaller = out[base]!.filter(isShown)
+    // when no more blocks have a place here than lack one, it was not arranged on this screen: the few came from another desktop
+    const missing = smaller.filter((it) => !own.some((o) => o.i === it.i))
+    if (own.filter(isShown).length > missing.length) base = bp
     else {
-      // places of groups and widgets that are gone or hidden are still stored, but nothing lies there
-      const shown = new Set(groups.map((g) => groupId(g.name)))
-      out[bp] = widen(
-        out[base]!.filter((it) => (isGroupId(it.i) ? shown.has(it.i) : !shownIds || shownIds.includes(it.i))),
-        PAGE_GRID.cols[base],
-        PAGE_GRID.cols[bp],
-      )
+      const moved = widen(smaller, PAGE_GRID.cols[base], PAGE_GRID.cols[bp])
+      out[bp] = [...own, ...moved.filter((it) => missing.some((x) => x.i === it.i))]
     }
   }
   return out

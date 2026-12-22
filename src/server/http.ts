@@ -46,9 +46,19 @@ export async function readText(request: Request, limit: number): Promise<string>
   return readLimited(request.body, limit)
 }
 
+/** A body of at most `limit` bytes as it is (a picture). */
+export async function readBytes(request: Request, limit: number): Promise<Uint8Array> {
+  if (Number(request.headers.get('content-length')) > limit) throw new HttpError(413, msg(m.http_error_tooLarge))
+  return bytes(request.body, limit)
+}
+
 /** Reads a stream as text and stops (cancelling it) as soon as it grows past the limit. */
 export async function readLimited(body: ReadableStream<Uint8Array> | null, limit: number): Promise<string> {
-  if (!body) return ''
+  return new TextDecoder().decode(await bytes(body, limit))
+}
+
+async function bytes(body: ReadableStream<Uint8Array> | null, limit: number): Promise<Uint8Array> {
+  if (!body) return new Uint8Array()
   const reader = body.getReader()
   const chunks: Uint8Array[] = []
   let size = 0
@@ -68,5 +78,5 @@ export async function readLimited(body: ReadableStream<Uint8Array> | null, limit
     all.set(c, at)
     at += c.length
   }
-  return new TextDecoder().decode(all)
+  return all
 }

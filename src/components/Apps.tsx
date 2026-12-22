@@ -1,6 +1,7 @@
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import { AddLinkDialog } from '~/components/AddLinkDialog'
 import { BusyButton } from '~/components/Busy'
+import { deskAt } from '~/components/DeskBar'
 import { type DefaultItem, EditableGrid, type GridHandle, type GridSpec, mergeLayout, recentlyDragged } from '~/components/EditableGrid'
 import { Glyph } from '~/components/Glyph'
 import type { MenuItem } from '~/components/Menu'
@@ -68,7 +69,7 @@ function groupAt(e: Event): string | null | undefined {
     if (el.closest('.react-draggable-dragging, .react-grid-placeholder')) continue
     const g = el.closest<HTMLElement>('[data-tile-group]')
     if (g) return g.dataset.tileGroup
-    if (el.closest('.grid-item.card, .topbar, .dock, .editbar')) return undefined
+    if (el.closest('.grid-item.card, .topbar, .dock, .deskbar, .editbar')) return undefined
   }
   return null
 }
@@ -84,6 +85,10 @@ export interface AppsProps {
   /** The page's grid: an app dropped on the desktop is put where it was let go. */
   page: RefObject<GridHandle | null>
   onPlace: (id: string, at: { x: number; y: number }) => void
+  /** New blocks: they go on the desktop that is open, or on `desk`. */
+  onNew: (ids: string[], desk?: string) => void
+  /** The desktop whose name a dragged app is over. */
+  onOverDesk: (desk?: string) => void
   onFolder: (id: string, folder: boolean) => void
   onHideGroup: (id: string) => void
   /** A renamed group keeps its place (the server does the same with what is stored). */
@@ -93,7 +98,7 @@ export interface AppsProps {
 }
 
 /** What the blocks with apps share: their dialogs, dragging between them, and the menu of each app and group. */
-export function useApps({ groups, folders, editing, saved, onSave, iconSize, page, onPlace, onFolder, onHideGroup, onRenamed, onGrouped }: AppsProps) {
+export function useApps({ groups, folders, editing, saved, onSave, iconSize, page, onPlace, onNew, onOverDesk, onFolder, onHideGroup, onRenamed, onGrouped }: AppsProps) {
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<Service | null>(null)
   const [editingKey, setEditingKey] = useState<string | null>(null)
@@ -117,17 +122,20 @@ export function useApps({ groups, folders, editing, saved, onSave, iconSize, pag
       .then(() => say(m.overview_services_moved({ name: s.name, group: groupLabel(target) })))
       .catch(fail)
   }
-  const toDesktop = (s: Service, at?: { x: number; y: number }) => {
+  const toDesktop = (s: Service, at?: { x: number; y: number }, desk?: string) => {
     const group = aloneGroup(s.key)
+    onNew([groupId(group)], desk)
     if (at) onPlace(groupId(group), at)
     move([{ key: s.key, group }])
       .then(() => say(m.overview_services_movedOut({ name: s.name })))
       .catch(fail)
   }
-  const dissolve = (g: ServiceGroup) =>
+  const dissolve = (g: ServiceGroup) => {
+    onNew(g.items.map((s) => groupId(aloneGroup(s.key))))
     move(g.items.map((s) => ({ key: s.key, group: aloneGroup(s.key) })))
       .then(() => say(m.overview_groups_dissolved({ name: groupLabel(g.name) })))
       .catch(fail)
+  }
   const hide = (s: Service) =>
     api('/api/services/override', { body: { key: s.key, hidden: true, onlyHidden: true } })
       .then(() => say(m.overview_services_hidden({ name: s.name })))
@@ -138,14 +146,21 @@ export function useApps({ groups, folders, editing, saved, onSave, iconSize, pag
 
   // ---- dragging ----
   const over = (key: string, e: Event) => {
+    onOverDesk(deskAt(e))
     const at = groupAt(e)
     setDropTarget(at && at !== groupOf(key)?.name ? at : undefined)
   }
   /** Where a dragged app was let go; true: somewhere else than where it came from. */
   const drop = (key: string, e: Event) => {
     setDropTarget(undefined)
+    onOverDesk(undefined)
     const s = apps.find((x) => x.key === key)
     const from = groupOf(key)
+    const desk = deskAt(e)
+    if (s && desk) {
+      toDesktop(s, undefined, desk)
+      return true
+    }
     const at = groupAt(e)
     if (!s || !from || at === undefined || at === from.name) return false
     if (at) moveTo(s, at)
@@ -272,8 +287,8 @@ export function useApps({ groups, folders, editing, saved, onSave, iconSize, pag
           )
         }}
       />
-      <AddLinkDialog open={adding} onClose={() => setAdding(false)} groups={groupNames} />
-      <ServiceDialog service={edited} groups={groupNames} onClose={() => setEditingKey(null)} />
+      <AddLinkDialog open={adding} onClose={() => setAdding(false)} groups={groupNames} onGrouped={onGrouped} />
+      <ServiceDialog service={edited} groups={groupNames} onClose={() => setEditingKey(null)} onGrouped={onGrouped} />
       <ConfirmDialog
         open={!!removing}
         title={m.overview_services_removeTitle({ name: removing?.name ?? '' })}

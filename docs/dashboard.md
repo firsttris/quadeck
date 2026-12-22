@@ -154,10 +154,11 @@ done with it:
 
 | On | |
 |---|---|
-| an app | open, edit, size (normal, wide, large), move to another group, to a new one or by itself onto the desktop, hide |
-| the name of a group | rename, show as folder, dissolve, hide |
-| a widget | settings, move and resize, remove |
-| the wallpaper | add a widget or a link, wallpaper, icon size, close gaps, customize |
+| an app | open, edit, move to another group, to a new one or by itself onto the desktop, hide |
+| the name of a group | rename, show as folder, dissolve, put on another desktop, hide |
+| a widget | settings, move and resize, put on another desktop, remove |
+| the name of a desktop | rename |
+| the wallpaper | add a widget or a link, new desktop, wallpaper, icon size, close gaps, customize |
 
 Shift + right click still opens the browser's own menu.
 
@@ -187,6 +188,21 @@ height to their content until you resize them yourself. **Reset to auto layout**
 positions and the icon size, opens folders and brings hidden groups and removed built-in widgets
 back; widgets added from the catalog stay, with their content. Layouts of earlier versions carry
 over: the groups start where the apps card was.
+
+### Several desktops
+
+The **+** above the dock while customizing (or *New desktop* in the menu of the wallpaper) adds
+another desktop, up to eight. With more than one, their names stay above the dock on the start page:
+
+- **Switch** with a click on the name, the arrow keys left and right, or a swipe on a touch screen.
+  Each browser remembers which one was open.
+- **Move** a widget, a group or an app by dropping it on the name while customizing, or with
+  *To another desktop* in its menu. An app from a group then lies there on its own. New widgets go
+  on the desktop that is open.
+- **Rename** or **delete** one: click the name of the open one while customizing. What was on a
+  deleted desktop goes back to the first, which always stays.
+
+The desktops and what is on them are the same in every browser. *Reset to auto layout* keeps them.
 
 ### Adding widgets
 
