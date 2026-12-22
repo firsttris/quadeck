@@ -44,3 +44,13 @@ for (const [device, viewport] of [
     await page.locator('main').getByRole('button').last().focus()
     expect.soft(await hiddenFocus(page, 'Shift+Tab'), 'backwards').toEqual([])
   })
+
+test('a message shows above the dock, not on it', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'Anpassen', exact: true }).click()
+  await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
+  const message = page.getByText('Auto-Layout wiederhergestellt')
+  await expect(message).toBeVisible()
+  const [m, dock] = [(await message.boundingBox())!, (await page.getByRole('navigation', { name: 'Dock' }).boundingBox())!]
+  expect(m.y + m.height).toBeLessThanOrEqual(dock.y)
+})
