@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { groupLayout } from '~/components/Apps'
 import { mergeLayout } from '~/components/EditableGrid'
 import { APPS, inPhoneDock, ownAppId, PHONE_HOME } from '~/lib/apps'
 import { groupDefaults, ownAppDefaults, PAGE_GRID, placeGroups, savedPage } from '~/lib/desktop-grid'
@@ -223,5 +224,37 @@ describe('screens wider than a laptop', () => {
     const out = savedPage({ lg: [media, cpu], xl: own }, groups, [])
     expect(out.xl).toEqual(own)
     expect(out.xxl!.find((it) => it.i === 'cpu')!.x).toBe(5 + PAGE_GRID.cols.xxl - PAGE_GRID.cols.xl)
+  })
+})
+
+describe('icons that were pulled bigger in an earlier version are one cell', () => {
+  it('a folder and a single app: also the height', () => {
+    const alone = group(aloneGroup('ct:x'), 1)
+    const gs = [group('Media', 5), alone]
+    const folders = ['group:Media']
+    const lg = [
+      { i: 'group:Media', x: 0, y: 0, w: 1, h: 9 },
+      { i: `group:${alone.name}`, x: 2, y: 0, w: 3, h: 12 },
+    ]
+    const shown = mergeLayout(groupDefaults(gs, folders, 'lg'), savedPage({ lg }, gs, folders).lg, {}, PAGE_GRID)
+    expect(shown.map((it) => [it.w, it.h])).toEqual([
+      [1, 5],
+      [1, 5],
+    ])
+  })
+
+  it("Quadeck's own apps on phones", () => {
+    const phone = PHONE_HOME.map((a, n) => ({ i: ownAppId(a.id), x: 0, y: n * 8, w: 2, h: 8 }))
+    const shown = mergeLayout(ownAppDefaults([], [], 'phone'), savedPage({ phone }, [], []).phone, {}, PAGE_GRID)
+    expect(shown.map((it) => [it.w, it.h])).toEqual(PHONE_HOME.map(() => [1, 4]))
+  })
+
+  it('an app that a group has not arranged yet does not bring its old size along', () => {
+    const items = group('Media', 2).items
+    const saved = { lg: [{ i: 'Media0', x: 0, y: 0, w: 2, h: 2 }], five: [{ i: 'Media1', x: 0, y: 0, w: 1, h: 1 }] }
+    expect(groupLayout(items, 'five', saved).map((it) => [it.i, it.w, it.h])).toEqual([
+      ['Media0', 1, 1],
+      ['Media1', 1, 1],
+    ])
   })
 })
