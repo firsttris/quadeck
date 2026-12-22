@@ -59,10 +59,22 @@ const ownApps = (y: number) => PHONE_HOME.map((app, x) => ({ i: ownAppId(app.id)
 export const ownAppDefaults = (bp: PageBreakpoint): DefaultItem[] => (bp === 'phone' ? ownApps(49).map((it) => ({ ...it, minW: 1, minH: ICON_ROWS, maxW: 4 })) : [])
 
 /** A phone layout saved before these apps were on the start page gets their row below its last group. */
-function withOwnApps(items: GridItem[]): GridItem[] {
+function withOwnApps(items: GridItem[], groups: ServiceGroup[], folders: string[]): GridItem[] {
   if (!items.length || items.some((it) => PHONE_HOME.some((app) => it.i === ownAppId(app.id)))) return items
   const y = Math.max(0, ...items.filter((it) => isGroupId(it.i)).map((it) => it.y + 1))
-  return [...items.map((it) => (it.y >= y ? { ...it, y: it.y + ICON_ROWS } : it)), ...ownApps(y)]
+  const open = new Set(groups.filter((g) => blockKind(g, folders) === 'group').map((g) => groupId(g.name)))
+  // like in the default layout: a last group with nothing beside it takes the whole width, else the row would slide up there
+  const wide = items.find((it) => it.y === y - 1 && open.has(it.i) && nothingBeside(it, items))
+  return [...items.map((it) => (it === wide ? { ...it, x: 0, w: PAGE_GRID.cols.phone } : it.y >= y ? { ...it, y: it.y + ICON_ROWS } : it)), ...ownApps(y)]
+}
+
+/** Whether the columns a block leaves free are empty next to it: what comes above it there also lies above the block itself. */
+function nothingBeside(block: GridItem, items: GridItem[]): boolean {
+  const over = (it: GridItem, col: number) => it.x <= col && col < it.x + it.w
+  const above = (col: number) => items.filter((it) => it !== block && it.y <= block.y && over(it, col)).sort((a, b) => b.y - a.y)[0]
+  const cols = Array.from({ length: PAGE_GRID.cols.phone }, (_, col) => col)
+  const own = cols.filter((col) => over(block, col)).map(above)
+  return cols.filter((col) => !over(block, col)).every((col) => !above(col) || own.includes(above(col)))
 }
 
 /**
@@ -78,7 +90,7 @@ export function savedPage(saved: Record<string, GridItem[]>, groups: ServiceGrou
     const card = items.find((it) => it.i === 'services')
     const rest = items.filter((it) => it.i !== 'services')
     const page = card && !rest.some((it) => isGroupId(it.i)) ? [...placeGroups(groups, folders, card).map((it) => ({ ...it, h: 0 })), ...rest] : rest
-    out[bp] = bp === 'phone' ? withOwnApps(page) : page
+    out[bp] = bp === 'phone' ? withOwnApps(page, groups, folders) : page
   }
   return out
 }
