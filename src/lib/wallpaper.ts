@@ -30,14 +30,21 @@ function setOwn(on: boolean) {
   for (const l of listeners) l()
 }
 
+/** The picture is gone: another wallpaper where it was shown, any other choice stays. */
+function leaveOwn() {
+  if (document.documentElement.dataset.wallpaper === 'own') setWallpaper('harbor')
+}
+
 /** Whether there is a picture of the user's own on the server; false until that is known. */
 export function useOwnWallpaper(): boolean {
   useEffect(() => {
     if (hasOwn !== undefined) return
-    const img = new Image()
-    img.onload = () => setOwn(true)
-    img.onerror = () => setOwn(false)
-    img.src = URL_PATH
+    fetch(URL_PATH)
+      .then((r) => {
+        setOwn(r.ok)
+        if (r.status === 404) leaveOwn() // deleted in another browser
+      })
+      .catch(() => setOwn(false))
   }, [])
   return useSyncExternalStore(
     (l) => {
@@ -94,5 +101,5 @@ export async function uploadWallpaper(file: File) {
 export async function removeOwnWallpaper() {
   await api(URL_PATH, { method: 'DELETE' })
   setOwn(false)
-  setWallpaper('harbor')
+  leaveOwn()
 }
