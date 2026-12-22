@@ -144,7 +144,7 @@ export function savedPage(saved: Record<string, GridItem[]>, groups: ServiceGrou
     const page = card && !rest.some((it) => isGroupId(it.i)) ? [...placeGroups(groups, folders, card).map((it) => ({ ...it, h: 0 })), ...rest] : rest
     // Icons had a size once: they are one cell now
     const isIcon = icons(groups, folders)
-    const sized = page.map((it) => (isIcon(it.i) && it.w > 1 ? { ...it, w: 1 } : it))
+    const sized = page.map((it) => (isIcon(it.i) || PHONE_HOME.some((app) => it.i === ownAppId(app.id)) ? { ...it, w: 1, h: ICON_ROWS } : it))
     out[bp] = bp === 'phone' ? withOwnApps(sized, groups, folders) : sized
   }
   let base: PageBreakpoint = 'lg'

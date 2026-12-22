@@ -46,7 +46,8 @@ const oneCell = (it: GridItem): GridItem => ({ ...it, w: 1, h: 1 })
 export function groupLayout(items: Service[], bp: string, saved: Record<string, GridItem[]>): GridItem[] {
   const ids = new Set(items.map((s) => s.key))
   const cols = TILE_COLS[bp]!
-  return shownLayout(mergeLayout(flowTiles(items, cols, saved), saved[bp]?.filter((it) => ids.has(it.i)).map(oneCell), {}, { rowHeight: 1, margin: TILE_MARGIN }), cols)
+  const own = Object.fromEntries(Object.entries(saved).map(([b, tiles]) => [b, tiles.filter((it) => ids.has(it.i)).map(oneCell)]))
+  return shownLayout(mergeLayout(flowTiles(items, cols, own), own[bp], {}, { rowHeight: 1, margin: TILE_MARGIN }), cols)
 }
 
 // ---------- groups ----------
