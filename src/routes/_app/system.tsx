@@ -6,7 +6,6 @@ import { ConfigFilesPanel } from '~/components/ConfigFiles'
 import { Glyph } from '~/components/Glyph'
 import { STATUS_LABEL, statusTone, useJobs } from '~/components/Jobs'
 import { ConfirmDialog, Modal } from '~/components/Modal'
-import { PageHeader } from '~/components/PageHeader'
 import { PageTabs } from '~/components/PageTabs'
 import { Pill } from '~/components/Status'
 import { pickMsg } from '~/i18n'
@@ -80,12 +79,7 @@ function SystemPage() {
   const o = overview.data
   return (
     <>
-      <PageHeader
-        title={m.system_page_title()}
-        subtitle={
-          o ? (o.manager ? m.system_page_subtitle({ manager: o.label, aur: o.aur?.helper ?? '', hasAur: String(!!o.aur?.helper) }) : m.system_page_noManager()) : m.system_page_defaultSubtitle()
-        }
-      />
+      <h1 className="sr-only">{m.system_page_title()}</h1>
       <PageTabs
         label={m.system_page_tabs()}
         current={tab}
@@ -95,6 +89,7 @@ function SystemPage() {
           { key: 'packages', label: m.system_page_installed(), link: { to: '/system', search: { tab: 'packages' } } },
         ]}
       />
+      {o && !o.manager && <p className="m-0 text-[13px] text-muted">{m.system_page_noManager()}</p>}
       {overview.error && <p className="m-0 text-[13px] text-warn-fg">{overview.error}</p>}
       {o?.rebootRequired && (
         <section className="panel alertcard flex flex-wrap items-center gap-3 px-[18px] py-3" aria-label={m.system_page_rebootNeeded()}>
@@ -143,7 +138,7 @@ function Updates({ overview: o, onOverviewChanged }: { overview: Overview | null
 
       {news.length > 0 && (
         <section className="panel flex flex-col" aria-label={m.system_updates_news()}>
-          <div className="flex items-baseline gap-2 px-[18px] pt-4 pb-2">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-[18px] pt-4 pb-2">
             <h2 className="h2">{m.system_updates_news()}</h2>
             {unread.length > 0 && <Pill tone="warn">{m.system_updates_newSince({ n: unread.length })}</Pill>}
             <span className="ml-auto text-[12px] text-muted">{m.system_updates_readFirst()}</span>

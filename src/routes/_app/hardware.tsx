@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { BootView } from '~/components/Boot'
-import { PageHeader } from '~/components/PageHeader'
 import { PageTabs } from '~/components/PageTabs'
 import { PowerUsage } from '~/components/PowerUsage'
 import { useToast } from '~/components/Toast'
@@ -86,7 +85,7 @@ function HardwarePage() {
   const s = hw?.system
   return (
     <>
-      <PageHeader title={m.hardware_heading()} subtitle={s ? [s.product ?? s.board ?? s.vendor, s.chassis].filter(Boolean).join(' · ') || m.hardware_subtitle() : m.hardware_subtitle()} />
+      <h1 className="sr-only">{m.hardware_heading()}</h1>
       <PageTabs
         label={m.hardware_area()}
         current={tab}

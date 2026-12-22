@@ -5,7 +5,6 @@ import { AccessTabs } from '~/components/AreaTabs'
 import { BusyButton } from '~/components/Busy'
 import { Glyph } from '~/components/Glyph'
 import { Modal } from '~/components/Modal'
-import { PageHeader } from '~/components/PageHeader'
 import { SshKeys, type SshPending, SshPreviewDialog } from '~/components/SshKeys'
 import { Dot, Pill } from '~/components/Status'
 import { useToast } from '~/components/Toast'
@@ -71,14 +70,14 @@ function UsersPage() {
 
   return (
     <>
-      <PageHeader title={m.access_title()} subtitle={m.users_subtitle()}>
+      <h1 className="sr-only">{m.access_title()}</h1>
+      <AccessTabs current="users">
         {!readonly && state && (
           <button type="button" className="btn sm primary" onClick={() => setCreating(true)}>
-            <Glyph name="plus" size={13} /> {m.users_newUser()}
+            <Glyph name="plus" size={13} /> <span className="max-sm:sr-only">{m.users_newUser()}</span>
           </button>
         )}
-      </PageHeader>
-      <AccessTabs current="users" />
+      </AccessTabs>
       {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!state && !error && <p className="m-0 text-muted">{m.users_loading()}</p>}
       {state && (

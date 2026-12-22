@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PageHeader } from '~/components/PageHeader'
 import { PageTabs } from '~/components/PageTabs'
 import { PodmanSecretsCard } from '~/components/PodmanSecrets'
 import { PodmanSettingsView } from '~/components/PodmanSettings'
@@ -19,7 +18,7 @@ function PodmanPage() {
   const tab: Tab = Route.useSearch().tab ?? 'storage'
   return (
     <>
-      <PageHeader title="Podman" subtitle={m.podman_page_subtitle()} />
+      <h1 className="sr-only">Podman</h1>
       <PageTabs
         label={m.podman_page_tabs()}
         current={tab}

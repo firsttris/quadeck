@@ -3,7 +3,6 @@ import { useCallback, useState } from 'react'
 import { SettingsTabs } from '~/components/AreaTabs'
 import { BusyButton, Spinner } from '~/components/Busy'
 import { ConfirmDialog, Modal } from '~/components/Modal'
-import { PageHeader } from '~/components/PageHeader'
 import { Pill, type Tone } from '~/components/Status'
 import { useToast } from '~/components/Toast'
 import { pickMsg } from '~/i18n'
@@ -87,7 +86,7 @@ function NotificationsPage() {
   const s = state?.settings
   return (
     <>
-      <PageHeader title={m.settings_title()} subtitle={m.notifications_subtitle()} />
+      <h1 className="sr-only">{m.settings_title()}</h1>
       <SettingsTabs current="notifications" />
       {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!state && !error && <p className="m-0 text-muted">{m.notifications_loading()}</p>}

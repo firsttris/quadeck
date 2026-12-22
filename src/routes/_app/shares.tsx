@@ -5,7 +5,6 @@ import { BusyButton, useBusy } from '~/components/Busy'
 import { Glyph } from '~/components/Glyph'
 import { InstallHint } from '~/components/InstallHint'
 import { Modal } from '~/components/Modal'
-import { PageHeader } from '~/components/PageHeader'
 import { DiffView } from '~/components/QuadletEditor'
 import { Pill } from '~/components/Status'
 import { useToast } from '~/components/Toast'
@@ -61,7 +60,7 @@ function SharesPage() {
 
   return (
     <>
-      <PageHeader title={m.shares_page_title()} subtitle={m.shares_page_subtitle()} />
+      <h1 className="sr-only">{m.shares_page_title()}</h1>
       {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!state && !error && <p className="m-0 text-muted">{m.shares_page_loading()}</p>}
       {state && (

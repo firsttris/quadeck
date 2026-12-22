@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { FileExplorer, type Side } from '~/components/FileExplorer'
-import { PageHeader } from '~/components/PageHeader'
 import { m } from '~/paraglide/messages'
 import { msg } from '~/shared/i18n'
 
@@ -22,7 +21,7 @@ function FilesPage() {
   const onTwoPanes = useCallback((r: string | null) => void navigate({ to: '/files', search: (s) => ({ ...s, right: r ?? undefined }) }), [navigate])
   return (
     <>
-      <PageHeader title={m.files_page_title()} subtitle={m.files_page_subtitle()} />
+      <h1 className="sr-only">{m.files_page_title()}</h1>
       <FileExplorer path={path} right={right} onNavigate={onNavigate} onTwoPanes={onTwoPanes} />
     </>
   )

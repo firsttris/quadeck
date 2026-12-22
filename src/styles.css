@@ -282,6 +282,7 @@
     }
   }
   .window {
+    --head: 52px;
     animation: window-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
     transform-origin: var(--from-x, 50%) calc(var(--from-y, 60vh) - 52px);
   }
@@ -292,15 +293,36 @@
     z-index: -1;
     background: color-mix(in srgb, var(--color-bg) 84%, transparent);
   }
+  /* Every app is built the same, so nothing jumps when you switch: the header, the page's first row
+     (.pagebar: tabs or the way back, actions on the right), the content. A page is at least as tall
+     as the window: what has `grow` (journal, terminal, files) reaches down to the dock. */
+  .window .page {
+    min-height: calc(100dvh - 52px - var(--head));
+    padding-top: 12px;
+  }
+  .pagebar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-sizing: border-box;
+    height: 41px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .pagebar-actions {
+    display: flex;
+    flex: none;
+    gap: 8px;
+  }
   .window-head {
     position: sticky;
     top: 52px;
     z-index: 20;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 8px 12px;
-    padding: 10px 12px 10px 16px;
+    gap: 12px;
+    box-sizing: border-box;
+    height: var(--head);
+    padding: 0 6px 0 16px;
     border-bottom: 1px solid rgb(255 255 255 / 0.1);
     background: color-mix(in srgb, var(--color-bg) 90%, transparent);
     backdrop-filter: blur(12px);
@@ -308,7 +330,7 @@
   .window-sections {
     display: flex;
     gap: 4px;
-    margin-left: 8px;
+    min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -338,13 +360,9 @@
     }
   }
   @media (max-width: 767px) {
-    .window-sections {
-      order: 1;
-      width: 100%;
-      margin-left: -6px;
-    }
     .window-section {
       min-height: 44px;
+      padding-inline: 12px;
     }
   }
   .dock {
@@ -575,11 +593,32 @@
     color: var(--color-subtle);
     cursor: pointer;
   }
+  /* Filters above a list: they wrap, on phones they are one row that scrolls sideways. */
+  .chiprow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  @media (max-width: 639px) {
+    .chiprow {
+      flex-wrap: nowrap;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .chiprow > * {
+      flex: none;
+    }
+  }
   /* Page tabs (PageTabs): the parts of one page, each with its own address. Filters stay .seg chips. */
   .tabbar {
     display: flex;
+    flex: 1;
     gap: 20px;
-    border-bottom: 1px solid var(--color-line);
+    min-width: 0;
+    height: 41px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -587,8 +626,8 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 0 9px;
-    margin-bottom: -1px;
+    box-sizing: border-box;
+    height: 41px;
     border-bottom: 2px solid transparent;
     font-size: 14px;
     font-weight: 500;
@@ -831,6 +870,17 @@
   .jl {
     content-visibility: auto;
     contain-intrinsic-size: auto 22px;
+  }
+  /* phones: time and service on one line, the message below them */
+  @media (max-width: 639px) {
+    .jl {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 10px;
+      padding-block: 4px;
+    }
+    .jl .m {
+      grid-column: 1 / -1;
+    }
   }
   .jl:hover {
     background: var(--color-surface);

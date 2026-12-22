@@ -251,6 +251,66 @@ test.describe
       }
     })
 
+    for (const [device, size] of [
+      ['desktop', { width: 1280, height: 900 }],
+      ['phone', { width: 390, height: 844 }],
+    ] as const)
+      test(`${device}: every app is laid out the same, nothing jumps when you switch, nothing is wider than the screen`, async ({ page }) => {
+        test.slow() // 16 pages
+        await page.setViewportSize(size)
+        await page.emulateMedia({ reducedMotion: 'reduce' }) // no growing window while measuring
+        await login(page)
+        for (const path of [
+          '/files',
+          '/shares',
+          '/units',
+          '/quadlets',
+          '/podman',
+          '/journal',
+          '/disks',
+          '/backups',
+          '/system',
+          '/network',
+          '/terminal',
+          '/settings',
+          '/notifications',
+          '/users',
+          '/ssh',
+          '/hardware',
+        ]) {
+          await page.goto(path)
+          // header, first row (tabs, way back or the content itself) and the content below the row
+          const measure = () =>
+            page.evaluate(() => {
+              const top = (el?: Element | null) => (el ? Math.round(el.getBoundingClientRect().top) : undefined)
+              const bar = document.querySelector('.window .pagebar')
+              return {
+                head: top(document.querySelector('.window-head')),
+                row: top(document.querySelector('.window .page > :not(h1)')),
+                content: bar ? top(bar.nextElementSibling) : 173,
+                wider: document.documentElement.scrollWidth > innerWidth,
+              }
+            })
+          await expect.poll(measure, { message: path }).toEqual({ head: 52, row: 116, content: 173, wider: false })
+        }
+      })
+
+    test('files and journal reach down to the dock; on a phone a journal line is as wide as the screen', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await login(page)
+      for (const [path, what] of [
+        ['/files', page.getByRole('region', { name: 'Ordnerinhalt' })],
+        ['/journal', page.getByTestId('journal')],
+      ] as const) {
+        await page.goto(path)
+        const dock = (await page.getByRole('navigation', { name: 'Dock' }).boundingBox())!
+        await expect.poll(async () => dock.y - (await what.evaluate((el) => el.getBoundingClientRect().bottom)), { message: path }).toBeLessThan(60)
+      }
+      await page.goto('/journal')
+      const line = page.getByTestId('journal').locator('.jl .m').first()
+      await expect.poll(async () => (await line.boundingBox())?.width ?? 0).toBeGreaterThan(280)
+    })
+
     test('wallpaper: chosen in the settings or while customizing, kept per browser', async ({ page }) => {
       await login(page)
       const html = page.locator('html')
