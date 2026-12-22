@@ -446,7 +446,7 @@ function TileGroup({
   )
   return (
     <div
-      className={`flex flex-col gap-1.5 rounded-[17px] px-2.5 pt-2.5 pb-1.5 ${dropTarget ? 'droptarget' : ''}`}
+      className={`tile-group flex flex-col gap-1.5 px-2.5 pt-2.5 pb-1.5 ${dropTarget ? 'droptarget' : ''}`}
       data-tile-group={group.name}
       data-testid="tile-group"
       aria-label={groupLabel(group.name)}

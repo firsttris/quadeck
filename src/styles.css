@@ -927,6 +927,22 @@
     background: color-mix(in srgb, var(--color-accent) 22%, transparent);
     box-shadow: inset 0 0 0 2px var(--color-accent);
   }
+  /* A group pulled taller than its apps: all of it takes drops and opens its menu. */
+  .tile-group::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 18px;
+  }
+  .tile-group.droptarget {
+    background: none;
+    box-shadow: none;
+  }
+  .tile-group.droptarget::before {
+    background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+    box-shadow: inset 0 0 0 2px var(--color-accent);
+  }
   /* One of Quadeck's own apps on the start page of phones: the picture it has in the dock. */
   .ownapp {
     display: block;

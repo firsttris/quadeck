@@ -14,7 +14,7 @@ export interface DefaultItem {
   minH?: number
   maxW?: number
   maxH?: number
-  /** Always as tall as the content, also with a saved height: only the width can be changed (no inner scrollbar), from the corner or the right edge. */
+  /** At least as tall as the content, also with a smaller saved height (no inner scrollbar): it can be pulled taller, and wider from the corner or the right edge. */
   autoHeight?: boolean
   /** An icon: it has one size, so there is no handle to pull. */
   fixedSize?: boolean
@@ -79,30 +79,27 @@ function useWidth() {
 
 const rowsFor = (px: number, rowHeight: number, gap: number) => Math.max(1, Math.ceil((px + gap) / (rowHeight + gap)))
 
+/** `auto`: its height comes from the content. `fits`: it never gets lower than its content (autoHeight). */
+type GridEntry = LayoutItem & { auto: boolean; fits?: boolean }
+
 /**
  * Merges saved positions with the defaults: saved items keep x/y/w/h (h = 0:
  * automatic height); items without a saved position keep their default slot
  * but go below the saved ones, where vertical compaction pulls them up.
  */
-export function mergeLayout(
-  defaults: DefaultItem[],
-  saved: GridItem[] | undefined,
-  measured: Record<string, number>,
-  spec: Pick<GridSpec, 'rowHeight' | 'margin'>,
-): (LayoutItem & { auto: boolean })[] {
+export function mergeLayout(defaults: DefaultItem[], saved: GridItem[] | undefined, measured: Record<string, number>, spec: Pick<GridSpec, 'rowHeight' | 'margin'>): GridEntry[] {
   const byId = new Map((saved ?? []).map((s) => [s.i, s]))
   const offset = saved?.length ? 1000 : 0
   return defaults.map((d) => {
     const s = byId.get(d.i)
     const autoDefault = d.h === undefined
-    const auto = d.autoHeight || (s ? s.h === 0 && autoDefault : autoDefault)
-    const autoH = measured[d.i] !== undefined ? rowsFor(measured[d.i]!, spec.rowHeight, spec.margin[1]) : (d.minH ?? 4)
+    const autoH = Math.max(measured[d.i] !== undefined ? rowsFor(measured[d.i]!, spec.rowHeight, spec.margin[1]) : (d.minH ?? 4), d.minH ?? 1)
+    const auto = d.autoHeight ? !s || s.h <= autoH : s ? s.h === 0 && autoDefault : autoDefault
     // Saved heights below the minimum (older layouts, cards that grew) are raised.
     const h = Math.max(auto ? autoH : s?.h || d.h || 1, d.minH ?? 1)
     const base = s ? { x: s.x, y: s.y, w: s.w } : { x: d.x, y: d.y + offset, w: d.w }
-    // autoHeight: the height follows the content, so it is pinned (minH = maxH). The corner handle, as on
-    // every other card, then only changes the width; the edge handle stays for cards taller than the screen.
-    const pinned = d.autoHeight ? { minH: h, maxH: h, resizeHandles: ['e' as const, 'se' as const] } : { minH: d.minH, maxH: d.maxH }
+    // autoHeight: not lower than the content. The edge handle stays for cards taller than the screen.
+    const pinned = d.autoHeight ? { minH: autoH, fits: true, resizeHandles: ['e' as const, 'se' as const] } : { minH: d.minH, maxH: d.maxH }
     return { i: d.i, ...base, h, minW: d.minW, maxW: d.maxW, ...pinned, ...(d.fixedSize && { isResizable: false }), auto }
   })
 }
@@ -192,6 +189,8 @@ export function EditableGrid({
   const [measured, setMeasured] = useState<Record<string, number>>(() => Object.fromEntries(heights))
   const observer = useRef<ResizeObserver | null>(null)
   const resized = useRef(new Set<string>())
+  /** The rows the content of the item that is being resized needs. */
+  const needed = useRef<number>(undefined)
   // Dragging out of the grid (onItemDrop): it keeps its height, so what comes below (the drop
   // targets) stays where it is while tiles inside make room for the dragged one.
   const [frozen, setFrozen] = useState<{ rows: number; height: number }>()
@@ -225,7 +224,7 @@ export function EditableGrid({
   const ids = items.map((it) => it.i).join('\n')
   // biome-ignore lint/correctness/useExhaustiveDependencies: ids stand for the item list, which is a new array on every render
   const layouts = useMemo(() => {
-    const out: Record<string, (LayoutItem & { auto: boolean })[]> = {}
+    const out: Record<string, GridEntry[]> = {}
     for (const [bp, cols] of Object.entries(spec.cols)) out[bp] = mergeLayout(spec.defaults(bp, cols), saved[bp], measured, spec)
     return out
   }, [ids, saved, measured, spec])
@@ -258,31 +257,35 @@ export function EditableGrid({
       },
     }
 
-  const persist = (layout: Layout) => {
+  const persist = (layout: Layout, tight?: string) => {
     const auto = new Map(layouts[bp]!.map((l) => [l.i, l.auto]))
     onSave(
       bp,
-      layout.map((l) => ({ i: l.i, x: l.x, y: l.y, w: l.w, h: auto.get(l.i) && !resized.current.has(l.i) ? 0 : l.h })),
+      layout.map((l) => ({ i: l.i, x: l.x, y: l.y, w: l.w, h: l.i === tight || (auto.get(l.i) && !resized.current.has(l.i)) ? 0 : l.h })),
     )
     resized.current.clear()
   }
 
-  // An item as tall as its content goes from column to column while it is resized, and its height goes
-  // along (styles.css, .resizing): the library alone would keep the old one until the pointer is up.
-  const followHeight = (_l: Layout, _old: LayoutItem | null, item: LayoutItem | null, placeholder: LayoutItem | null, _e: Event, handle?: HTMLElement | null) => {
+  // A group goes from cell to cell while it is resized, and is never lower than its apps need at that
+  // width (styles.css, .resizing): the library alone would keep the old limit until the pointer is up.
+  // Pulled only sideways, one that has the height of its content keeps doing so.
+  const followHeight = (_l: Layout, old: LayoutItem | null, item: LayoutItem | null, placeholder: LayoutItem | null, _e: Event, handle?: HTMLElement | null) => {
     const node = handle?.closest<HTMLElement>('.react-grid-item')
     if (!item || !node) return
     const step = (width + spec.margin[0]) / spec.cols[bp]!
     const px = Math.round(step * item.w - spec.margin[0])
     const height = heightAt?.(item.i, px, step)
     if (height === undefined) return
-    const h = rowsFor(height, spec.rowHeight, spec.margin[1])
-    for (const it of [item, placeholder]) if (it) Object.assign(it, { h, minH: h, maxH: h })
+    const content = rowsFor(height, spec.rowHeight, spec.margin[1])
+    const sideways = item.h === old?.h && layouts[bp]!.find((l) => l.i === item.i)?.auto
+    const h = sideways ? content : Math.max(content, item.h)
+    needed.current = content
+    for (const it of [item, placeholder]) if (it) Object.assign(it, { h, minH: 1 })
     node.style.setProperty('--resize-w', `${px}px`)
     node.style.setProperty('--resize-h', `${h * (spec.rowHeight + spec.margin[1]) - spec.margin[1]}px`)
   }
 
-  const fixed = new Set((layouts[bp] ?? []).filter((l) => !l.auto).map((l) => l.i))
+  const fixed = new Set((layouts[bp] ?? []).filter((l) => !l.auto && !l.fits).map((l) => l.i))
   const here = new Set(layouts[bp]!.map((l) => l.i))
   const children = items
     .filter((it) => here.has(it.i))
@@ -363,10 +366,12 @@ export function EditableGrid({
         onResizeStart={followHeight}
         onResize={followHeight}
         onResizeStop={(l: Layout, _old: LayoutItem | null, item: LayoutItem | null) => {
-          // A resized item keeps its height from now on (no longer automatic).
+          // A resized item keeps its height from now on (no longer automatic), unless it is the one its content needs.
           if (item) resized.current.add(item.i)
+          const tight = item && item.h === needed.current ? item.i : undefined
+          needed.current = undefined
           lastGestureAt = Date.now()
-          persist(l)
+          persist(l, tight)
         }}
         onDrag={onItemDrag ? (_l: Layout, _old: LayoutItem | null, item: LayoutItem | null, _p: LayoutItem | null, e: Event) => item && onItemDrag(item.i, e) : undefined}
         onDragStop={(l: Layout, _old: LayoutItem | null, item: LayoutItem | null, _p: LayoutItem | null, e: Event) => {

@@ -336,3 +336,41 @@ for (const width of [390, 820, 1280, 1920, 2560])
     )
     expect(tight).toEqual([])
   })
+
+test('a group can be pulled as tall as the one beside it, stays so, and takes apps on its empty part', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await login(page)
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  const pane = (name: string) => page.locator('.grid-item.pane').filter({ has: page.locator(`[data-tile-group="${name}"]`) })
+  const bottom = async (name: string) => {
+    const b = (await pane(name).boundingBox())!
+    return Math.round(b.y + b.height)
+  }
+  const pull = async (name: string, dx: number, dy: number) => {
+    await page.waitForTimeout(500)
+    const b = (await pane(name).locator(':scope > .react-resizable-handle-se').boundingBox())!
+    await page.mouse.move(b.x + 10, b.y + 10)
+    await page.mouse.down()
+    await page.mouse.move(b.x + 10 + dx, b.y + 10 + dy, { steps: 12 })
+    await page.mouse.up()
+    await page.waitForTimeout(500)
+  }
+  const flat = await bottom('System')
+  await pull('Media & Downloads', -230, 0) // two columns, two rows
+  expect(await bottom('Media & Downloads')).toBeGreaterThan(flat + 80)
+  await pull('System', 0, (await bottom('Media & Downloads')) - flat)
+  expect(await bottom('System')).toBe(await bottom('Media & Downloads'))
+  await page.reload()
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+  await expect.poll(() => bottom('System')).toBe(await bottom('Media & Downloads'))
+
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  const s = (await pane('System').boundingBox())!
+  await drag(page, 'ct:qbittorrent', { x: s.x + s.width / 2, y: s.y + s.height - 30 })
+  await expect(page.locator('[data-tile-group="System"]').locator('[data-app="ct:qbittorrent"]')).toBeVisible()
+  await backToAutomatic(page, 'ct:qbittorrent', 'qBittorrent')
+
+  await pull('System', 0, -300) // back to what its apps need
+  expect(await bottom('System')).toBe(flat)
+  await resetLayout(page)
+})
