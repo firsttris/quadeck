@@ -49,7 +49,10 @@ export function buildRows(units: Unit[], containers: Container[]): Row[] {
   return rows
 }
 
-export const failed = (r: Row) => r.unit?.active === 'failed' || r.timer?.active === 'failed' || (!r.unit && r.container && containerState(r.container).tone === 'bad')
+/** The timer or socket of a row that failed (they have no row of their own). */
+export const failedStarter = (r: Row): Unit | undefined => [r.timer, r.socket].find((u) => u?.active === 'failed')
+
+export const failed = (r: Row) => r.unit?.active === 'failed' || !!failedStarter(r) || (!r.unit && r.container && containerState(r.container).tone === 'bad')
 
 /** Podman's part: containers and every unit a Quadlet file generates (networks, volumes, pods …). */
 const podman = (r: Row) => !!r.container || !!r.unit?.quadlet

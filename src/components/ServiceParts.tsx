@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { pickMsg } from '~/i18n'
 import { relative } from '~/lib/format'
-import { type Row, type RowKind, rowSlug } from '~/lib/unit-rows'
+import { failedStarter, type Row, type RowKind, rowSlug } from '~/lib/unit-rows'
 import { m } from '~/paraglide/messages'
 import { describeCalendar } from '~/shared/timers'
 import { failureReason } from '~/shared/units'
@@ -71,6 +71,8 @@ export function rowDetail(r: Row) {
     const why = failureReason(u)
     if (why) return why
   }
+  const starter = failedStarter(r)
+  if (starter && u?.active !== 'failed') return `${starter.name}: ${failureReason(starter) ?? unitState(starter)}`
   if (c) return c.image
   if (u?.socket?.listen.length)
     return `${m.units_listens({ addrs: u.socket.listen.map((l) => l.replace(/ \((Stream|Datagram|SequentialPacket)\)$/, '')).join(', ') })}${u.socket.triggers ? ` → ${u.socket.triggers}` : ''}`
@@ -167,6 +169,7 @@ export function useServiceMenu(row: Row, onRemove: () => void): MenuItem[] {
   const target = u ? { kind: 'unit' as const, name: u.name } : { kind: 'container' as const, name: c!.name }
   const active = u ? u.active === 'active' || u.active === 'activating' : c!.state === 'running'
   const slug = rowSlug(row)
+  const starter = failedStarter(row)
   return [
     ...(u ? [{ label: m.units_menu_log(), onSelect: () => void navigate({ to: '/units/$name', params: { name: slug }, search: { tab: 'log' } }) }] : []),
     ...(u ? [{ label: u.quadlet ? m.units_editQuadlet() : m.units_editUnit(), onSelect: () => void navigate({ to: '/units/$name', params: { name: slug }, search: { tab: 'config' } }) }] : []),
@@ -174,6 +177,7 @@ export function useServiceMenu(row: Row, onRemove: () => void): MenuItem[] {
     ...(readonly
       ? []
       : [
+          ...(starter ? [{ label: m.units_restartAria({ name: starter.name }), onSelect: () => run('restart', { kind: 'unit', name: starter.name }), disabled: busy === starter.name }] : []),
           ...(active ? [{ label: m.units_stopDots(), onSelect: () => run('stop', target), danger: true, disabled: busy === name, separator: true }] : []),
           ...(u?.quadlet ? [{ label: m.units_deleteQuadlet(), onSelect: onRemove, danger: true, separator: !active }] : []),
         ]),
