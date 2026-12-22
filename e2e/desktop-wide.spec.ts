@@ -432,3 +432,39 @@ for (const width of [360, 1040])
     expect(Math.min(room.left, room.right), JSON.stringify(room)).toBeGreaterThanOrEqual(0)
     await resetLayout(page)
   })
+
+test('two groups one below the other end level with one of three rows, and their apps are level with its apps', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await login(page)
+  const csrf = /csrf:"([^"]+)"/.exec(await (await page.request.get('/')).text())![1]!
+  const group = (name: string, x: number, y: number, w: number) => ({ i: `group:${name}`, x, y, w, h: 0 })
+  const items = [group('Media & Downloads', 0, 0, 1), group('Smart Home', 1, 0, 2), group('System', 1, 6, 2)]
+  const saved = await page.request.post('/api/layout', { data: { scope: 'page', breakpoint: 'lg', items }, headers: { 'x-csrf-token': csrf } })
+  expect(saved.ok()).toBe(true)
+  for (const size of ['Klein', 'Groß', 'Mittel']) {
+    await page.reload()
+    await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+    await page.getByRole('button', { name: 'Anpassen' }).click()
+    await page.getByRole('button', { name: 'Ansicht', exact: true }).click()
+    await page.getByRole('radio', { name: size }).click()
+    await page.getByRole('button', { name: 'Ansicht', exact: true }).click() // closed again
+    await page.waitForTimeout(600)
+    const at = await page.evaluate(() => {
+      const group = (name: string) => {
+        const el = document.querySelector(`[data-tile-group="${name}"]`)!
+        return {
+          bottom: el.closest('.grid-item')!.getBoundingClientRect().bottom,
+          icons: [...el.querySelectorAll('[data-size]')].map((i) => Math.round(i.getBoundingClientRect().top)).sort((a, b) => a - b),
+        }
+      }
+      return { tall: group('Media & Downloads'), upper: group('Smart Home'), lower: group('System') }
+    })
+    const rows = at.tall.icons.length
+    expect(rows).toBeGreaterThanOrEqual(4)
+    expect(at.upper.icons[0], size).toBe(at.tall.icons[0])
+    expect(at.lower.icons[0], size).toBe(at.tall.icons[2])
+    // with three rows it would end where the other two do
+    expect(at.tall.bottom - (rows - 3) * 108, size).toBeCloseTo(at.lower.bottom, 0)
+  }
+  await resetLayout(page)
+})

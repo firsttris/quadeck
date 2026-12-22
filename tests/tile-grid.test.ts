@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PAGE_GRID } from '~/lib/desktop-grid'
-import { closeGaps, GROUP_PADDING, packTiles, seedOrder, TILE_COLS, tileBreakpoint } from '~/lib/tile-grid'
+import { closeGaps, GROUP_PADDING, groupHeight, packTiles, seedOrder, TILE_COLS, tileBreakpoint } from '~/lib/tile-grid'
 import type { GridItem } from '~/shared/layout'
 import type { Service } from '~/shared/types'
 
@@ -32,6 +32,19 @@ describe('columns of a group', () => {
     for (const bp of Object.keys(TILE_COLS)) expect(bp).toMatch(/^[a-z]{1,8}$/)
     expect(Object.values(TILE_COLS)).toEqual(Array.from({ length: 28 }, (_, n) => n + 1))
     expect(Math.max(...Object.values(PAGE_GRID.cols))).toBe(28)
+  })
+})
+
+describe('height of a group', () => {
+  // in rows of the desktop, like EditableGrid counts them
+  const rows = (n: number) => Math.ceil((groupHeight(n, false) + PAGE_GRID.margin[1]) / (PAGE_GRID.rowHeight + PAGE_GRID.margin[1]))
+
+  it('groups one below the other end where one with a row more than they have together ends', () => {
+    for (let a = 1; a <= 5; a++) for (let b = 1; b <= 5; b++) expect(rows(a) + rows(b)).toBe(rows(a + b + 1))
+  })
+
+  it('a phone saves the room', () => {
+    expect(groupHeight(1, true)).toBeLessThan(groupHeight(1, false) - 40)
   })
 })
 

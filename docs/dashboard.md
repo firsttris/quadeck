@@ -55,8 +55,13 @@ move, hide.
 
 A group has as many columns as it covers on the desktop, so apps are equally far apart in every
 group and beside them: a wider group gets more apps side by side, not more space between them, and
-one pulled down to two columns holds exactly two. Its height follows while you pull. Each number
-of columns keeps its own arrangement; one you have not arranged yet starts with the order of the
+one pulled down to two columns holds exactly two. Its height follows while you pull.
+
+Rows line up across groups too: the name and the padding of a group take exactly the height of one
+row of apps. So two groups with one row, one below the other, end level with a group of three rows,
+and their apps are level with its apps, at every icon size (not on phones, to save room).
+
+Each number of columns keeps its own arrangement; one you have not arranged yet starts with the order of the
 widest one you did. A tile you drag trades places: the others move aside, to the left or right.
 Moving one to an empty spot can leave a hole, because tiles only move up by themselves:
 **Close gaps** (*Customize › View*) moves every tile left and up into the holes, in reading order.
@@ -87,7 +92,7 @@ glyph. `quadeck.icon=glyph:name` forces one of the built-in glyphs. An icon pick
 right away, also when the automatic one could not be loaded.
 
 **Icon size** (Small, Medium, Large) is in *Customize › View* and in the menu of the wallpaper and
-applies to all tiles at once; the tiles grow with it so name and host keep their room. It is
+applies to all tiles at once; the tiles stay as they are, so nothing moves. It is
 stored with the layout, and *Reset to auto layout* sets it back to Medium.
 
 ### Health

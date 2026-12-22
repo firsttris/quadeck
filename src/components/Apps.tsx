@@ -12,7 +12,7 @@ import { Dot } from '~/components/Status'
 import { useToast } from '~/components/Toast'
 import { pickMsg } from '~/i18n'
 import { api } from '~/lib/api'
-import { closeGaps, GROUP_PADDING, packTiles, seedOrder, shownLayout, TILE_COLS, TILE_GAP, tileBreakpoint } from '~/lib/tile-grid'
+import { closeGaps, GROUP_PADDING, groupHeight, packTiles, seedOrder, shownLayout, TILE_COLS, TILE_MARGIN, TILE_ROW, tileBreakpoint } from '~/lib/tile-grid'
 import { m } from '~/paraglide/messages'
 import { aloneGroup, GROUP_MAX, groupId, isAlone, visibleGroup } from '~/shared/groups'
 import type { GridItem, IconSize } from '~/shared/layout'
@@ -23,12 +23,6 @@ import type { HiddenService, Service, ServiceGroup } from '~/shared/types'
 // in useApps.
 
 // ---------- tile grid (inside a group) ----------
-
-/** Larger icons make the tiles taller, so the name keeps its room. */
-const TILE_ROW: Record<IconSize, number> = { sm: 86, md: 102, lg: 120 }
-const TILE_MARGIN: [number, number] = [TILE_GAP, 8]
-/** A group above and below its tiles (the classes of TileGroup): top (10), name (20), gap (6) and bottom (6). */
-const GROUP_FRAME = 42
 
 /**
  * Default tiles of one group for a breakpoint without a saved layout: in the order of
@@ -228,7 +222,7 @@ export function useApps({ groups, folders, editing, saved, onSave, iconSize, pag
   const remove = (s: Service) => (s.manualId !== undefined ? setRemoving(s) : void hide(s))
 
   // an icon on its own has the row height it would have in a group (styles.css, .lone)
-  const lone = { '--tile': `${TILE_ROW[iconSize]}px` } as CSSProperties
+  const lone = { '--tile': `${TILE_ROW}px` } as CSSProperties
   const block = (g: ServiceGroup) => {
     const target = dropTarget === g.name
     if (isAlone(g)) {
@@ -312,15 +306,15 @@ export function useApps({ groups, folders, editing, saved, onSave, iconSize, pag
     </>
   )
   /** How tall a group is at a width: its padding and name, and the rows its apps then have. */
-  const groupHeight = (id: string, width: number, column: number) => {
+  const heightAt = (id: string, width: number, column: number, bp: string) => {
     const g = groups.find((x) => groupId(x.name) === id)
     if (!g || isAlone(g) || folders.includes(id)) return undefined
     const tiles = groupLayout(g.items, tileBreakpoint(width - 2 * GROUP_PADDING, column, iconSize), saved)
     const rows = Math.max(1, ...tiles.map((t) => t.y + t.h))
-    return GROUP_FRAME + rows * (TILE_ROW[iconSize] + TILE_MARGIN[1]) - TILE_MARGIN[1]
+    return groupHeight(rows, bp === 'phone')
   }
 
-  return { block, dialogs, menuOf, groupHeight, addLink: () => setAdding(true), canCloseGaps, closeAllGaps, dragOver: over, drop }
+  return { block, dialogs, menuOf, heightAt, addLink: () => setAdding(true), canCloseGaps, closeAllGaps, dragOver: over, drop }
 }
 
 /** The name of a group: a new one for the given apps, or another one for a whole group. */
@@ -439,19 +433,13 @@ function TileGroup({
       breakpoints: (width, column) => tileBreakpoint(width, column, iconSize),
       cols: TILE_COLS,
       margin: TILE_MARGIN,
-      rowHeight: TILE_ROW[iconSize],
+      rowHeight: TILE_ROW,
       defaults: (_bp, cols) => flowTiles(group.items, cols, ownRef.current),
     }),
     [keys, iconSize],
   )
   return (
-    <div
-      className={`tile-group flex flex-col gap-1.5 px-2.5 pt-2.5 pb-1.5 ${dropTarget ? 'droptarget' : ''}`}
-      data-tile-group={group.name}
-      data-testid="tile-group"
-      aria-label={groupLabel(group.name)}
-      role="group"
-    >
+    <div className={`tile-group flex flex-col px-2.5 ${dropTarget ? 'droptarget' : ''}`} data-tile-group={group.name} data-testid="tile-group" aria-label={groupLabel(group.name)} role="group">
       <h2 className="on-wallpaper m-0 text-[13px] font-semibold" title={group.note}>
         {editing ? (
           <button

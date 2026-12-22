@@ -215,8 +215,8 @@ test('an app on its own that is let go on the name of its own desktop is not mov
   const app = page.getByTestId('single-app').filter({ hasText: 'Drucker' })
   await app.scrollIntoViewIfNeeded()
   await page.waitForTimeout(500)
-  const a = (await app.boundingBox())!
-  await dragTo(page, { x: a.x + a.width / 2, y: a.y + 40 }, 'Start')
+  const a = (await app.locator('[data-size]').boundingBox())!
+  await dragTo(page, { x: a.x + a.width / 2, y: a.y + a.height / 2 }, 'Start')
   expect(moves).toEqual([])
 })
 
