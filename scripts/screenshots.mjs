@@ -51,7 +51,7 @@ for (const unit of ['immich-ml.service', 'backup-offsite.service']) {
   await p.getByRole('dialog').getByRole('button', { name: 'Restart' }).click()
   await wait(1500)
 }
-// Locked again, so the sidebar shows the normal state.
+// Locked again, so the top bar shows the normal state.
 await p
   .getByRole('button', { name: 'Lock' })
   .click()
@@ -59,7 +59,13 @@ await p
 await wait(500)
 const shot = async (name, opts = {}) => {
   await wait(opts.wait ?? 1500)
-  await p.screenshot({ path: `${OUT}/screenshot-${name}.png`, fullPage: !!opts.full, clip: opts.clip })
+  // a whole page: a window as tall as the page, so the dock is at its end and not in the middle
+  if (opts.full) {
+    await p.setViewportSize({ width: 1440, height: await p.evaluate(() => document.documentElement.scrollHeight) })
+    await wait(500)
+  }
+  await p.screenshot({ path: `${OUT}/screenshot-${name}.png`, clip: opts.clip })
+  if (opts.full) await p.setViewportSize({ width: 1440, height: 900 })
   console.log('shot', name)
 }
 await p.goto(`${base}/`)
@@ -137,11 +143,15 @@ await p
   .click()
   .catch(() => console.log('no form button'))
 await shot('unit-editor')
-// The color themes: the overview in each, side by side (Quadeck last, so the browser keeps the default).
+// The color themes: the start page in each, side by side (Quadeck last, so the browser keeps the default),
+// on the wallpaper that follows the theme.
 const THEMES = { quadeck: 'Quadeck', nord: 'Nord', ocean: 'Ocean', amethyst: 'Amethyst', copper: 'Copper' }
 const tiles = []
 for (const t of [...Object.keys(THEMES).slice(1), 'quadeck']) {
-  await p.evaluate((t) => localStorage.setItem('quadeck-theme', t), t)
+  await p.evaluate((t) => {
+    localStorage.setItem('quadeck-theme', t)
+    localStorage.setItem('quadeck-wallpaper', 'calm')
+  }, t)
   await p.goto(`${base}/`)
   await wait(3000)
   await p.screenshot({ path: `${OUT}/.theme-${t}.png` })

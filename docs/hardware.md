@@ -1,6 +1,6 @@
 # Hardware
 
-**Hardware** in the sidebar (or a click on the host name in the top bar) opens a
+**Hardware** in the *Settings* app (or a click on the host name in the top bar) opens a
 spec sheet of the machine, read only. It is also in the command palette (Ctrl+K → Hardware).
 The **Power** tab shows what the server draws and what that costs (see [below](#power)); **Boot
 and restart** has the boot entries, kernel parameters and the restart (it used to be on the System

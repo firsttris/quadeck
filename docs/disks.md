@@ -1,7 +1,7 @@
 # Disks and files
 
 The **Disks** page has three tabs: **SMART** for the health of every drive, **Space** for the
-folders that fill it, and **Mounts**, a configurator for `/etc/fstab`. **Files** in the navigation is a small file explorer for the data
+folders that fill it, and **Mounts**, a configurator for `/etc/fstab`. **Files** in the dock is a small file explorer for the data
 areas.
 
 <img src="screenshot-disks.png" alt="Disks page: SMART verdict, temperature, hours and sector counters per disk, with advice" width="900">
@@ -118,7 +118,7 @@ Without hdparm the page offers to install it.
 
 ### On the overview
 
-The storage card shows a SMART dot per disk; the sidebar badge counts disks with a finding. Both
+The storage card shows a SMART dot per disk; the number on **Disks** in the dock counts disks with a finding. Both
 link here. SMART problems also go out as [notifications](notifications.md).
 
 ### Without smartmontools
@@ -218,7 +218,7 @@ reboot
 
 ## File explorer
 
-**Files** in the navigation (`/files`) is a small explorer for the data areas, meant for moving a download into the
+**Files** in the dock (`/files`) is a small explorer for the data areas, meant for moving a download into the
 media folder or cleaning up, not for administering the system.
 
 ### Areas

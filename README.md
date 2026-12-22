@@ -2,7 +2,7 @@
 
 <h1>Run your home server, not a platform.</h1>
 
-<img src="docs/screenshot-dashboard.png" alt="Quadeck start page: CPU, RAM, temperature and network with history, the apps discovered from Caddy and Quadlets, the Updates and Backups widgets" width="900">
+<img src="docs/screenshot-dashboard.png" alt="Quadeck start page: the apps discovered from Caddy and Quadlets on the wallpaper, gauges for CPU, RAM, temperature and network with history, the Updates and Backups widgets, the dock with Quadeck's own apps" width="900">
 
 **Self-hosted web UI for Podman Quadlets and systemd: the dashboard and server console for your home server.**
 

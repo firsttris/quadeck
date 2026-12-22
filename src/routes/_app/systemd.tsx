@@ -80,7 +80,7 @@ function NewUnit() {
 
   return (
     <>
-      <PageHeader title={m.systemd_create_title()} subtitle={m.systemd_create_subtitle({ dir: UNIT_DIR })}>
+      <PageHeader sub title={m.systemd_create_title()} subtitle={m.systemd_create_subtitle({ dir: UNIT_DIR })}>
         <Link to="/units" className="btn sm">
           {m.systemd_unit_backToUnits()}
         </Link>

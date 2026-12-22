@@ -78,8 +78,8 @@ export interface EditableGridProps {
   className?: string
   /** Breakpoint used for the server render before the width is known. */
   ssrBreakpoint: string
-  /** Class for each grid item (e.g. the card frame). */
-  itemClassName?: string
+  /** Class of a grid item (e.g. the card frame). */
+  itemClassName?: (id: string) => string
   /** Measure content for automatic heights (cards); tiles have fixed sizes. */
   measureItems?: boolean
   /** Extra controls per item in edit mode (drag handle, hide button). */
@@ -147,7 +147,7 @@ export function EditableGrid({ spec, items, saved, editing, onSave, handle, clas
 
   const fixed = new Set((layouts[bp] ?? []).filter((l) => !l.auto).map((l) => l.i))
   const children = items.map((it) => (
-    <div key={it.i} className={`grid-item ${itemClassName ?? ''} ${editing ? 'editing' : ''}`} data-testid={`grid-item-${it.i}`}>
+    <div key={it.i} className={`grid-item ${itemClassName?.(it.i) ?? ''} ${editing ? 'editing' : ''}`} data-testid={`grid-item-${it.i}`}>
       {editing && renderChrome?.(it.i)}
       {measureItems ? (
         <div className="grid-item-scroll">
@@ -171,7 +171,7 @@ export function EditableGrid({ spec, items, saved, editing, onSave, handle, clas
         {items.map((it) => {
           const l = lay.find((x) => x.i === it.i)
           return (
-            <div key={it.i} className={`grid-item ${itemClassName ?? ''}`} style={l ? { gridColumn: `${l.x + 1} / span ${l.w}`, gridRow: `${l.y + 1} / span ${l.h}` } : undefined}>
+            <div key={it.i} className={`grid-item ${itemClassName?.(it.i) ?? ''}`} style={l ? { gridColumn: `${l.x + 1} / span ${l.w}`, gridRow: `${l.y + 1} / span ${l.h}` } : undefined}>
               {it.node}
             </div>
           )
