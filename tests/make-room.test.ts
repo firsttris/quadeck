@@ -62,4 +62,25 @@ describe('dragged widgets', () => {
   it('one dragged down over another goes below it, the other does not dodge sideways', () => {
     expect(drag(['AA....', 'AA....', 'BB....', 'BB....'], 'A', 0, 2)).toEqual(['BB....', 'BB....', 'AA....', 'AA....'])
   })
+
+  // the start page of a fresh install: tall apps on the left, small widgets in pairs on the right
+  const start = [
+    { i: 'apps', x: 0, y: 0, w: 8, h: 16 },
+    { i: 'cpu', x: 8, y: 0, w: 2, h: 5 },
+    { i: 'ram', x: 10, y: 0, w: 2, h: 5 },
+    { i: 'temp', x: 8, y: 5, w: 2, h: 5 },
+    { i: 'net', x: 10, y: 5, w: 2, h: 5 },
+  ]
+  const places = (id: string, x: number, y: number) => Object.fromEntries(makeRoom(start, id, { x, y }, 12).map((it) => [it.i, [it.x, it.y]]))
+
+  it('trade places as well when the pointer is a row too low or too high', () => {
+    expect(places('cpu', 10, 1)).toEqual({ apps: [0, 0], cpu: [10, 0], ram: [8, 0], temp: [8, 5], net: [10, 5] })
+    expect(places('net', 8, 4)).toEqual({ apps: [0, 0], cpu: [8, 0], ram: [10, 0], temp: [10, 5], net: [8, 5] })
+  })
+
+  it('with no room on either side the others go down, the dragged one does not jump back', () => {
+    const at = places('cpu', 0, 0)
+    expect(at.cpu).toEqual([0, 0])
+    expect(at.apps).toEqual([0, 5])
+  })
 })
