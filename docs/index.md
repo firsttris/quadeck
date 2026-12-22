@@ -112,7 +112,7 @@ warning when one falls behind.
 [Backups](backups.md)
 </div>
 <div class="showcase-shot" markdown>
-![Quadeck backups: last run, next run, repository size and target, what is backed up with its exclusions, recent runs and the snapshots to browse](screenshot-backups.png){ width="1440" height="1715" loading="lazy" }
+![Quadeck backups: last run, next run, repository size and target, what is backed up with its exclusions, recent runs and the snapshots to browse](screenshot-backups.png){ width="1440" height="1835" loading="lazy" }
 </div>
 </div>
 
