@@ -42,22 +42,31 @@ function insert<T extends GridItem>(others: T[], at: T, dir: number, cols: numbe
 }
 
 function sideways<T extends GridItem>(others: T[], from: T, at: T, cols: number): T[] | undefined {
+  if (!others.some((it) => cross(at, it))) return [...others, at]
+  // along its own row: a pointer that is a little too high or too low does not count
+  if (at.x !== from.x && sameRow(at, from)) at = { ...at, y: from.y }
   const hit = others.filter((it) => cross(at, it))
   if (!hit.length) return [...others, at]
-  if (at.x !== from.x && sameRow(at, from) && hit.every((it) => sameRow(it, from))) {
+  if (at.x !== from.x && at.y === from.y && hit.every((it) => sameRow(it, from))) {
     // into the place it left; a wide one trades places from half the width of its neighbour on
     const dir = Math.sign(at.x - from.x)
-    const half = Math.floor(Math.min(...hit.map((it) => it.w)) / 2)
-    for (let n = 0; n <= half; n++) {
+    const trade = (n: number) => {
       const x = at.x + dir * n
-      const out = x >= 0 && x + at.w <= cols && push(others, { ...at, x }, -dir, cols)
+      return x >= 0 && x + at.w <= cols ? push(others, { ...at, x }, -dir, cols) : undefined
+    }
+    const widths = hit.map((it) => it.w)
+    const half = Math.floor(Math.min(...widths) / 2)
+    for (let n = 0; n <= half; n++) {
+      const out = trade(n)
       if (out) return out
     }
     for (let x = at.x; x !== from.x; x -= dir) {
       const out = push(others, { ...at, x }, dir, cols)
       if (out) return out
     }
-    return [...others, from]
+    // not far enough yet: it stays where it was; never enough room: the others go down
+    for (let n = half + 1; n <= Math.max(...widths); n++) if (trade(n)) return [...others, from]
+    return undefined
   }
   // from another row: apps only, a widget that is dragged down over others should not scatter them
   if ((at.w > 1 && at.h > 1) || hit.some((it) => it.h !== at.h)) return undefined
