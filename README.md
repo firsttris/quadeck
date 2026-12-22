@@ -38,7 +38,7 @@ adds the interface for them, and for the rest of the server.
   reverse proxy.
 - **Standard Linux underneath:** changes go into the usual units and config files. If you remove Quadeck, your containers
   and services keep running; the backups set up in Quadeck stop.
-- **Checked before it is saved:** Podman's own generator checks every Quadlet, systemd every unit.
+- **Checked before it is saved:** Podman's own generator checks Quadlets, `systemd-analyze verify` checks units.
 - **Separated privileges:** the web app runs without root. A small root helper with a fixed list of actions makes the
   changes, after an unlock with a Linux administrator's password. See
   [Security](https://firsttris.github.io/quadeck/security.html).
