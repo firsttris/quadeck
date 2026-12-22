@@ -220,6 +220,18 @@ test('an app on its own that is let go on the name of its own desktop is not mov
   expect(moves).toEqual([])
 })
 
+test('the start page comes to rest: no request stays open', async ({ page }) => {
+  await login(page)
+  const open = new Set<string>()
+  page.on('request', (r) => open.add(r.url()))
+  page.on('requestfinished', (r) => open.delete(r.url()))
+  page.on('requestfailed', (r) => open.delete(r.url()))
+  await page.reload()
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+  // only the live stream stays
+  await expect.poll(() => [...open].map((u) => new URL(u).pathname).filter((p) => p !== '/api/events')).toEqual([])
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 

@@ -41,6 +41,7 @@ export function useOwnWallpaper(): boolean {
     if (hasOwn !== undefined) return
     fetch(URL_PATH)
       .then((r) => {
+        void r.body?.cancel() // only the status counts; unread, the request would stay open
         setOwn(r.ok)
         if (r.status === 404) leaveOwn() // deleted in another browser
       })
