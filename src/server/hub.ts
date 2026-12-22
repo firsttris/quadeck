@@ -29,6 +29,7 @@ import { db, schema } from './db'
 import { freshDevices, markSwept, recordScan, sweepDue } from './devices'
 import { FsHistory, fsTrends, seedFsHistory } from './disk-history'
 import { EnergyMeter, energyHours, energySettings, seedEnergyHistory } from './energy'
+import { faviconFor, faviconKnown } from './favicon'
 import { HealthChecker } from './health'
 import { iconIndex } from './icons'
 import { bilingual, localize, outsideRequest } from './lang'
@@ -485,6 +486,7 @@ export class Hub {
     const localNames = [hostname(), ...Object.values(networkInterfaces()).flatMap((l) => (l ?? []).map((i) => i.address))]
     const d = db()
     const hiddenServices: HiddenService[] = []
+    const unknownFavicons: { key: string; url: string }[] = []
     const services = mergeServices({
       onHidden: (s) => hiddenServices.push(s),
       candidates: this.candidates,
@@ -499,10 +501,16 @@ export class Hub {
         .map((g) => g.name),
       httpHealth: this.health.results,
       iconIndex: iconIndex(),
+      hasFavicon: (key, url) => {
+        const known = faviconKnown(key, url)
+        if (known === undefined) unknownFavicons.push({ key, url })
+        return known === true
+      },
       localHosts: localHostSet(localNames),
       // Only with a fresh container list: without one every container would count as gone.
       goneContainers: this.sources.podman.ok ? goneContainers(this.seenContainers, this.containers, new Set(this.units.map((u) => u.name))) : undefined,
     })
+    this.fetchFavicons(unknownFavicons)
     return {
       host: this.host,
       system: this.system,
@@ -520,6 +528,20 @@ export class Hub {
       devices: { fresh: freshDevices() },
       ...(this.power ? { power: this.power } : {}),
     }
+  }
+
+  /**
+   * Looks for favicons nobody has looked for yet, in the background: until one is found the tile
+   * shows its glyph, and a found one comes with the next snapshot (a miss is not asked for again
+   * until it expires, so this does not loop).
+   */
+  private fetchFavicons(wanted: { key: string; url: string }[]) {
+    for (const { key, url } of wanted)
+      faviconFor(key, url)
+        .then((f) => {
+          if (f) this.publish()
+        })
+        .catch(() => {})
   }
 
   /** Rebuilds the snapshot and notifies subscribers if anything besides live metrics changed. */

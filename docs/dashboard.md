@@ -82,7 +82,9 @@ services are listed under *Customize › View* so they can be shown again.
 Icons come from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons). Candidates are
 built from the image name, the unit name and the Caddy host, including aliases such as `ha` →
 `home-assistant`. Icons are cached under `/var/lib/quadeck/icons`, so the dashboard works offline
-after the first load. Without a hit, the favicon of the service is used, then a neutral category
+after the first load. Without a hit, the favicon of the service is used: the icon its start page
+links to (`<link rel="icon">`, same origin only), else `/favicon.svg`, else `/favicon.ico`. Until
+the server has found it, and for an hour after it found none, the tile shows a neutral category
 glyph. `quadeck.icon=glyph:name` forces one of the built-in glyphs. An icon picked in the UI shows
 right away, also when the automatic one could not be loaded.
 
