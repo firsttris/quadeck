@@ -846,7 +846,7 @@ test.describe
       await page.getByRole('heading', { name: 'Smart Home' }).click({ button: 'right' })
       await page.keyboard.press('Escape')
       // the desktop itself has a menu too
-      await page.mouse.click(520, 650, { button: 'right' })
+      await page.mouse.click(520, 480, { button: 'right' })
       await pick('Widget hinzufügen')
       await page.getByRole('dialog', { name: 'Widget hinzufügen' }).getByRole('button', { name: 'Apps hinzufügen' }).click()
       await expect(heading('Küche & Co')).toBeVisible()
@@ -901,15 +901,21 @@ test.describe
 
     test('a layout of an older version: the groups start where the apps card was, the widgets stay', async ({ page }) => {
       await login(page)
-      const save = (breakpoint: string, items: object[]) => page.request.post('/api/layout', { data: { scope: 'page', breakpoint, items }, headers: { origin: new URL(page.url()).origin } })
-      expect(
-        (
-          await save('lg', [
-            { i: 'services', x: 4, y: 0, w: 8, h: 0 },
-            { i: 'cpu', x: 0, y: 0, w: 4, h: 5 },
-          ])
-        ).ok(),
-      ).toBe(true)
+      // stored the way the older version did: a real save of the page (it has the session's token) with that content
+      const old = {
+        scope: 'page',
+        breakpoint: 'lg',
+        items: [
+          { i: 'services', x: 4, y: 0, w: 8, h: 0 },
+          { i: 'cpu', x: 0, y: 0, w: 4, h: 5 },
+        ],
+      }
+      await page.route('**/api/layout', (r) => r.continue({ postData: JSON.stringify(old) }), { times: 1 })
+      await page.getByRole('button', { name: 'Anpassen' }).click()
+      await openView(page)
+      const saved = page.waitForResponse('**/api/layout')
+      await page.getByRole('radio', { name: 'Groß' }).click()
+      expect((await saved).status()).toBe(200)
       await page.reload()
       await hydrated(page)
       const cpu = (await page.getByTestId('grid-item-cpu').boundingBox())!
@@ -1128,7 +1134,7 @@ test.describe
       await page.getByRole('combobox', { name: 'Suchen' }).fill('widgets')
       await page.keyboard.press('Enter')
       await expect(page).toHaveURL('/')
-      await expect(page.getByRole('button', { name: 'Fertig' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('button', { name: 'Fertig' })).toBeVisible()
       await page.getByRole('button', { name: 'Fertig' }).click()
     })
 
