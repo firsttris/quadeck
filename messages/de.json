@@ -4441,7 +4441,7 @@
   "service_tab_config": "Konfiguration",
   "service_tab_log": "Protokoll",
   "service_tab_usage": "Verbrauch",
-  "service_crumbs": "Pfad",
+  "service_crumbs": "Wo du bist",
   "service_since": "seit {age}",
   "service_failed": "Ausgefallen",
   "service_facts": "Eckdaten",

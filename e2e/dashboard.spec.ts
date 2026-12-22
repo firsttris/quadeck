@@ -770,6 +770,9 @@ test.describe
       await page.getByRole('button', { name: 'Anpassen' }).click()
       await dragTo(520, 560)
       await page.mouse.up()
+      // the message shows above the bar, not on it
+      const note = (await page.getByRole('status').filter({ hasText: 'Jellyfin liegt jetzt einzeln' }).boundingBox())!
+      expect(note.y + note.height).toBeLessThanOrEqual((await page.getByRole('region', { name: 'Startseite anpassen' }).boundingBox())!.y)
       await expect(single).toBeVisible()
       await expect(group.locator('[data-app="ct:jellyfin"]')).toHaveCount(0)
       await page.getByRole('button', { name: 'Fertig' }).click()

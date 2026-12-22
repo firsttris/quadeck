@@ -65,11 +65,6 @@
   html {
     scroll-padding: 124px 0 104px;
   }
-  @media (max-width: 767px) {
-    html {
-      scroll-padding-top: 176px;
-    }
-  }
   body {
     margin: 0;
     color: var(--color-fg);
@@ -918,6 +913,10 @@
     .editx.absolute {
       position: absolute;
     }
+  }
+  /* Messages show above the bar, which is above the dock. */
+  body:has(.editbar) {
+    --toast-bottom: 156px;
   }
   .editbar {
     position: fixed;
