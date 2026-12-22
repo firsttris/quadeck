@@ -16,19 +16,28 @@ hide:
 
 <p class="showcase-kicker">Podman Quadlets and systemd, self-hosted</p>
 
-# Run your home server, not a platform.
+# A desktop for your server
 
-<p class="showcase-claim">Containers, Quadlets, systemd, updates, disks, backups, shares, users, network
-and reverse proxy in one place. One binary on the host, on the distribution you already run.</p>
+<p class="showcase-claim">Manage containers, updates, disks, backups and your network from the browser. Built on
+Podman Quadlets and systemd, on the Linux distribution you already run.</p>
 
 [Get started](installation.md){ .md-button .md-button--primary } [Source on GitHub](https://github.com/firsttris/quadeck){ .md-button }
 
-<p class="showcase-hinweis" markdown>No container, no socket mounts, open source. [All pages at a glance](overview.md)</p>
+<p class="showcase-hinweis" markdown>Open source, one binary on the host. [All pages at a glance](overview.md)</p>
 
 </div>
 
 <div class="showcase-shot showcase-shot--hero" markdown>
 ![Quadeck start page: the apps discovered from Caddy and Quadlets on the wallpaper, gauges for CPU, RAM, temperature and network with history, the Updates and Backups widgets, the dock with Quadeck's own apps](screenshot-dashboard.png){ width="1440" height="900" }
+</div>
+
+<div class="showcase-center" markdown>
+
+## Apps, widgets and a dock
+
+<p class="showcase-claim" markdown>Your apps as icons on the start page, widgets for load, updates and backups, and a dock with
+Quadeck's own apps. Arrange it the way you like; on a phone it becomes a home screen. [Start page and apps](dashboard.md)</p>
+
 </div>
 
 <div class="showcase-feature" markdown>
@@ -187,20 +196,22 @@ Tumbleweed, and MicroOS or Aeon through `transactional-update`.
 
 <div class="showcase-center" markdown>
 
-## And why Quadeck?
+## Why Quadeck?
 
-<p class="showcase-claim">Podman Quadlets are the clean way to run containers on a home server. Quadeck gives them a face.</p>
+<p class="showcase-claim">Podman Quadlets are a clean way to run containers on a server. Quadeck adds the interface for them,
+and for the rest of the server.</p>
 
 </div>
 
 <div class="showcase-cards showcase-cards--sechs" markdown>
 <div markdown>
-**Plain Linux underneath**
+**Standard Linux underneath**
 
-Changes go into the usual units and config files, so you can leave at any time.
+Changes go into the usual units and config files, so your containers and services keep running
+without Quadeck.
 </div>
 <div markdown>
-**Safe by design**
+**Separated privileges**
 
 An unprivileged web app and a small root helper; every change needs a Linux administrator's
 password. [Security](security.md)
@@ -211,14 +222,15 @@ password. [Security](security.md)
 Two systemd services on the host, x64 or arm64, glibc or musl. No container, no socket mounts.
 </div>
 <div markdown>
-**Nothing to configure**
+**Finds your apps by itself**
 
 Services, their URLs and icons are found through Caddy, Podman and the Quadlet files.
 </div>
 <div markdown>
 **English and German**
 
-Interface and notifications in both, five color themes, installable on a phone.
+Interface and notifications in both, five color themes, installable on
+a phone.
 </div>
 <div markdown>
 **Open source**
@@ -229,7 +241,7 @@ AGPL-3.0; issues and pull requests welcome. [Development](development.md)
 
 <div class="showcase-hero" markdown>
 
-## Your server. <span class="showcase-akzent">Plain Linux, with a face.</span>
+## Your server. <span class="showcase-akzent">On your desktop.</span>
 
 <p class="showcase-claim">Install with one script, then open the printed link and set your admin password:</p>
 
