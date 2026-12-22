@@ -95,3 +95,26 @@ test('journal → system: two filters changed right after each other both count'
   await expect(page).toHaveURL(/scope=kernel/)
   await expect(page).toHaveURL(/since=0/)
 })
+
+test('journal → system: reset also drops text and a source that were only just typed', async ({ page }) => {
+  await login(page)
+  await page.goto('/journal?view=system&since=0')
+  await expect(page.getByTestId('sys-entry').first()).toBeVisible()
+  const text = page.getByLabel('Volltextsuche')
+  const source = page.getByPlaceholder('z. B. sshd oder nginx.service')
+  const reset = page.getByRole('button', { name: 'Filter zurücksetzen' }).first()
+
+  // the reset comes before the pause after typing is over
+  await text.fill('kernel')
+  await reset.click()
+  await expect(text).toHaveValue('')
+  await page.waitForTimeout(600) // longer than that pause
+  await expect(page).toHaveURL('/journal?view=system')
+
+  await page.getByRole('group', { name: 'Zeitraum' }).getByRole('button', { name: 'Alles' }).click()
+  await expect(page).toHaveURL(/since=0/)
+  await source.fill('sshd.service')
+  await reset.click()
+  await expect(page).toHaveURL('/journal?view=system')
+  await expect(source).toHaveValue('')
+})
