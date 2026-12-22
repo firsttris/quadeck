@@ -10,7 +10,7 @@ export function OwnApp({ app, size, editing }: { app: App; size: IconSize; editi
   const label = app.label()
   const body = (
     <>
-      <span className={`ownapp ${FOLDER_SIZE[size]}`}>
+      <span className={`ownapp ${FOLDER_SIZE[size]}`} data-size={size}>
         <AppIcon id={app.id} />
       </span>
       <span className="on-wallpaper max-w-[calc(100%+14px)] truncate text-[12px] font-medium">{label}</span>

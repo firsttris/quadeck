@@ -374,7 +374,7 @@ function FolderTile({ group, size, editing, onOpen }: { group: ServiceGroup; siz
       onClick={onOpen}
     >
       <span className="relative">
-        <span className={`folder ${FOLDER_SIZE[size]}`}>
+        <span className={`folder ${FOLDER_SIZE[size]}`} data-size={size}>
           {group.items.slice(0, 4).map((s) => (
             <ServiceIcon key={s.key} s={s} size="mini" />
           ))}
