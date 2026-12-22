@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { closeGaps, packTiles, seedOrder, TILE_COLS, TILE_WIDTH, tileBreakpoints } from '~/lib/tile-grid'
+import { closeGaps, packTiles, seedOrder, TILE_COLS, TILE_WIDTH, TILE_WIDTH_SMALL, tileBreakpoints } from '~/lib/tile-grid'
 import type { GridItem } from '~/shared/layout'
 import type { Service } from '~/shared/types'
 
@@ -14,9 +14,11 @@ describe('tile breakpoints', () => {
           .sort((a, b) => b[1] - a[1])
           .find(([, min]) => width >= min)![0]
         const tile = width / TILE_COLS[bp]!
-        // never narrower than the target; wider only on the smallest and the largest grid
-        expect(tile).toBeGreaterThanOrEqual(bp === 'xs' ? 0 : TILE_WIDTH[size])
-        if (bp !== 'xs' && bp !== 'eighteen') expect(tile).toBeLessThan(TILE_WIDTH[size] * 1.3)
+        // never narrower than the target (up to four columns the icons may move closer together)
+        const small = TILE_COLS[bp]! <= 4
+        expect(tile).toBeGreaterThanOrEqual(small ? TILE_WIDTH_SMALL[size] : TILE_WIDTH[size])
+        // wider only on the smallest and the largest grid, and where five columns do not fit yet
+        if (!small && bp !== 'eighteen') expect(tile).toBeLessThan(TILE_WIDTH[size] * 1.3)
       }
     }
   })
@@ -36,6 +38,11 @@ describe('tile breakpoints', () => {
       .find(([, min]) => 1770 >= min)![0]
     expect(TILE_COLS[bp]).toBeGreaterThan(10)
     expect(1770 / TILE_COLS[bp]!).toBeLessThanOrEqual(130)
+  })
+
+  it('a phone fits four apps side by side at the medium size', () => {
+    // 360 px screen, 16 px page margin and 10 px group padding on both sides
+    expect(360 - 32 - 20).toBeGreaterThanOrEqual(tileBreakpoints('md').four!)
   })
 
   it('smaller icons make a denser grid', () => {
@@ -129,7 +136,7 @@ describe('seedOrder', () => {
 describe('close gaps after a tile left the group', () => {
   it('keeps the order the grid shows: a grid without visible holes stays as it is', async () => {
     const { verticalCompactor } = await import('react-grid-layout/core')
-    const { groupLayout } = await import('~/components/Services')
+    const { groupLayout } = await import('~/components/Apps')
     // Saved at 3 columns (xs): A X Y / P Q. Then X leaves the group (hidden, removed or moved to
     // another group); the grid compacts vertically and shows A Q Y / P, without any hole.
     const saved = {

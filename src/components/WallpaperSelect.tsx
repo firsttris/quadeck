@@ -2,7 +2,7 @@ import { pickMsg } from '~/i18n'
 import { setWallpaper, useWallpaper, WALLPAPERS, type Wallpaper } from '~/lib/wallpaper'
 import { m } from '~/paraglide/messages'
 
-const wallpaperLabel = (w: Wallpaper) => pickMsg({ harbor: m.wallpaper_harbor, mountains: m.wallpaper_mountains, calm: m.wallpaper_calm }, w)
+export const wallpaperLabel = (w: Wallpaper) => pickMsg({ harbor: m.wallpaper_harbor, mountains: m.wallpaper_mountains, calm: m.wallpaper_calm }, w)
 
 /** The picture behind the start page: a small preview each (Settings › Appearance and the start page's edit bar). */
 export function WallpaperSelect() {

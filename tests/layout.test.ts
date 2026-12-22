@@ -81,7 +81,7 @@ describe('layout storage', () => {
     layout.saveLayout(ok.scope, ok.breakpoint, ok.items)
     layout.saveLayout('tiles', 'md', [{ i: 'manual:3', x: 0, y: 0, w: 1, h: 1 }])
     layout.saveLayout('tiles', 'md', [{ i: 'ct:jellyfin', x: 0, y: 1, w: 3, h: 2 }])
-    layout.setCardHidden('storage', true)
+    layout.setCardFlags('storage', { hidden: true })
     const got = layout.getLayout()
     expect(got.layouts.tiles.md).toEqual(
       expect.arrayContaining([
@@ -90,10 +90,10 @@ describe('layout storage', () => {
       ]),
     )
     expect(got.hidden).toEqual(['storage'])
-    layout.setCardHidden('storage', false)
+    layout.setCardFlags('storage', { hidden: false })
     expect(layout.getLayout().hidden).toEqual([])
     layout.resetLayout()
-    expect(layout.getLayout()).toEqual({ layouts: { page: {}, tiles: {} }, hidden: [], widgets: [], iconSize: 'md' })
+    expect(layout.getLayout()).toEqual({ layouts: { page: {}, tiles: {} }, hidden: [], folders: [], widgets: [], iconSize: 'md' })
   })
 
   it('keeps one icon size for all service tiles; reset goes back to medium', () => {
@@ -107,6 +107,44 @@ describe('layout storage', () => {
     expect(layout.getLayout().iconSize).toBe('sm')
     layout.resetLayout()
     expect(layout.getLayout().iconSize).toBe('md')
+  })
+})
+
+describe('groups on the desktop', () => {
+  const item = { x: 2, y: 3, w: 4, h: 0 }
+
+  it('stores groups with spaces and umlauts, hides them and shows them as folders, each flag on its own', () => {
+    const { items } = layout.parseSave({ scope: 'page', breakpoint: 'phone', items: [{ i: 'group:Küche & Co', ...item }] })
+    layout.saveLayout('page', 'phone', items)
+    layout.setCardFlags('group:Küche & Co', { folder: true })
+    layout.setCardFlags('group:Küche & Co', { hidden: true })
+    expect(layout.getLayout()).toMatchObject({ hidden: ['group:Küche & Co'], folders: ['group:Küche & Co'], layouts: { page: { phone: [{ i: 'group:Küche & Co', ...item }] } } })
+    layout.setCardFlags('group:Küche & Co', { hidden: false })
+    expect(layout.getLayout()).toMatchObject({ hidden: [], folders: ['group:Küche & Co'] })
+    expect(() => layout.setCardFlags('group:a\nb', { hidden: true })).toThrow()
+    layout.resetLayout()
+    expect(layout.getLayout()).toMatchObject({ hidden: [], folders: [] })
+  })
+
+  it('a renamed group keeps its place and stays a folder; joining another group keeps that one', () => {
+    layout.saveLayout('page', 'lg', [
+      { i: 'group:A', ...item },
+      { i: 'group:B', ...item, x: 7 },
+    ])
+    layout.setCardFlags('group:A', { folder: true })
+    layout.renameGroup('A', 'C')
+    expect(layout.getLayout().folders).toEqual(['group:C'])
+    expect(layout.getLayout().layouts.page.lg).toContainEqual({ i: 'group:C', ...item })
+    layout.renameGroup('C', 'B')
+    expect(layout.getLayout().layouts.page.lg).toEqual([{ i: 'group:B', ...item, x: 7 }])
+    layout.resetLayout()
+  })
+
+  it('never turns an added widget into a card', () => {
+    const w = layout.addWidget('note', { text: 'bleibt' })
+    expect(() => layout.setCardFlags(w.id, { hidden: true })).toThrow()
+    expect(layout.getLayout().widgets.find((x) => x.id === w.id)?.config).toMatchObject({ text: 'bleibt' })
+    layout.removeWidget(w.id)
   })
 })
 
@@ -145,10 +183,10 @@ describe('widgets from the catalog', () => {
     expect(() => layout.updateWidget('note-000000000000', { text: 'x' })).toThrow()
     expect(() => layout.removeWidget('../x')).toThrow()
     // a card's hidden flag is not a widget
-    layout.setCardHidden('timers', true)
+    layout.setCardFlags('timers', { hidden: true })
     expect(() => layout.removeWidget('timers')).toThrow()
     expect(layout.getLayout().widgets).toEqual([])
-    layout.setCardHidden('timers', false)
+    layout.setCardFlags('timers', { hidden: false })
   })
 })
 

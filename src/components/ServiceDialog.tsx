@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '~/lib/api'
 import { fieldLabel } from '~/lib/classes'
 import { m } from '~/paraglide/messages'
+import { visibleGroup } from '~/shared/groups'
 import type { Service } from '~/shared/types'
 import { BusyButton, useBusy } from './Busy'
 import { Glyph } from './Glyph'
@@ -110,11 +111,19 @@ export function ServiceDialog({ service, groups, onClose }: { service: Service |
         if (manual) {
           await api(`/api/links/${s.manualId}`, {
             method: 'PUT',
-            body: { name: f.get('name'), url: f.get('url'), group: f.get('group'), icon, healthCheck: f.get('health') === 'on' },
+            body: { name: f.get('name'), url: f.get('url'), group: f.get('group') || (visibleGroup(s.group) ? '' : s.group), icon, healthCheck: f.get('health') === 'on' },
           })
         } else {
           await api('/api/services/override', {
-            body: { key: s.key, name: f.get('name'), group: f.get('group'), url: f.get('url'), icon, pinned: f.get('pinned') === 'on', hidden: f.get('hidden') === 'on' },
+            body: {
+              key: s.key,
+              name: f.get('name'),
+              group: f.get('group') || (visibleGroup(s.group) ? '' : s.group),
+              url: f.get('url'),
+              icon,
+              pinned: f.get('pinned') === 'on',
+              hidden: f.get('hidden') === 'on',
+            },
           })
         }
         say(m.overview_dialog_saved({ name: String(f.get('name') || s.name) }))
@@ -136,6 +145,9 @@ export function ServiceDialog({ service, groups, onClose }: { service: Service |
     })
 
   const o = s.overridden ?? {}
+  // an app on its own has no group to show; left empty it stays where it is
+  const alone = s.group && !visibleGroup(s.group) ? s.group : ''
+  const own = visibleGroup(manual ? s.group : (o.group ?? ''))
   return (
     <Modal open onClose={onClose} title={manual ? m.overview_dialog_editLink({ name: s.name }) : m.overview_dialog_editService({ name: s.name })} busy={!!work.busy}>
       <form
@@ -161,7 +173,7 @@ export function ServiceDialog({ service, groups, onClose }: { service: Service |
         <div className="grid grid-cols-2 gap-3">
           <label className={label}>
             {m.overview_dialog_group()}
-            <input name="group" maxLength={40} className="field" defaultValue={manual ? s.group : (o.group ?? '')} placeholder={s.group} list="service-groups" />
+            <input name="group" maxLength={40} className="field" defaultValue={own} placeholder={alone ? m.overview_menu_desktop() : s.group} list="service-groups" />
             <datalist id="service-groups">
               {groups.map((g) => (
                 <option key={g} value={g} />

@@ -320,13 +320,13 @@ export function mergeServices(input: MergeInput): ServiceGroup[] {
     final.push(s)
   }
 
-  // Group, pinned first, then by name. Group order from the groups table, else alphabetical with "Links" last.
+  // Group, pinned first, then by name. Group order from the groups table, else alphabetical with "Links" and apps on their own last.
   const byGroup = new Map<string, Service[]>()
   for (const s of final) byGroup.set(s.group, [...(byGroup.get(s.group) ?? []), s])
   const order = input.groupOrder ?? []
   const rank = (g: string) => {
     const i = order.indexOf(g)
-    return i >= 0 ? i : g === 'Links' ? 10_000 : 1_000
+    return i >= 0 ? i : g === 'Links' ? 10_000 : g.startsWith('~') ? 20_000 : 1_000
   }
   return [...byGroup.entries()]
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, 'de'))

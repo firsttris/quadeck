@@ -1,5 +1,5 @@
-import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { type Layout, type LayoutItem, Responsive, useContainerWidth } from 'react-grid-layout'
+import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { getCompactor, type Layout, type LayoutItem, Responsive, useContainerWidth } from 'react-grid-layout'
 import type { GridItem } from '~/shared/layout'
 
 /** Default position for one item; h undefined = automatic height (measured from the content). */
@@ -29,6 +29,9 @@ export interface GridSpec {
 // The click that ends a drag must not count as a click on the item.
 let lastGestureAt = 0
 export const recentlyDragged = () => Date.now() - lastGestureAt < 400
+
+const COMPACT = getCompactor('vertical')
+const OVERLAP = getCompactor('vertical', true)
 
 const rowsFor = (px: number, rowHeight: number, gap: number) => Math.max(1, Math.ceil((px + gap) / (rowHeight + gap)))
 
@@ -66,7 +69,19 @@ function currentBreakpoint(breakpoints: Record<string, number>, width: number) {
     .find(([, min]) => width >= min)![0]
 }
 
+/** What a grid can tell and do from outside: where a point on the screen is, and what lies where. */
+export interface GridHandle {
+  breakpoint: string
+  /** The grid as it is shown now, in the form it is saved (automatic heights as h = 0). */
+  items: () => GridItem[]
+  cellAt: (clientX: number, clientY: number) => { x: number; y: number }
+}
+
 export interface EditableGridProps {
+  /** Filled with the grid's handle while it is on the page. */
+  gridRef?: RefObject<GridHandle | null>
+  /** Items that may be laid over others while they are dragged, so these don't move out from under them (an app onto a group). */
+  overlaps?: (id: string) => boolean
   spec: GridSpec
   items: { i: string; node: ReactNode }[]
   saved: Record<string, GridItem[]>
@@ -80,6 +95,8 @@ export interface EditableGridProps {
   ssrBreakpoint: string
   /** Class of a grid item (e.g. the card frame). */
   itemClassName?: (id: string) => string
+  /** data- attributes of a grid item. */
+  itemData?: (id: string) => Record<`data-${string}`, string> | undefined
   /** Measure content for automatic heights (cards); tiles have fixed sizes. */
   measureItems?: boolean
   /** Extra controls per item in edit mode (drag handle, hide button). */
@@ -95,7 +112,24 @@ export interface EditableGridProps {
  * Before mount (SSR) the same layout is rendered as a CSS grid, so the page
  * does not jump when the grid takes over.
  */
-export function EditableGrid({ spec, items, saved, editing, onSave, handle, className, ssrBreakpoint, itemClassName, measureItems = true, renderChrome, onItemDrag, onItemDrop }: EditableGridProps) {
+export function EditableGrid({
+  gridRef,
+  overlaps,
+  spec,
+  items,
+  saved,
+  editing,
+  onSave,
+  handle,
+  className,
+  ssrBreakpoint,
+  itemClassName,
+  itemData,
+  measureItems = true,
+  renderChrome,
+  onItemDrag,
+  onItemDrop,
+}: EditableGridProps) {
   const { width, containerRef, mounted } = useContainerWidth()
   const [measured, setMeasured] = useState<Record<string, number>>({})
   const observer = useRef<ResizeObserver | null>(null)
@@ -103,6 +137,8 @@ export function EditableGrid({ spec, items, saved, editing, onSave, handle, clas
   // Dragging out of the grid (onItemDrop): it keeps its height, so what comes below (the drop
   // targets) stays where it is while tiles inside make room for the dragged one.
   const [frozen, setFrozen] = useState<{ rows: number; height: number }>()
+
+  const [over, setOver] = useState(false)
 
   useEffect(() => () => observer.current?.disconnect(), [])
 
@@ -113,6 +149,7 @@ export function EditableGrid({ spec, items, saved, editing, onSave, handle, clas
         setMeasured((prev) => {
           let next = prev
           for (const e of entries) {
+            if (!e.target.isConnected) continue // removed content reports 0
             const gid = (e.target as HTMLElement).dataset.gridId!
             const h = Math.ceil((e.target as HTMLElement).offsetHeight)
             if (prev[gid] !== h) next = { ...next, [gid]: h }
@@ -136,6 +173,25 @@ export function EditableGrid({ spec, items, saved, editing, onSave, handle, clas
 
   const bp = mounted ? currentBreakpoint(spec.breakpoints, width) : ssrBreakpoint
 
+  const shown = useRef<Layout | null>(null)
+  if (gridRef)
+    gridRef.current = {
+      breakpoint: bp,
+      items: () => {
+        const auto = new Set(layouts[bp]!.filter((l) => l.auto).map((l) => l.i))
+        return (shown.current ?? layouts[bp]!).map((l) => ({ i: l.i, x: l.x, y: l.y, w: l.w, h: auto.has(l.i) ? 0 : l.h }))
+      },
+      cellAt: (clientX, clientY) => {
+        const r = containerRef.current!.getBoundingClientRect()
+        const cols = spec.cols[bp]!
+        const cell = (px: number, size: number, gap: number) => Math.max(0, Math.floor(px / (size + gap)))
+        return {
+          x: Math.min(cols - 1, cell(clientX - r.left, (r.width - spec.margin[0] * (cols - 1)) / cols, spec.margin[0])),
+          y: cell(clientY - r.top, spec.rowHeight, spec.margin[1]),
+        }
+      },
+    }
+
   const persist = (layout: Layout) => {
     const auto = new Map(layouts[bp]!.map((l) => [l.i, l.auto]))
     onSave(
@@ -147,10 +203,11 @@ export function EditableGrid({ spec, items, saved, editing, onSave, handle, clas
 
   const fixed = new Set((layouts[bp] ?? []).filter((l) => !l.auto).map((l) => l.i))
   const children = items.map((it) => (
-    <div key={it.i} className={`grid-item ${itemClassName?.(it.i) ?? ''} ${editing ? 'editing' : ''}`} data-testid={`grid-item-${it.i}`}>
+    <div key={it.i} className={`grid-item ${itemClassName?.(it.i) ?? ''} ${editing ? 'editing' : ''}`} data-testid={`grid-item-${it.i}`} {...itemData?.(it.i)}>
       {editing && renderChrome?.(it.i)}
+      {/* the key keeps the content (and what it has loaded) when the controls of edit mode come and go */}
       {measureItems ? (
-        <div className="grid-item-scroll">
+        <div key="content" className="grid-item-scroll">
           <div ref={measure(it.i)} className={fixed.has(it.i) ? 'h-full' : undefined}>
             {it.node}
           </div>
@@ -181,7 +238,7 @@ export function EditableGrid({ spec, items, saved, editing, onSave, handle, clas
   }
 
   return (
-    <div ref={containerRef} className={className} style={frozen ? { height: frozen.height } : undefined}>
+    <div ref={containerRef} className={className} data-breakpoint={bp} style={frozen ? { height: frozen.height } : undefined}>
       <Responsive
         width={width}
         breakpoints={spec.breakpoints}
@@ -192,7 +249,14 @@ export function EditableGrid({ spec, items, saved, editing, onSave, handle, clas
         containerPadding={[0, 0]}
         dragConfig={{ enabled: editing, handle, cancel: '.no-drag', threshold: 4 }}
         maxRows={frozen?.rows}
-        onDragStart={onItemDrop ? (l: Layout) => setFrozen({ rows: Math.max(1, ...l.map((x) => x.y + x.h)), height: containerRef.current?.offsetHeight ?? 0 }) : undefined}
+        compactor={over ? OVERLAP : COMPACT}
+        onLayoutChange={(l: Layout) => {
+          shown.current = l
+        }}
+        onDragStart={(l: Layout, _old: LayoutItem | null, item: LayoutItem | null) => {
+          if (overlaps) setOver(!!item && overlaps(item.i))
+          else if (onItemDrop) setFrozen({ rows: Math.max(1, ...l.map((x) => x.y + x.h)), height: containerRef.current?.offsetHeight ?? 0 })
+        }}
         resizeConfig={{ enabled: editing, handles: ['se'] }}
         onResizeStop={(l: Layout, _old: LayoutItem | null, item: LayoutItem | null) => {
           // A resized item keeps its height from now on (no longer automatic).
@@ -204,6 +268,7 @@ export function EditableGrid({ spec, items, saved, editing, onSave, handle, clas
         onDragStop={(l: Layout, _old: LayoutItem | null, item: LayoutItem | null, _p: LayoutItem | null, e: Event) => {
           lastGestureAt = Date.now()
           setFrozen(undefined)
+          setOver(false)
           if (item && onItemDrop?.(item.i, e)) return
           persist(l)
         }}

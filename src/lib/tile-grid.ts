@@ -1,4 +1,4 @@
-// The app tile grid inside the Services card: how many columns at which card width, and how tiles
+// The app tile grid inside a group: how many columns at which width, and how tiles
 // are packed without holes. Pure functions, shared by the grid and its tests.
 
 import { verticalCompactor } from 'react-grid-layout/core'
@@ -10,6 +10,8 @@ import type { GridItem, IconSize } from '~/shared/layout'
  * (xs 3, sm 6, md 8, lg 10), the others are spelled out (the server takes lowercase letters only).
  */
 export const TILE_COLS: Record<string, number> = {
+  one: 1,
+  two: 2,
   xs: 3,
   four: 4,
   five: 5,
@@ -28,9 +30,12 @@ export const TILE_COLS: Record<string, number> = {
 /** Narrowest tile per icon size: the next breakpoint starts once every column has this width. */
 export const TILE_WIDTH: Record<IconSize, number> = { sm: 96, md: 116, lg: 136 }
 
-/** Breakpoints (minimum card width) for an icon size: smaller icons make a denser grid. */
+/** The same for grids of up to four columns (small groups, phones): there the icons move closer together, four fit on a phone. */
+export const TILE_WIDTH_SMALL: Record<IconSize, number> = { sm: 66, md: 74, lg: 90 }
+
+/** Breakpoints (minimum width of the group) for an icon size: smaller icons make a denser grid. */
 export function tileBreakpoints(size: IconSize): Record<string, number> {
-  return Object.fromEntries(Object.entries(TILE_COLS).map(([bp, cols]) => [bp, bp === 'xs' ? 0 : cols * TILE_WIDTH[size]]))
+  return Object.fromEntries(Object.entries(TILE_COLS).map(([bp, cols]) => [bp, cols === 1 ? 0 : cols * (cols <= 4 ? TILE_WIDTH_SMALL : TILE_WIDTH)[size]]))
 }
 
 type Sized = { i: string; w: number; h: number }
