@@ -539,6 +539,40 @@ test.describe
       await page.getByRole('button', { name: 'Fertig' }).click()
     })
 
+    test('edit mode: a tile dragged past the edge of the services card does not give the card scrollbars, the other tiles keep their columns', async ({ playwright, baseURL }) => {
+      // Real scrollbars take up width; Playwright hides them by default.
+      const browser = await playwright.chromium.launch({ executablePath: process.env.CHROMIUM_PATH, ignoreDefaultArgs: ['--hide-scrollbars'] })
+      try {
+        // at this width a scrollbar in the card costs the tiles a column
+        const page = await browser.newPage({ baseURL, locale: 'de-DE', viewport: { width: 1400, height: 1400 } })
+        await login(page)
+        await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+        await page.getByRole('button', { name: 'Anpassen' }).click()
+        const tile = page.getByTestId('grid-item-ct:qbittorrent')
+        await tile.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+        await page.waitForTimeout(300)
+        const scroller = page.getByTestId('grid-item-services').locator('.grid-item-scroll')
+        const room = () => scroller.evaluate((el) => [el.clientWidth, el.clientHeight])
+        const before = await room()
+        const a = (await tile.boundingBox())!
+        const [x, y] = [a.x + a.width / 2, a.y + a.height / 2]
+        await page.mouse.move(x, y)
+        await page.mouse.down()
+        await page.mouse.move(x + 250, y, { steps: 10 })
+        expect(await room()).toEqual(before)
+        const saved = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/layout'))
+        await page.mouse.up()
+        // saved for the six columns on screen, in the last one
+        const { breakpoint, items } = (await saved).postDataJSON()
+        expect(breakpoint).toBe('sm')
+        expect(items).toContainEqual({ i: 'ct:qbittorrent', x: 5, y: 0, w: 1, h: 1 })
+        await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
+        await page.getByRole('button', { name: 'Fertig' }).click()
+      } finally {
+        await browser.close()
+      }
+    })
+
     test('the services card is as tall as its tiles: one scrollbar for the page, only the width can be resized (corner or edge)', async ({ page }) => {
       await login(page)
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
