@@ -6,13 +6,13 @@ import { msg } from '~/shared/i18n'
 import { type DashboardLayout, type GridItem, type IconSize, isIconSize, type LayoutScope } from '~/shared/layout'
 import { FRESH_DEFAULTS, INSTANCE_ID, type InstanceKind, isInstanceKind, parseWidgetConfig, WIDGETS, type WidgetInstance } from '~/shared/widgets'
 import { HttpError } from './auth'
+import { BLOCK_ID } from './block-id'
 import { db, schema } from './db'
+import { getDesks, renameOnDesk } from './desks'
 import { deleteSetting, getSetting, setSetting } from './settings'
 
 const SCOPES: LayoutScope[] = ['page', 'tiles']
 const BREAKPOINT = /^[a-z]{1,8}$/
-// groups named in a container label (quadeck.group) can be longer than those named here
-const ID = /^(?:[\w:.@/#-]{1,200}|group:[^\p{Cc}]{1,200})$/u
 
 /** The layouts table stores "<scope>|<breakpoint>" in its breakpoint column. */
 const key = (scope: LayoutScope, bp: string) => `${scope}|${bp}`
@@ -33,7 +33,7 @@ function seedFresh() {
 export function getLayout(): DashboardLayout {
   seedFresh()
   const size = getSetting<unknown>(ICON_SIZE)
-  const out: DashboardLayout = { layouts: { page: {}, tiles: {} }, hidden: [], folders: [], widgets: [], iconSize: isIconSize(size) ? size : 'md' }
+  const out: DashboardLayout = { layouts: { page: {}, tiles: {} }, hidden: [], folders: [], widgets: [], iconSize: isIconSize(size) ? size : 'md', ...getDesks() }
   for (const r of db().select().from(schema.layouts).all()) {
     const [scope, bp] = r.breakpoint.split('|') as [LayoutScope, string]
     if (!SCOPES.includes(scope) || !bp) continue
@@ -114,6 +114,7 @@ export function removeWidget(id: unknown) {
     tx.delete(schema.widgets).where(eq(schema.widgets.id, w.id)).run()
     tx.delete(schema.layouts).where(eq(schema.layouts.widgetId, w.id)).run()
   })
+  renameOnDesk(w.id)
 }
 
 const int = (v: unknown, max: number) => {
@@ -129,7 +130,7 @@ export function parseSave(body: Record<string, unknown>): { scope: LayoutScope; 
   if (!Array.isArray(body.items) || body.items.length > 500) throw new HttpError(400, msg(m.layout_error_invalidEntries))
   const items = body.items.map((raw) => {
     const it = raw as Record<string, unknown>
-    if (typeof it.i !== 'string' || !ID.test(it.i)) throw new HttpError(400, msg(m.layout_error_invalidId))
+    if (typeof it.i !== 'string' || !BLOCK_ID.test(it.i)) throw new HttpError(400, msg(m.layout_error_invalidId))
     return { i: it.i, x: int(it.x, 100), y: int(it.y, 10_000), w: int(it.w, 100), h: int(it.h, 1000) }
   })
   return { scope, breakpoint, items }
@@ -157,7 +158,7 @@ export interface CardFlags {
 
 /** Changes the given flags of a card or a group; the others stay. */
 export function setCardFlags(id: string, flags: CardFlags) {
-  if (!ID.test(id)) throw new HttpError(400, msg(m.layout_error_invalidCardId))
+  if (!BLOCK_ID.test(id)) throw new HttpError(400, msg(m.layout_error_invalidCardId))
   const row = db().select().from(schema.widgets).where(eq(schema.widgets.id, id)).get()
   // an added widget is removed, never hidden: its settings live in the same column
   if (row && row.type !== 'card') throw new HttpError(400, msg(m.layout_error_invalidCardId))
@@ -168,7 +169,7 @@ export function setCardFlags(id: string, flags: CardFlags) {
 /** A group got another name: its place, and whether it is a folder, go with it, except on screen widths where the new name has a place already. */
 export function renameGroup(from: string, to: string) {
   const [a, b] = [groupId(from), groupId(to)]
-  if (!ID.test(a) || !ID.test(b) || a === b) return
+  if (!BLOCK_ID.test(a) || !BLOCK_ID.test(b) || a === b) return
   db().transaction((tx) => {
     const placed = tx.select().from(schema.layouts).where(eq(schema.layouts.widgetId, b)).all()
     for (const { breakpoint } of placed)
@@ -180,6 +181,7 @@ export function renameGroup(from: string, to: string) {
     if (flags) tx.delete(schema.widgets).where(eq(schema.widgets.id, a)).run()
     else tx.update(schema.widgets).set({ id: b }).where(eq(schema.widgets.id, a)).run()
   })
+  renameOnDesk(a, b)
 }
 
 const ICON_SIZE = 'dashboard.iconSize'
@@ -190,7 +192,7 @@ export function setIconSize(size: unknown): IconSize {
   return size
 }
 
-/** "Reset to auto layout": all positions, sizes, hidden cards, folders and the icon size; added widgets stay (their content too). */
+/** "Reset to auto layout": all positions, sizes, hidden cards, folders and the icon size; added widgets (with their content) and the desktops stay. */
 export function resetLayout() {
   deleteSetting(ICON_SIZE)
   db().delete(schema.layouts).where(like(schema.layouts.breakpoint, '%|%')).run()

@@ -93,7 +93,7 @@ describe('layout storage', () => {
     layout.setCardFlags('storage', { hidden: false })
     expect(layout.getLayout().hidden).toEqual([])
     layout.resetLayout()
-    expect(layout.getLayout()).toEqual({ layouts: { page: {}, tiles: {} }, hidden: [], folders: [], widgets: [], iconSize: 'md' })
+    expect(layout.getLayout()).toEqual({ layouts: { page: {}, tiles: {} }, hidden: [], folders: [], widgets: [], iconSize: 'md', desks: [{ id: 'main', name: '' }], onDesk: {} })
   })
 
   it('keeps one icon size for all service tiles; reset goes back to medium', () => {

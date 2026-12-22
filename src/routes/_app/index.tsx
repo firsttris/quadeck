@@ -16,9 +16,11 @@ import {
   SpeedWidget,
   UpdatesWidget,
 } from '~/components/DashWidgets'
+import { DeskBar, DeskDialog, deskAt, deskName } from '~/components/DeskBar'
 import { type DefaultItem, EditableGrid, type GridHandle, type GridSpec, recentlyDragged } from '~/components/EditableGrid'
 import { EditBar, iconSizeLabel } from '~/components/EditBar'
 import { Glyph } from '~/components/Glyph'
+import type { MenuItem } from '~/components/Menu'
 import { MetricCard, type MetricCardId, MetricDialog } from '~/components/MetricCards'
 import { ConfirmDialog } from '~/components/Modal'
 import { OwnApp } from '~/components/OwnApp'
@@ -36,6 +38,7 @@ import { useLive } from '~/lib/live'
 import { getDashboardLayout } from '~/lib/server-fns'
 import { setWallpaper, useWallpaper, useWallpapers } from '~/lib/wallpaper'
 import { m } from '~/paraglide/messages'
+import { type Desk, deskCookie, deskOf, MAIN_DESK } from '~/shared/desks'
 import { groupId, isAlone, isGroupId } from '~/shared/groups'
 import { type DashboardLayout, type GridItem, ICON_SIZES, type IconSize, type LayoutScope } from '~/shared/layout'
 import type { PluginInfo } from '~/shared/plugins'
@@ -140,6 +143,15 @@ function Overview() {
   const [layout, setLayout] = useState<DashboardLayout>(initial)
   const grid = useRef<GridHandle | null>(null)
   const editing = useEditMode()
+  const [desk, setDesk] = useState(initial.desk)
+  const [switched, setSwitched] = useState(false)
+  const openDesk = useCallback((id: string) => {
+    // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API needs HTTPS, Quadeck often runs without it at home
+    document.cookie = deskCookie(id)
+    setDesk(id)
+    setSwitched(true)
+    window.scrollTo(0, 0)
+  }, [])
   useEffect(() => () => setEditMode(false), []) // leaving the page ends it
   const say = useToast()
   const { edit } = Route.useSearch()
@@ -205,7 +217,7 @@ function Overview() {
     resetting.run('reset', async () => {
       try {
         await api('/api/layout', { method: 'DELETE' })
-        setLayout((l) => ({ layouts: { page: {}, tiles: {} }, hidden: [], folders: [], widgets: l.widgets, iconSize: 'md' }))
+        setLayout((l) => ({ ...l, layouts: { page: {}, tiles: {} }, hidden: [], folders: [], iconSize: 'md' }))
         say(m.overview_edit_layoutReset())
       } catch (e) {
         say((e as Error).message, 'bad')
@@ -222,7 +234,43 @@ function Overview() {
   const appsOff = layout.hidden.includes('services')
   const groups = appsOff ? [] : snapshot.services.filter((g) => !layout.hidden.includes(groupId(g.name)))
   const hiddenGroups = layout.hidden.filter(isGroupId)
-  const shownIds = [...groups.map((g) => groupId(g.name)), ...PHONE_HOME.map((app) => ownAppId(app.id)), ...visible, ...layout.widgets.map((w) => w.id)]
+  // what lies on the desktop that is open
+  const here = (id: string) => deskOf(layout, id) === desk
+  const groupsHere = groups.filter((g) => here(groupId(g.name)))
+  const cardsHere = visible.filter(here)
+  const widgetsHere = layout.widgets.filter((w) => here(w.id))
+  const shownIds = [...groupsHere.map((g) => groupId(g.name)), ...(desk === MAIN_DESK ? PHONE_HOME.map((app) => ownAppId(app.id)) : []), ...cardsHere, ...widgetsHere.map((w) => w.id)]
+
+  // ---- several desktops ----
+  const moveToDesk = (ids: string[], to: string) => {
+    if (ids.every((id) => deskOf(layout, id) === to)) return
+    setLayout((l) => ({ ...l, onDesk: { ...l.onDesk, ...Object.fromEntries(ids.map((id) => [id, to])) } }))
+    api('/api/layout/desks', { body: { move: ids, to } }).catch((e) => say((e as Error).message, 'bad'))
+  }
+  const sendTo = (id: string, to: string) => {
+    moveToDesk([id], to)
+    say(m.desks_moved({ name: deskName(layout.desks.find((d) => d.id === to)!) }))
+  }
+  const [deskEdit, setDeskEdit] = useState<Desk | 'new' | null>(null)
+  const saveDesk = async (name: string) => {
+    if (deskEdit === 'new') {
+      const d = await api<Desk>('/api/layout/desks', { body: { name } })
+      setLayout((l) => ({ ...l, desks: [...l.desks, d] }))
+      openDesk(d.id)
+    } else if (deskEdit) {
+      await api('/api/layout/desks', { method: 'PUT', body: { id: deskEdit.id, name } })
+      setLayout((l) => ({ ...l, desks: l.desks.map((d) => (d.id === deskEdit.id ? { ...d, name } : d)) }))
+    }
+  }
+  const removeDesk = async (d: Desk) => {
+    await api(`/api/layout/desks?id=${d.id}`, { method: 'DELETE' })
+    setLayout((l) => ({ ...l, desks: l.desks.filter((x) => x.id !== d.id), onDesk: Object.fromEntries(Object.entries(l.onDesk).filter(([, at]) => at !== d.id)) }))
+    if (desk === d.id) openDesk(MAIN_DESK)
+  }
+  const deskMenu = (id: string): MenuItem[] =>
+    layout.desks.filter((d) => d.id !== desk).map((d, n) => ({ label: deskName(d), onSelect: () => sendTo(id, d.id), ...(n === 0 && { separator: true, caption: m.desks_moveTo() }) }))
+  const [deskTarget, setDeskTarget] = useState<string>()
+  useDeskSwitch(layout.desks, desk, openDesk, editing)
 
   // ---- catalog: add built-in cards again or new widgets ----
   const [catalog, setCatalog] = useState(false)
@@ -254,6 +302,7 @@ function Overview() {
       return
     }
     if (isBuiltinCard(kind)) {
+      moveToDesk([kind], desk)
       if (at) place(kind, at, cardDefault(kind, bp))
       setHidden(kind, false)
       if (!at) setCatalog(false)
@@ -261,6 +310,7 @@ function Overview() {
     }
     try {
       const w = await api<WidgetInstance>('/api/layout/widgets', { body: { kind, config: defaultConfig(kind) } })
+      moveToDesk([w.id], desk)
       if (at) place(w.id, at, onScreen(INSTANCE_DEFAULTS[kind], bp))
       setLayout((l) => ({ ...l, widgets: [...l.widgets, w] }))
       // dragged out of the gallery: it stays open for the next one
@@ -296,22 +346,25 @@ function Overview() {
   const [detail, setDetail] = useState<MetricCardId | null>(null)
   const metric = (id: MetricCardId) => <MetricCard id={id} snapshot={snapshot} history={history.series} now={history.now} onOpen={editing ? () => {} : setDetail} />
   // How wide a group is by default depends on how many apps it has and whether it is a folder.
-  const shape = JSON.stringify([groups.map((g) => [g.name, g.items.length]), layout.folders, shownIds])
+  const shape = JSON.stringify([groupsHere.map((g) => [g.name, g.items.length]), layout.folders, shownIds])
   // biome-ignore lint/correctness/useExhaustiveDependencies: only rebuilt when what is on the desktop changes, not on every layout save or live update
   const pageSpec: GridSpec = useMemo(
     () => ({
       ...PAGE_GRID,
       defaults: (bp) => [
-        ...groupDefaults(groups, layout.folders, bp as PageBreakpoint),
-        ...ownAppDefaults(groups, layout.folders, bp as PageBreakpoint),
-        ...visible.map((id) => ({ i: id, ...cardDefault(id, bp) })),
-        ...layout.widgets.map((w) => ({ i: w.id, ...onScreen(INSTANCE_DEFAULTS[w.kind], bp) })),
+        ...groupDefaults(groupsHere, layout.folders, bp as PageBreakpoint),
+        ...(desk === MAIN_DESK ? ownAppDefaults(groupsHere, layout.folders, bp as PageBreakpoint) : []),
+        ...cardsHere.map((id) => ({ i: id, ...cardDefault(id, bp) })),
+        ...widgetsHere.map((w) => ({ i: w.id, ...onScreen(INSTANCE_DEFAULTS[w.kind], bp) })),
       ],
     }),
     [shape],
   )
   // biome-ignore lint/correctness/useExhaustiveDependencies: see pageSpec
-  const pageSaved = useMemo(() => savedPage(layout.layouts.page, groups, layout.folders, shownIds), [layout.layouts.page, shape])
+  const pageSaved = useMemo(() => {
+    const own = Object.fromEntries(Object.entries(layout.layouts.page).map(([bp, items]) => [bp, items.filter((it) => here(it.i))]))
+    return savedPage(own, groupsHere, layout.folders, shownIds)
+  }, [layout.layouts.page, shape])
 
   const apps = useApps({
     groups,
@@ -322,6 +375,8 @@ function Overview() {
     iconSize: layout.iconSize,
     page: grid,
     onPlace: (id, at) => place(id, at, folderSize(true)),
+    onNew: (ids, to = desk) => moveToDesk(ids, to),
+    onOverDesk: setDeskTarget,
     onFolder: setFolder,
     onHideGroup: (id) => {
       setHidden(id, true)
@@ -330,8 +385,10 @@ function Overview() {
     onGrouped: (to, inPlaceOf) => {
       const id = groupId(to)
       if (layout.hidden.includes(id)) setHidden(id, false) // else the apps would vanish in it
+      if (snapshot.services.some((g) => g.name === to)) return
+      moveToDesk([id], desk)
       const at = grid.current?.items().find((it) => it.i === inPlaceOf)
-      if (at && !snapshot.services.some((g) => g.name === to)) place(id, at, { w: 2 })
+      if (at) place(id, at, { w: 2 })
     },
     onRenamed: (from, to) => {
       const [a, b] = [groupId(from), groupId(to)]
@@ -340,6 +397,7 @@ function Overview() {
       setLayout((l) => ({
         ...l,
         folders: l.folders.map(id),
+        onDesk: Object.fromEntries(Object.entries(l.onDesk).map(([i, at]) => [id(i), at])),
         layouts: { ...l.layouts, page: Object.fromEntries(Object.entries(l.layouts.page).map(([bp, items]) => [bp, items.map((it) => ({ ...it, i: id(it.i) }))])) },
       }))
       // the default order is alphabetical: without a stored place the group would jump to another one
@@ -393,8 +451,16 @@ function Overview() {
 
   /** Right click and long press: an app, a group, a widget, or the desktop itself. */
   const contextOf = (el: Element): ContextTarget | undefined => {
+    const named = layout.desks.find((d) => d.id === el.closest<HTMLElement>('[data-desk]')?.dataset.desk)
+    if (named) return { label: deskName(named), items: [{ label: m.overview_menu_rename(), onSelect: () => setDeskEdit(named) }] }
     const service = apps.menuOf(el)
-    if (service) return service
+    if (service) {
+      const block = el.closest<HTMLElement>('[data-tile-group]')?.dataset.tileGroup
+      const g = groups.find((x) => x.name === block)
+      // an app inside a group moves with its group
+      if (g && (isAlone(g) || !el.closest('[data-app]'))) service.items.push(...deskMenu(groupId(g.name)))
+      return service
+    }
     const app = PHONE_HOME.find((x) => x.id === el.closest<HTMLElement>('[data-own-app]')?.dataset.ownApp)
     if (app)
       return {
@@ -412,6 +478,7 @@ function Overview() {
         items: [
           ...(configurable(id) ? [{ label: m.overview_menu_settings(), onSelect: () => settings(id) }] : []),
           ...(editing ? [] : [{ label: m.overview_menu_arrange(), onSelect: () => setEditMode(true) }]),
+          ...deskMenu(id),
           { label: m.common_remove(), danger: true, separator: true, onSelect: () => removeCard(id) },
         ],
       }
@@ -420,6 +487,7 @@ function Overview() {
       items: [
         { label: m.widgets_catalog_open(), onSelect: () => setCatalog(true) },
         { label: m.overview_services_addLink(), onSelect: apps.addLink },
+        { label: m.desks_add(), onSelect: () => setDeskEdit('new') },
         ...wallpapers.map((w, n) => ({ label: wallpaperLabel(w), checked: wallpaper === w, onSelect: () => setWallpaper(w), ...(n === 0 && { separator: true, caption: m.wallpaper_label() }) })),
         { label: m.wallpaper_choose(), onSelect: () => void uploadWallpaper() },
         ...ICON_SIZES.map((z, n) => ({
@@ -461,7 +529,18 @@ function Overview() {
           </button>
         </section>
       )}
+      {desk !== MAIN_DESK && shownIds.length === 0 && (
+        <section className="glass m-auto max-w-[460px] rounded-[14px] px-5 py-4 text-center">
+          <p className="mt-0 mb-3 text-[14px] text-fg-2">{m.desks_empty()}</p>
+          <button type="button" className="btn sm" onClick={() => setCatalog(true)}>
+            <Glyph name="plus" size={14} strokeWidth={2} />
+            {m.widgets_catalog_open()}
+          </button>
+        </section>
+      )}
       <EditableGrid
+        key={desk}
+        className={switched ? 'desk' : undefined}
         gridRef={grid}
         spec={pageSpec}
         ssrBreakpoint="lg"
@@ -474,10 +553,17 @@ function Overview() {
         // an app on its own can be dropped onto a group, which must not move out of its way
         overlaps={(id) => !!single(id)}
         onItemDrag={(id, e) => {
+          setDeskTarget(deskAt(e))
           const key = single(id)
           if (key) apps.dragOver(key, e)
         }}
         onItemDrop={(id, e) => {
+          setDeskTarget(undefined)
+          const to = deskAt(e)
+          if (to && to !== desk) {
+            sendTo(id, to)
+            return true
+          }
           const key = single(id)
           return !!key && apps.drop(key, e)
         }}
@@ -528,6 +614,8 @@ function Overview() {
           )
         }}
       />
+      <DeskBar desks={layout.desks} current={desk} editing={editing} dropTarget={deskTarget} onOpen={openDesk} onAdd={() => setDeskEdit('new')} onRename={setDeskEdit} />
+      <DeskDialog desk={deskEdit} onClose={() => setDeskEdit(null)} onSubmit={saveDesk} onRemove={removeDesk} />
       {editing && (
         <EditBar
           onWidget={() => setCatalog(true)}
@@ -558,6 +646,47 @@ function Overview() {
       />
     </div>
   )
+}
+
+/** Left and right to the next desktop: the arrow keys, and on touch screens a swipe across the page. */
+function useDeskSwitch(desks: Desk[], current: string, open: (id: string) => void, editing: boolean) {
+  const latest = useRef<(by: number) => void>(() => {})
+  latest.current = (by) => {
+    const next = desks[desks.findIndex((d) => d.id === current) + by]
+    if (next) open(next.id)
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.defaultPrevented) return
+      const t = e.target as HTMLElement
+      if (t.closest('input, textarea, select, [contenteditable], dialog, [role=menu], [role=radiogroup], [role=dialog]') || document.querySelector('dialog[open], [role=menu]')) return
+      latest.current(e.key === 'ArrowLeft' ? -1 : 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  useEffect(() => {
+    if (editing) return // then a finger moves things
+    let from: { x: number; y: number; t: number } | undefined
+    const onStart = (e: TouchEvent) => {
+      const p = e.touches[0]!
+      from = e.touches.length > 1 || (e.target as Element).closest('dialog, [role=dialog], [role=menu], .deskbar, .topbar') ? undefined : { x: p.clientX, y: p.clientY, t: Date.now() }
+    }
+    const onEnd = (e: TouchEvent) => {
+      const a = from
+      from = undefined
+      if (!a || Date.now() - a.t > 600) return
+      const p = e.changedTouches[0]!
+      const [dx, dy] = [p.clientX - a.x, p.clientY - a.y]
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) latest.current(dx < 0 ? 1 : -1)
+    }
+    window.addEventListener('touchstart', onStart, { passive: true })
+    window.addEventListener('touchend', onEnd, { passive: true })
+    return () => {
+      window.removeEventListener('touchstart', onStart)
+      window.removeEventListener('touchend', onEnd)
+    }
+  }, [editing])
 }
 
 /** "Plugin · widget" names for the plugin widgets on the page (their own title, not the kind). */

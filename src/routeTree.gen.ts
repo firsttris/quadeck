@@ -61,6 +61,7 @@ import { Route as ApiIconsSearchRouteImport } from './routes/api/icons/search'
 import { Route as ApiJobsIndexRouteImport } from './routes/api/jobs/index'
 import { Route as ApiJobsIdRouteImport } from './routes/api/jobs/$id'
 import { Route as ApiLayoutIndexRouteImport } from './routes/api/layout/index'
+import { Route as ApiLayoutDesksRouteImport } from './routes/api/layout/desks'
 import { Route as ApiLayoutHiddenRouteImport } from './routes/api/layout/hidden'
 import { Route as ApiLayoutWidgetsRouteImport } from './routes/api/layout/widgets'
 import { Route as ApiLinksIndexRouteImport } from './routes/api/links/index'
@@ -365,6 +366,11 @@ const ApiLayoutIndexRoute = ApiLayoutIndexRouteImport.update({
   path: '/api/layout/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLayoutDesksRoute = ApiLayoutDesksRouteImport.update({
+  id: '/api/layout/desks',
+  path: '/api/layout/desks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLayoutHiddenRoute = ApiLayoutHiddenRouteImport.update({
   id: '/api/layout/hidden',
   path: '/api/layout/hidden',
@@ -630,6 +636,7 @@ export interface FileRoutesByFullPath {
   '/api/icons/$slug': typeof ApiIconsSlugRoute
   '/api/icons/search': typeof ApiIconsSearchRoute
   '/api/jobs/$id': typeof ApiJobsIdRoute
+  '/api/layout/desks': typeof ApiLayoutDesksRoute
   '/api/layout/hidden': typeof ApiLayoutHiddenRoute
   '/api/layout/widgets': typeof ApiLayoutWidgetsRoute
   '/api/links/$id': typeof ApiLinksIdRoute
@@ -727,6 +734,7 @@ export interface FileRoutesByTo {
   '/api/icons/$slug': typeof ApiIconsSlugRoute
   '/api/icons/search': typeof ApiIconsSearchRoute
   '/api/jobs/$id': typeof ApiJobsIdRoute
+  '/api/layout/desks': typeof ApiLayoutDesksRoute
   '/api/layout/hidden': typeof ApiLayoutHiddenRoute
   '/api/layout/widgets': typeof ApiLayoutWidgetsRoute
   '/api/links/$id': typeof ApiLinksIdRoute
@@ -826,6 +834,7 @@ export interface FileRoutesById {
   '/api/icons/$slug': typeof ApiIconsSlugRoute
   '/api/icons/search': typeof ApiIconsSearchRoute
   '/api/jobs/$id': typeof ApiJobsIdRoute
+  '/api/layout/desks': typeof ApiLayoutDesksRoute
   '/api/layout/hidden': typeof ApiLayoutHiddenRoute
   '/api/layout/widgets': typeof ApiLayoutWidgetsRoute
   '/api/links/$id': typeof ApiLinksIdRoute
@@ -925,6 +934,7 @@ export interface FileRouteTypes {
     | '/api/icons/$slug'
     | '/api/icons/search'
     | '/api/jobs/$id'
+    | '/api/layout/desks'
     | '/api/layout/hidden'
     | '/api/layout/widgets'
     | '/api/links/$id'
@@ -1022,6 +1032,7 @@ export interface FileRouteTypes {
     | '/api/icons/$slug'
     | '/api/icons/search'
     | '/api/jobs/$id'
+    | '/api/layout/desks'
     | '/api/layout/hidden'
     | '/api/layout/widgets'
     | '/api/links/$id'
@@ -1120,6 +1131,7 @@ export interface FileRouteTypes {
     | '/api/icons/$slug'
     | '/api/icons/search'
     | '/api/jobs/$id'
+    | '/api/layout/desks'
     | '/api/layout/hidden'
     | '/api/layout/widgets'
     | '/api/links/$id'
@@ -1199,6 +1211,7 @@ export interface RootRouteChildren {
   ApiIconsSlugRoute: typeof ApiIconsSlugRoute
   ApiIconsSearchRoute: typeof ApiIconsSearchRoute
   ApiJobsIdRoute: typeof ApiJobsIdRoute
+  ApiLayoutDesksRoute: typeof ApiLayoutDesksRoute
   ApiLayoutHiddenRoute: typeof ApiLayoutHiddenRoute
   ApiLayoutWidgetsRoute: typeof ApiLayoutWidgetsRoute
   ApiLinksIdRoute: typeof ApiLinksIdRoute
@@ -1617,6 +1630,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLayoutIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/layout/desks': {
+      id: '/api/layout/desks'
+      path: '/api/layout/desks'
+      fullPath: '/api/layout/desks'
+      preLoaderRoute: typeof ApiLayoutDesksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/layout/hidden': {
       id: '/api/layout/hidden'
       path: '/api/layout/hidden'
@@ -2015,6 +2035,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiIconsSlugRoute: ApiIconsSlugRoute,
   ApiIconsSearchRoute: ApiIconsSearchRoute,
   ApiJobsIdRoute: ApiJobsIdRoute,
+  ApiLayoutDesksRoute: ApiLayoutDesksRoute,
   ApiLayoutHiddenRoute: ApiLayoutHiddenRoute,
   ApiLayoutWidgetsRoute: ApiLayoutWidgetsRoute,
   ApiLinksIdRoute: ApiLinksIdRoute,

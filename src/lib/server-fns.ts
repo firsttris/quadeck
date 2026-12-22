@@ -36,6 +36,8 @@ export const getInitialSnapshot = createServerFn({ method: 'GET' }).handler(asyn
 export const getDashboardLayout = createServerFn({ method: 'GET' }).handler(async () => {
   const { requireSession } = await import('~/server/auth')
   const { getLayout } = await import('~/server/layout')
+  const { deskOfCookie } = await import('~/shared/desks')
   requireSession(getRequest())
-  return getLayout()
+  const layout = getLayout()
+  return { ...layout, desk: deskOfCookie(getRequest().headers.get('cookie'), layout.desks) }
 })
