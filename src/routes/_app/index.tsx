@@ -309,7 +309,7 @@ function Overview() {
     [shape],
   )
   // biome-ignore lint/correctness/useExhaustiveDependencies: see pageSpec
-  const pageSaved = useMemo(() => savedPage(layout.layouts.page, groups, layout.folders), [layout.layouts.page, shape])
+  const pageSaved = useMemo(() => savedPage(layout.layouts.page, groups, layout.folders, shownIds), [layout.layouts.page, shape])
 
   const apps = useApps({
     groups,

@@ -132,9 +132,9 @@ export function widen(items: GridItem[], from: number, to: number): GridItem[] {
  * Saved positions as this version uses them. Large screens nobody has arranged yet start with the
  * next smaller one. Before, all apps were one card ("services"): the groups
  * then start inside its area, so the widgets around it stay where they were. Phones had one column
- * ("xs"): the same order, across all four.
+ * ("xs"): the same order, across all four. `shownIds`: what is on the page (without it: every widget).
  */
-export function savedPage(saved: Record<string, GridItem[]>, groups: ServiceGroup[], folders: string[]): Record<string, GridItem[]> {
+export function savedPage(saved: Record<string, GridItem[]>, groups: ServiceGroup[], folders: string[], shownIds?: string[]): Record<string, GridItem[]> {
   const out: Record<string, GridItem[]> = {}
   for (const bp of Object.keys(PAGE_GRID.cols) as PageBreakpoint[]) {
     const own = saved[bp] ?? []
@@ -151,10 +151,10 @@ export function savedPage(saved: Record<string, GridItem[]>, groups: ServiceGrou
   for (const bp of WIDE) {
     if (out[bp]!.length) base = bp
     else {
-      // places of groups that are gone or hidden are still stored, but nothing lies there
+      // places of groups and widgets that are gone or hidden are still stored, but nothing lies there
       const shown = new Set(groups.map((g) => groupId(g.name)))
       out[bp] = widen(
-        out[base]!.filter((it) => !isGroupId(it.i) || shown.has(it.i)),
+        out[base]!.filter((it) => (isGroupId(it.i) ? shown.has(it.i) : !shownIds || shownIds.includes(it.i))),
         PAGE_GRID.cols[base],
         PAGE_GRID.cols[bp],
       )
