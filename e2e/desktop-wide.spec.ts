@@ -374,3 +374,61 @@ test('a group can be pulled as tall as the one beside it, stays so, and takes ap
   expect(await bottom('System')).toBe(flat)
   await resetLayout(page)
 })
+
+/** The handle in the corner of a group, picked up. */
+async function grabCorner(page: Page, group: string) {
+  const pane = page.locator('.grid-item.pane').filter({ has: page.locator(`[data-tile-group="${group}"]`) })
+  await pane.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await page.waitForTimeout(500) // blocks in place
+  const b = (await pane.locator(':scope > .react-resizable-handle-se').boundingBox())!
+  const [x, y] = [b.x + b.width / 2, b.y + b.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  return { pane, x, y }
+}
+
+test('a group that was pulled taller keeps its height when it is pulled narrower and back in one go', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await login(page)
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  const first = await grabCorner(page, 'Media & Downloads')
+  const height = async () => Math.round((await first.pane.boundingBox())!.height)
+  const auto = await height()
+  await page.mouse.move(first.x, first.y + 72, { steps: 6 })
+  await page.mouse.up()
+  await page.waitForTimeout(500)
+  const taller = await height()
+  expect(taller).toBe(auto + 72)
+
+  const { x, y } = await grabCorner(page, 'Media & Downloads')
+  await page.mouse.move(x - 230, y, { steps: 10 }) // two columns: its apps need more than that
+  await page.waitForTimeout(400)
+  expect(await height()).toBeGreaterThan(taller)
+  await page.mouse.move(x, y)
+  await page.mouse.up()
+  await page.waitForTimeout(500)
+  expect(await height()).toBe(taller)
+  await resetLayout(page)
+})
+
+for (const width of [360, 1040])
+  test(`large icons stay inside a group that is one column wide (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await login(page)
+    await page.getByRole('button', { name: 'Anpassen' }).click()
+    const view = page.getByRole('button', { name: 'Ansicht', exact: true })
+    await view.click()
+    await page.getByRole('radio', { name: 'Groß' }).click()
+    await view.click()
+    const { pane, x, y } = await grabCorner(page, 'System')
+    await page.mouse.move(x - 200, y, { steps: 10 })
+    await page.mouse.up()
+    await page.waitForTimeout(500)
+    const room = await pane.evaluate((el) => {
+      const p = el.getBoundingClientRect()
+      const i = el.querySelector('[data-size]')!.getBoundingClientRect()
+      return { pane: p.width, left: i.left - p.left, right: p.right - i.right }
+    })
+    expect(Math.min(room.left, room.right), JSON.stringify(room)).toBeGreaterThanOrEqual(0)
+    await resetLayout(page)
+  })
