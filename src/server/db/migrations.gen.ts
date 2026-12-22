@@ -25,4 +25,10 @@ export const migrations: { tag: string; statements: string[] }[] = [
       'CREATE TABLE `passkeys` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`public_key` text NOT NULL,\n\t`counter` integer DEFAULT 0 NOT NULL,\n\t`transports` text,\n\t`rp_id` text NOT NULL,\n\t`name` text NOT NULL,\n\t`created_at` integer NOT NULL,\n\t`last_used_at` integer\n);',
     ],
   },
+  {
+    tag: '0003_group-heights',
+    statements: [
+      "-- Heights of groups were saved but never used; now they count, so those from before start as automatic.\nUPDATE `layouts` SET `h` = 0 WHERE `breakpoint` LIKE 'page|%' AND `widget_id` LIKE 'group:%';",
+    ],
+  },
 ]
