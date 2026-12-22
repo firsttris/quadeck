@@ -287,8 +287,8 @@ export function useApps({ groups, folders, editing, saved, onSave, iconSize, pag
           )
         }}
       />
-      <AddLinkDialog open={adding} onClose={() => setAdding(false)} groups={groupNames} />
-      <ServiceDialog service={edited} groups={groupNames} onClose={() => setEditingKey(null)} />
+      <AddLinkDialog open={adding} onClose={() => setAdding(false)} groups={groupNames} onGrouped={onGrouped} />
+      <ServiceDialog service={edited} groups={groupNames} onClose={() => setEditingKey(null)} onGrouped={onGrouped} />
       <ConfirmDialog
         open={!!removing}
         title={m.overview_services_removeTitle({ name: removing?.name ?? '' })}

@@ -2,6 +2,8 @@
 // group of its own, whose name starts with "~" and is never shown. No I/O here.
 
 export const GROUP_MAX = 40
+/** Where a link goes that was given no group. */
+export const LINKS_GROUP = 'Links'
 const ALONE = '~'
 
 /** Whether a group is only there to hold one app that lies on the desktop by itself. */

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '~/lib/api'
 import { fieldLabel } from '~/lib/classes'
 import { m } from '~/paraglide/messages'
-import { visibleGroup } from '~/shared/groups'
+import { LINKS_GROUP, visibleGroup } from '~/shared/groups'
 import type { Service } from '~/shared/types'
 import { BusyButton, useBusy } from './Busy'
 import { Glyph } from './Glyph'
@@ -85,7 +85,7 @@ const label = fieldLabel
  * Edit a tile: discovered services get an override (empty field = follow
  * discovery), manual links are edited directly.
  */
-export function ServiceDialog({ service, groups, onClose }: { service: Service | null; groups: string[]; onClose: () => void }) {
+export function ServiceDialog({ service, groups, onClose, onGrouped }: { service: Service | null; groups: string[]; onClose: () => void; onGrouped: (group: string) => void }) {
   const say = useToast()
   const [error, setError] = useState('')
   const [icon, setIcon] = useState('')
@@ -126,6 +126,8 @@ export function ServiceDialog({ service, groups, onClose }: { service: Service |
             },
           })
         }
+        const group = String(f.get('group')).trim() || (manual && visibleGroup(s.group) ? LINKS_GROUP : '')
+        if (group) onGrouped(group)
         say(m.overview_dialog_saved({ name: String(f.get('name') || s.name) }))
         onClose()
       } catch (e) {
