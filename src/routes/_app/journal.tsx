@@ -35,7 +35,18 @@ function Journal() {
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/journal' })
   const system = search.view === 'system'
-  const setFilters = useCallback((f: SystemFilters) => void navigate({ search: { view: 'system', ...f, boot: f.boot && /^-?\d+$/.test(f.boot) ? Number(f.boot) : f.boot } }), [navigate])
+  // merged into the address of this moment: two quick changes both count, also before the first one has rendered
+  const setFilters = useCallback(
+    (patch: Partial<SystemFilters> | null) =>
+      void navigate({
+        search: (now) => {
+          if (!patch) return { view: 'system' }
+          const boot = 'boot' in patch ? patch.boot : now.boot
+          return { ...now, ...patch, view: 'system', boot: typeof boot === 'string' && /^-?\d+$/.test(boot) ? Number(boot) : boot }
+        },
+      }),
+    [navigate],
+  )
   return (
     <>
       <h1 className="sr-only">Journal</h1>

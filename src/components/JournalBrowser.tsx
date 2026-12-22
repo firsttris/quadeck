@@ -74,8 +74,8 @@ function Highlight({ text, q }: { text: string; q?: string }) {
   return <>{parts}</>
 }
 
-/** Journal → System: search and browse the whole journal. */
-export function JournalBrowser({ filters, onChange }: { filters: SystemFilters; onChange: (f: SystemFilters) => void }) {
+/** Journal → System: search and browse the whole journal. `onChange` gets what changed; null: back to the defaults. */
+export function JournalBrowser({ filters, onChange }: { filters: SystemFilters; onChange: (patch: Partial<SystemFilters> | null) => void }) {
   const { snapshot } = useLiveState()
   const say = useToast()
   const since = filters.since ?? DEFAULT_SINCE
@@ -97,9 +97,9 @@ export function JournalBrowser({ filters, onChange }: { filters: SystemFilters; 
   useEffect(() => setSource(filters.src?.slice(2) ?? ''), [filters.src])
   useEffect(() => {
     if (text === (filters.q ?? '')) return
-    const t = setTimeout(() => onChange({ ...filters, q: text.trim() || undefined }), 350)
+    const t = setTimeout(() => onChange({ q: text.trim() || undefined }), 350)
     return () => clearTimeout(t)
-  }, [text, filters, onChange])
+  }, [text, filters.q, onChange])
 
   // "/" jumps to the search field.
   useEffect(() => {
@@ -159,7 +159,7 @@ export function JournalBrowser({ filters, onChange }: { filters: SystemFilters; 
     void load(false)
   }, [params])
 
-  const set = (patch: Partial<SystemFilters>) => onChange({ ...filters, ...patch })
+  const set = (patch: Partial<SystemFilters>) => onChange(patch)
   const applySource = (raw: string) => {
     const v = raw.trim()
     if (!v) return set({ src: undefined })
@@ -274,7 +274,7 @@ export function JournalBrowser({ filters, onChange }: { filters: SystemFilters; 
           <span className="grow" />
           <div className="flex gap-2">
             {active && (
-              <button type="button" className="btn sm" onClick={() => onChange({})}>
+              <button type="button" className="btn sm" onClick={() => onChange(null)}>
                 {m.journal_sys_reset()}
               </button>
             )}
@@ -335,7 +335,7 @@ export function JournalBrowser({ filters, onChange }: { filters: SystemFilters; 
           <div className="flex flex-col items-start gap-2 px-4 py-6 text-[13px] text-muted">
             <span>{m.journal_sys_empty()}</span>
             {active && (
-              <button type="button" className="btn sm" onClick={() => onChange({})}>
+              <button type="button" className="btn sm" onClick={() => onChange(null)}>
                 {m.journal_sys_reset()}
               </button>
             )}

@@ -80,3 +80,18 @@ test('journal → system: search over time, areas, source, priority and boots; d
   await expect(page).toHaveURL('/journal')
   await expect(page.getByTestId('journal')).toBeVisible()
 })
+
+test('journal → system: two filters changed right after each other both count', async ({ page }) => {
+  await login(page)
+  await page.goto('/journal?view=system')
+  await expect(page.getByTestId('sys-entry').first()).toBeVisible()
+  // in one go, before the page has rendered the first change
+  await page.evaluate(() => {
+    const button = (group: string, name: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>(`[role=group][aria-label="${group}"] button, fieldset[aria-label="${group}"] button`)].find((b) => b.textContent === name)!
+    button('Zeitraum', 'Alles').click()
+    button('Bereich', 'Kernel').click()
+  })
+  await expect(page).toHaveURL(/scope=kernel/)
+  await expect(page).toHaveURL(/since=0/)
+})
