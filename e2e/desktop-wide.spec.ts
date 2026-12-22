@@ -1,0 +1,221 @@
+import { expect, type Page, test } from '@playwright/test'
+
+// Runs after dashboard.spec.ts (password set there). The start page on a large screen, and where apps go when they are dragged.
+const PASSWORD = 'e2e-password-123'
+
+async function login(page: Page) {
+  await page.goto('/login')
+  await page.getByLabel('Passwort').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Anmelden' }).click()
+  await expect(page).toHaveURL('/')
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+}
+const app = (page: Page, key: string) => page.locator(`[data-app="${key}"]`)
+const icon = (page: Page, key: string) => app(page, key).locator('[data-size]')
+
+async function drag(page: Page, key: string, to: { x: number; y: number }) {
+  await page.waitForTimeout(500) // blocks in place
+  const b = (await app(page, key).boundingBox())!
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width / 2 + 12, b.y + b.height / 2 + 6, { steps: 4 })
+  await page.mouse.move(to.x, to.y, { steps: 20 })
+  await page.mouse.up()
+  await page.waitForTimeout(500)
+}
+async function resetLayout(page: Page) {
+  await page.getByRole('button', { name: 'Ansicht', exact: true }).click()
+  await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
+  await expect(page.getByText('Auto-Layout wiederhergestellt')).toBeVisible()
+}
+async function backToAutomatic(page: Page, key: string, name: string) {
+  await app(page, key).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Bearbeiten …' }).click()
+  await page
+    .getByRole('dialog', { name: `${name} bearbeiten` })
+    .getByRole('button', { name: 'Auf automatisch zurücksetzen' })
+    .click()
+}
+
+test('a large screen is used up to both edges, and an app stays where it was put there', async ({ page }) => {
+  await page.setViewportSize({ width: 2560, height: 1300 })
+  await login(page)
+  const grid = (await page.locator('.desktop > [data-breakpoint]').boundingBox())!
+  expect(grid.x).toBeLessThan(40)
+  expect(grid.x + grid.width).toBeGreaterThan(2520)
+  const cpu = (await page.getByTestId('grid-item-cpu').boundingBox())!
+  expect(cpu.width).toBeLessThan(320) // more columns, not wider widgets
+
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  await drag(page, 'ct:jellyfin', { x: 1700, y: 500 })
+  const single = page.getByTestId('single-app').filter({ has: app(page, 'ct:jellyfin') })
+  await expect(single).toBeVisible()
+  const x = async () => Math.round((await single.boundingBox())!.x)
+  expect(Math.abs((await x()) - 1700)).toBeLessThan(160)
+  const before = await x()
+  await page.reload()
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+  await expect.poll(x).toBe(before)
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  await backToAutomatic(page, 'ct:jellyfin', 'Jellyfin')
+  await resetLayout(page)
+})
+
+test('an app moved to the right trades places with its neighbour instead of sending it down', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await login(page)
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  const tiles = page.getByTestId('grid-item-group:Media & Downloads').locator('[data-app]')
+  /** The apps in reading order. */
+  const order = async () => {
+    const at = await tiles.evaluateAll((els) => els.map((el) => ({ key: (el as HTMLElement).dataset.app!, x: Math.round(el.getBoundingClientRect().x), y: Math.round(el.getBoundingClientRect().y) })))
+    return at.sort((a, b) => a.y - b.y || a.x - b.x)
+  }
+  await page.waitForTimeout(500)
+  const before = await order()
+  const [first, second] = before
+  const b = (await app(page, second!.key).boundingBox())!
+  await drag(page, first!.key, { x: b.x + b.width / 2, y: b.y + b.height / 2 })
+  const after = await order()
+  expect(after.map((t) => t.key)).toEqual([second!.key, first!.key, ...before.slice(2).map((t) => t.key)])
+  expect(after.map((t) => [t.x, t.y])).toEqual(before.map((t) => [t.x, t.y]))
+  await resetLayout(page)
+})
+
+test('an app on its own lines up with the apps of a group beside it, at every icon size', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await login(page)
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  await app(page, 'ct:jellyfin').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Einzeln auf die Startseite' }).click()
+  const single = page.getByTestId('single-app').filter({ has: app(page, 'ct:jellyfin') })
+  await expect(single).toBeVisible()
+  await page.getByRole('button', { name: 'Ansicht', exact: true }).click()
+  for (const size of ['Klein', 'Mittel', 'Groß']) {
+    await page.getByRole('radio', { name: size }).click()
+    // how far the icon and the name are below the top of their block
+    const depth = (key: string, block: string) =>
+      app(page, key).evaluate((el, sel) => {
+        const top = el.closest(sel)!.getBoundingClientRect().top
+        return [el.querySelector('[data-size]')!, el.querySelector('.on-wallpaper')!].map((x) => Math.round(x.getBoundingClientRect().top - top))
+      }, block)
+    await expect(async () => {
+      const [alone, grouped] = [await depth('ct:jellyfin', '.grid-item.block'), await depth('ct:immich-server', '.grid-item.pane')]
+      for (const n of [0, 1]) expect(Math.abs(alone[n]! - grouped[n]!)).toBeLessThanOrEqual(1)
+    }).toPass({ timeout: 4000 })
+  }
+  await page.getByRole('button', { name: 'Ansicht', exact: true }).click()
+  await backToAutomatic(page, 'ct:jellyfin', 'Jellyfin')
+  await resetLayout(page)
+})
+
+test('no address on hover; the button that starts customizing also ends it', async ({ page }) => {
+  await login(page)
+  const jellyfin = app(page, 'ct:jellyfin')
+  await jellyfin.hover()
+  await expect(jellyfin).not.toContainText('home.example')
+  await expect(jellyfin.locator('[title]')).toHaveCount(0)
+  await expect(icon(page, 'ct:jellyfin')).toBeVisible()
+
+  const top = page.getByRole('banner')
+  const place = (await top.getByRole('button', { name: 'Anpassen' }).boundingBox())!
+  await top.getByRole('button', { name: 'Anpassen' }).click()
+  await expect(page.getByRole('region', { name: 'Startseite anpassen' })).toBeVisible()
+  const done = top.getByRole('button', { name: 'Fertig' })
+  const at = (await done.boundingBox())!
+  expect(Math.abs(at.x + at.width / 2 - (place.x + place.width / 2))).toBeLessThan(30)
+  await done.click()
+  await expect(page.getByRole('region', { name: 'Startseite anpassen' })).toHaveCount(0)
+  await expect(top.getByRole('button', { name: 'Anpassen' })).toBeVisible()
+})
+
+test('an icon has one size: no handle to pull it bigger, and its × sits on its corner', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await login(page)
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  const tile = page.getByTestId('grid-item-ct:jellyfin')
+  await expect(tile.locator('.react-resizable-handle')).toBeHidden()
+  await expect(page.getByTestId('grid-item-cpu').locator('.react-resizable-handle')).toBeVisible()
+  await page.getByRole('button', { name: 'Ansicht', exact: true }).click()
+  for (const size of ['Klein', 'Mittel', 'Groß']) {
+    await page.getByRole('radio', { name: size }).click()
+    await page.waitForTimeout(400)
+    for (const key of ['ct:jellyfin', 'host:vault.home.example']) {
+      const i = (await icon(page, key).boundingBox())!
+      const x = (await app(page, key).locator('.editx').boundingBox())!
+      // its middle is within a few pixels of the icon's top right corner
+      expect(Math.abs(x.x + x.width / 2 - (i.x + i.width))).toBeLessThan(8)
+      expect(Math.abs(x.y + x.height / 2 - i.y)).toBeLessThan(8)
+    }
+  }
+  await page.getByRole('button', { name: 'Ansicht', exact: true }).click()
+  await resetLayout(page)
+})
+
+test('back on the start page everything lies where it was, from the first frame on', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await login(page)
+  await expect(page.getByTestId('backups-widget')).toContainText('Server-Backup')
+  // something was moved in this visit: the page must not come back with the layout from before
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  await drag(page, 'ct:jellyfin', { x: 700, y: 700 })
+  await page.keyboard.press('e')
+  await page.waitForTimeout(800)
+  const read = () =>
+    Object.fromEntries(
+      [...document.querySelectorAll('.desktop .grid-item')].map((el) => {
+        const r = el.getBoundingClientRect()
+        return [el.getAttribute('data-testid') ?? '?', [r.x, r.y, r.width, r.height].map(Math.round).join(' ')]
+      }),
+    )
+  const before = await page.evaluate(read)
+  await page.getByRole('link', { name: 'Einstellungen' }).click()
+  await expect(page).toHaveURL(/settings/)
+  await page.waitForTimeout(500)
+  // every frame after closing, for a second and a half
+  await page.evaluate(
+    `window.__frames = []; const read = ${read.toString()}; const t = performance.now(); (function f() { const now = read(); if (Object.keys(now).length) window.__frames.push(JSON.stringify(now)); if (performance.now() - t < 2500) requestAnimationFrame(f) })()`,
+  )
+  await page.getByRole('link', { name: /schließen/ }).click()
+  await page.waitForTimeout(2700)
+  const frames = await page.evaluate<string[]>('[...new Set(window.__frames)]')
+  expect(frames.map((f) => JSON.parse(f))).toEqual([before])
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  await backToAutomatic(page, 'ct:jellyfin', 'Jellyfin')
+  await resetLayout(page)
+})
+
+test('with a scrollbar that takes up room: the bars and the sections stay in place in every app', async ({ playwright, baseURL }) => {
+  test.setTimeout(90_000) // opens every section of every app
+  // Playwright hides scrollbars by default
+  const browser = await playwright.chromium.launch({ executablePath: process.env.CHROMIUM_PATH, ignoreDefaultArgs: ['--hide-scrollbars'] })
+  try {
+    const page = await browser.newPage({ baseURL, locale: 'de-DE', viewport: { width: 1440, height: 1000 } })
+    await login(page)
+    const places = async () => {
+      await page.waitForTimeout(300)
+      const x = async (sel: string) => Math.round((await page.locator(sel).first().boundingBox())!.x)
+      return [await x('.dock'), await x('.topbar .searchbtn'), await x('#main')]
+    }
+    const seen = new Set<string>()
+    const scrolls = new Set<boolean>()
+    const dock = page.locator('.dock-app')
+    for (let n = 0; n < (await dock.count()); n++) {
+      await dock.nth(n).click()
+      await expect(dock.nth(n)).toHaveAttribute('aria-current', 'page')
+      const sections = page.locator('.window-section')
+      for (let s = 0; s < Math.max(1, await sections.count()); s++) {
+        if (await sections.count()) {
+          await sections.nth(s).click()
+          await expect(sections.nth(s)).toHaveAttribute('aria-current', 'page')
+        }
+        seen.add((await places()).join(' '))
+        scrolls.add(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight))
+      }
+    }
+    expect([...scrolls].length).toBe(2) // short and long pages were among them
+    expect([...seen]).toHaveLength(1)
+  } finally {
+    await browser.close()
+  }
+})

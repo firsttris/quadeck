@@ -43,7 +43,7 @@ test('plugins: off until switched on with the unlock, then a widget on the start
   const settings = page.getByRole('dialog', { name: 'Plugin einstellen' })
   await expect(settings.getByLabel('Widget')).toHaveValue('ups/status')
   await settings.getByRole('button', { name: 'Speichern' }).click()
-  await page.getByRole('button', { name: 'Fertig' }).click()
+  await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
 
   const widget = page.getByTestId('plugin-widget')
   await expect(widget).toContainText('Netzbetrieb')

@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import { AddLinkDialog } from '~/components/AddLinkDialog'
 import { BusyButton } from '~/components/Busy'
 import { type DefaultItem, EditableGrid, type GridHandle, type GridSpec, mergeLayout, recentlyDragged } from '~/components/EditableGrid'
@@ -23,12 +23,12 @@ import type { HiddenService, Service, ServiceGroup } from '~/shared/types'
 
 // ---------- tile grid (inside a group) ----------
 
-/** Larger icons make the tiles taller, so name and host keep their room. */
+/** Larger icons make the tiles taller, so the name keeps its room. */
 const TILE_ROW: Record<IconSize, number> = { sm: 86, md: 102, lg: 120 }
 const TILE_MARGIN: [number, number] = [8, 8]
 
 /**
- * Default tiles of one group for a breakpoint without a saved layout: in the order (and sizes) of
+ * Default tiles of one group for a breakpoint without a saved layout: in the order of
  * the widest grid the user arranged, packed from the top left.
  */
 function flowTiles(items: Service[], cols: number, saved: Record<string, GridItem[]>): DefaultItem[] {
@@ -36,22 +36,17 @@ function flowTiles(items: Service[], cols: number, saved: Record<string, GridIte
     items.map((s) => s.key),
     saved,
   )
-  return packTiles(order, cols).map((t) => ({ ...t, maxW: Math.min(4, cols), maxH: 3 }))
+  return packTiles(order, cols).map((t) => ({ ...t, fixedSize: true }))
 }
+
+/** Tiles had sizes once; an app is one cell now. */
+const oneCell = (it: GridItem): GridItem => ({ ...it, w: 1, h: 1 })
 
 /** Tiles of one group on one breakpoint, as the grid shows them: saved positions merged with the defaults. */
 export function groupLayout(items: Service[], bp: string, saved: Record<string, GridItem[]>): GridItem[] {
   const ids = new Set(items.map((s) => s.key))
   const cols = TILE_COLS[bp]!
-  return shownLayout(
-    mergeLayout(
-      flowTiles(items, cols, saved),
-      saved[bp]?.filter((it) => ids.has(it.i)),
-      {},
-      { rowHeight: 1, margin: TILE_MARGIN },
-    ),
-    cols,
-  )
+  return shownLayout(mergeLayout(flowTiles(items, cols, saved), saved[bp]?.filter((it) => ids.has(it.i)).map(oneCell), {}, { rowHeight: 1, margin: TILE_MARGIN }), cols)
 }
 
 // ---------- groups ----------
@@ -76,12 +71,6 @@ function groupAt(e: Event): string | null | undefined {
   }
   return null
 }
-
-const TILE_SIZES = [
-  { w: 1, h: 1, label: m.overview_menu_sizeNormal },
-  { w: 2, h: 1, label: m.overview_menu_sizeWide },
-  { w: 2, h: 2, label: m.overview_menu_sizeLarge },
-]
 
 export interface AppsProps {
   groups: ServiceGroup[]
@@ -181,29 +170,13 @@ export function useApps({ groups, folders, editing, saved, onSave, iconSize, pag
   }
 
   // ---- menus ----
-  const appMenu = (s: Service, el: Element): MenuItem[] => {
+  const appMenu = (s: Service): MenuItem[] => {
     const g = groupOf(s.key)!
     const alone = isAlone(g)
-    const bp = el.closest('dialog') || alone ? undefined : el.closest<HTMLElement>('[data-breakpoint]')?.dataset.breakpoint
-    const layout = bp ? groupLayout(g.items, bp, saved) : []
-    const now = layout.find((it) => it.i === s.key)
     const targets = named.filter((x) => x !== g).slice(0, 8)
     return [
       { label: m.overview_menu_open(), onSelect: () => window.open(s.url, '_blank', 'noopener,noreferrer') },
       { label: m.overview_menu_edit(), onSelect: () => setEditingKey(s.key) },
-      ...(now && bp
-        ? TILE_SIZES.filter((z) => z.w <= TILE_COLS[bp]!).map((z, n) => ({
-            label: z.label(),
-            caption: n === 0 ? m.overview_menu_size() : undefined,
-            separator: n === 0,
-            checked: now.w === z.w && now.h === z.h,
-            onSelect: () =>
-              onSave(
-                bp,
-                layout.map((it) => (it.i === s.key ? { ...it, w: z.w, h: z.h } : it)),
-              ),
-          }))
-        : []),
       ...[
         ...(alone ? [] : [{ label: m.overview_menu_toDesktop(), onSelect: () => toDesktop(s) }]),
         ...targets.map((t) => ({ label: groupLabel(t.name), onSelect: () => moveTo(s, t.name) })),
@@ -229,24 +202,31 @@ export function useApps({ groups, folders, editing, saved, onSave, iconSize, pag
   const menuOf = (el: Element): { label: string; items: MenuItem[] } | undefined => {
     const key = el.closest<HTMLElement>('[data-app]')?.dataset.app
     const s = key ? apps.find((x) => x.key === key) : undefined
-    if (s) return { label: s.name, items: appMenu(s, el) }
+    if (s) return { label: s.name, items: appMenu(s) }
     const g = groups.find((x) => x.name === el.closest<HTMLElement>('[data-tile-group]')?.dataset.tileGroup)
     return g && !isAlone(g) ? { label: groupLabel(g.name), items: groupMenu(g) } : undefined
   }
 
   const remove = (s: Service) => (s.manualId !== undefined ? setRemoving(s) : void hide(s))
 
+  // an icon on its own has the row height it would have in a group (styles.css, .lone)
+  const lone = { '--tile': `${TILE_ROW[iconSize]}px` } as CSSProperties
   const block = (g: ServiceGroup) => {
     const target = dropTarget === g.name
     if (isAlone(g)) {
       const s = g.items[0]!
       return (
-        <div className={`h-full rounded-[14px] ${target ? 'droptarget' : ''}`} data-tile-group={g.name} data-testid="single-app">
+        <div className={`lone h-full rounded-[14px] ${target ? 'droptarget' : ''}`} style={lone} data-tile-group={g.name} data-testid="single-app">
           <ServiceTile s={s} size={iconSize} editing={editing} handle onEdit={() => edit(s)} onRemove={() => remove(s)} />
         </div>
       )
     }
-    if (folders.includes(groupId(g.name))) return <FolderTile group={g} size={iconSize} target={target} editing={editing} onOpen={() => !recentlyDragged() && setOpenFolder(g.name)} />
+    if (folders.includes(groupId(g.name)))
+      return (
+        <div className={`lone h-full rounded-[14px] ${target ? 'droptarget' : ''}`} style={lone}>
+          <FolderTile group={g} size={iconSize} editing={editing} onOpen={() => !recentlyDragged() && setOpenFolder(g.name)} />
+        </div>
+      )
     return (
       <TileGroup
         group={g}
@@ -359,13 +339,13 @@ function GroupNameDialog({ naming, onClose, onSubmit }: { naming: { keys: string
 }
 
 /** A group as one icon: the first apps in small, the rest when it is opened. */
-function FolderTile({ group, size, target, editing, onOpen }: { group: ServiceGroup; size: IconSize; target: boolean; editing: boolean; onOpen: () => void }) {
+function FolderTile({ group, size, editing, onOpen }: { group: ServiceGroup; size: IconSize; editing: boolean; onOpen: () => void }) {
   const name = groupLabel(group.name)
   const problem = group.items.some((s) => s.health === 'bad') ? 'bad' : group.items.some((s) => s.health === 'warn') ? 'warn' : undefined
   return (
     <button
       type="button"
-      className={`apptile h-full w-full ${editing ? 'card-handle cursor-grab' : ''} ${target ? 'droptarget' : ''}`}
+      className={`apptile h-full w-full ${editing ? 'card-handle cursor-grab' : ''}`}
       data-tile-group={group.name}
       data-testid="folder-tile"
       aria-haspopup="dialog"
@@ -420,7 +400,7 @@ function TileGroup({
   // biome-ignore lint/correctness/useExhaustiveDependencies: keys stand for the group's items, which are new on every update
   const own = useMemo(() => {
     const ids = new Set(group.items.map((s) => s.key))
-    return Object.fromEntries(Object.entries(saved).map(([bp, items]) => [bp, items.filter((it) => ids.has(it.i))]))
+    return Object.fromEntries(Object.entries(saved).map(([bp, items]) => [bp, items.filter((it) => ids.has(it.i)).map(oneCell)]))
   }, [saved, keys])
   // The saved order seeds breakpoints that have no layout yet; read at merge time, so saving does not rebuild the grid.
   const ownRef = useRef(own)

@@ -63,7 +63,7 @@ test('first start: setup with token, then the dashboard is filled', async ({ pag
   const tiles = page.getByTestId('service-tile')
   await expect(tiles.filter({ hasText: 'Jellyfin' })).toHaveAttribute('href', 'https://jellyfin.home.example')
   await expect(tiles.filter({ hasText: 'Home Assistant' })).toBeVisible()
-  await expect(tiles.filter({ hasText: 'qBittorrent' })).toContainText('qbt.home.example')
+  await expect(tiles.filter({ hasText: 'qBittorrent' })).toHaveAttribute('href', 'https://qbt.home.example')
   // Disks, gauges; the container table is gone (containers live on the units page)
   await expect(page.getByRole('region', { name: 'Container' })).toHaveCount(0)
   await expect(page.getByTestId('disk')).toHaveCount(5)
@@ -340,7 +340,7 @@ test.describe
       await page.getByRole('button', { name: 'Anpassen', exact: true }).click()
       await openView(page)
       await page.getByRole('radiogroup', { name: 'Hintergrund' }).getByRole('radio', { name: 'Berge' }).click()
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
       await page.goto('/settings')
       await expect(html).toHaveAttribute('data-wallpaper', 'mountains')
       expect(await page.locator('.wallpaper').evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('/wallpapers/mountains.svg')
@@ -362,7 +362,7 @@ test.describe
       await dialog.getByLabel('Icon suchen').fill('openwrt') // the icon can be chosen right away, not only when editing
       await dialog.getByLabel('Erreichbarkeit alle 60 s prüfen').uncheck()
       await dialog.getByRole('button', { name: 'Hinzufügen' }).click()
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
       const tile = page.getByTestId('service-tile').filter({ hasText: 'Router' })
       await expect(tile).toHaveAttribute('href', 'http://192.168.1.1/')
       await expect(tile.locator('[data-icon]')).toHaveAttribute('data-icon', 'openwrt') // offline the image itself falls back to a glyph
@@ -374,35 +374,33 @@ test.describe
       await expect(tile).toHaveCount(0)
     })
 
-    test('edit the layout: resize a tile, hide and restore a card, persists across reloads, reset', async ({ page }) => {
+    test('edit the layout: resize a widget, hide and restore a card, persists across reloads, reset', async ({ page }) => {
       await login(page)
       await page.getByRole('img', { name: 'live verbunden' }).waitFor() // hydrated, grid measured
-      const tile = page.getByTestId('grid-item-ct:jellyfin')
+      const tile = page.getByTestId('grid-item-storage')
       await expect(tile.locator('.react-resizable-handle')).toBeHidden() // not editable outside edit mode
 
       await page.keyboard.press('e')
-      await expect(page.getByRole('button', { name: 'Fertig' })).toBeVisible()
-      // Resize the Jellyfin tile to 2×2 (scrolled into view, so the mouse reaches the handle)
+      await expect(page.getByRole('banner').getByRole('button', { name: 'Fertig' })).toBeVisible()
+      // Make the storage widget narrower and taller (scrolled into view, so the mouse reaches the handle)
       await tile.evaluate((el) => el.scrollIntoView({ block: 'center' }))
       await page.waitForTimeout(300) // let the grid finish its transition
       const before = (await tile.boundingBox())!
       const handle = (await tile.locator('.react-resizable-handle').boundingBox())!
       await page.mouse.move(handle.x + 4, handle.y + 4)
       await page.mouse.down()
-      await page.mouse.move(handle.x + before.width + 20, handle.y + before.height + 20, { steps: 12 })
+      await page.mouse.move(handle.x - before.width / 2, handle.y + 80, { steps: 12 })
       await page.mouse.up()
       // Remove the timers card
       await page.getByRole('button', { name: 'Nächste Timer entfernen' }).click()
       await expect(page.getByRole('region', { name: 'Nächste Timer' })).toHaveCount(0)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
 
       await page.reload()
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
-      // Compare with a 1×1 neighbour in the same render (column width depends on the window)
-      const ratio = async (dim: 'width' | 'height') =>
-        (await page.getByTestId('grid-item-ct:jellyfin').boundingBox())![dim] / (await page.getByTestId('grid-item-ct:immich-server').boundingBox())![dim]
-      await expect.poll(() => ratio('width')).toBeGreaterThan(1.8) // the grid animates into place
-      await expect.poll(() => ratio('height')).toBeGreaterThan(1.8)
+      const size = async (dim: 'width' | 'height') => (await tile.boundingBox())![dim]
+      await expect.poll(() => size('width')).toBeLessThan(before.width * 0.6)
+      await expect.poll(() => size('height')).toBeGreaterThan(before.height + 30)
       await expect(page.getByRole('region', { name: 'Nächste Timer' })).toHaveCount(0)
       // In view mode tiles are links again
       await expect(page.getByTestId('service-tile').filter({ hasText: 'Jellyfin' })).toHaveAttribute('href', 'https://jellyfin.home.example')
@@ -416,9 +414,7 @@ test.describe
       await expect(page.getByRole('region', { name: 'Nächste Timer' })).toBeVisible()
       await resetLayout(page)
       await expect(page.getByRole('status').filter({ hasText: 'Auto-Layout wiederhergestellt' })).toBeVisible()
-      await expect
-        .poll(async () => Math.abs((await page.getByTestId('grid-item-ct:jellyfin').boundingBox())!.width - (await page.getByTestId('grid-item-ct:immich-server').boundingBox())!.width))
-        .toBeLessThan(2)
+      await expect.poll(async () => Math.abs((await size('width')) - before.width)).toBeLessThan(2)
     })
 
     test('widget catalog: what is there, add a note, write, edit, remove; it stays across reloads', async ({ page }) => {
@@ -447,7 +443,7 @@ test.describe
       const note = page.getByRole('region', { name: 'Gäste-WLAN' })
       await expect(note).toContainText('Passwort steht im Vaultwarden')
       await expect(note.getByRole('link', { name: 'https://vault.home.example' })).toHaveAttribute('href', 'https://vault.home.example')
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
 
       await page.reload()
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
@@ -465,7 +461,7 @@ test.describe
       await expect(confirm.getByRole('button', { name: 'Abbrechen' })).toBeFocused()
       await confirm.getByRole('button', { name: 'Entfernen' }).click()
       await expect(page.getByRole('region', { name: 'Gäste-WLAN' })).toHaveCount(0)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
       await page.reload()
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
       await expect(page.getByTestId('note-widget')).toHaveCount(0)
@@ -520,7 +516,7 @@ test.describe
       await expect(page.getByTestId('disk-widget')).toHaveCount(0)
       await expect(page.getByTestId('containers-widget')).toHaveCount(0)
       await expect(page.getByTestId('alerts-widget')).toHaveCount(0)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('more widgets: one service with its buttons, a link group, network devices, speed test, logins', async ({ page }) => {
@@ -573,7 +569,7 @@ test.describe
       await page.getByRole('dialog', { name: 'Heimnetz entfernen?' }).getByRole('button', { name: 'Entfernen' }).click()
       await expect(page.getByTestId('links-widget')).toHaveCount(0)
       await expect(page.getByTestId('service-widget')).toHaveCount(0)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('edit a service: rename, hide and restore, back to automatic', async ({ page }) => {
@@ -600,7 +596,7 @@ test.describe
       await page.getByRole('button', { name: 'Kino bearbeiten' }).click()
       await page.getByRole('dialog').getByRole('button', { name: 'Auf automatisch zurücksetzen' }).click()
       await expect(page.getByRole('button', { name: 'Jellyfin bearbeiten' })).toBeVisible()
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
       await expect(page.getByTestId('service-tile').filter({ hasText: 'Jellyfin' })).toHaveAttribute('href', 'https://jellyfin.home.example')
     })
 
@@ -648,7 +644,7 @@ test.describe
       }).toPass()
       await page.getByRole('dialog').getByRole('button', { name: 'Auf automatisch zurücksetzen' }).click()
       await expect(groupOf('grid-item-ct:jellyfin')).toHaveAttribute('aria-label', from!)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('edit mode: a dragged card or tile stays under the pointer with every move, not only from cell to cell', async ({ page }) => {
@@ -677,7 +673,7 @@ test.describe
         await page.waitForTimeout(500)
       }
       await resetLayout(page)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('edit mode: a tile dragged past the edge of its group stays visible and changes nothing about the group', async ({ playwright, baseURL }) => {
@@ -710,7 +706,7 @@ test.describe
         expect(breakpoint).toBe(before[2])
         expect(items.find((it: { i: string }) => it.i === 'ct:qbittorrent').x).toBe(3) // four columns
         await resetLayout(page)
-        await page.getByRole('button', { name: 'Fertig' }).click()
+        await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
       } finally {
         await browser.close()
       }
@@ -745,7 +741,7 @@ test.describe
       await expect.poll(async () => (await group.boundingBox())!.height).toBeGreaterThan(before.height)
       await expect.poll(innerOverflow).toBeLessThanOrEqual(1)
       await resetLayout(page)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('customizing moves nothing: every group and widget keeps its place and size', async ({ page }) => {
@@ -762,7 +758,7 @@ test.describe
       await expect(page.getByRole('region', { name: 'Startseite anpassen' })).toBeVisible()
       await page.waitForTimeout(500)
       expect(await places()).toEqual(before)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('an app is dragged onto the desktop, stays there, and goes back into a group', async ({ page }) => {
@@ -786,7 +782,7 @@ test.describe
       expect(note.y + note.height).toBeLessThanOrEqual((await page.getByRole('region', { name: 'Startseite anpassen' }).boundingBox())!.y)
       await expect(single).toBeVisible()
       await expect(group.locator('[data-app="ct:jellyfin"]')).toHaveCount(0)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
       await page.reload()
       await hydrated(page)
       await expect(single.getByRole('link')).toHaveAttribute('href', 'https://jellyfin.home.example')
@@ -811,7 +807,7 @@ test.describe
       await page.getByRole('dialog').getByRole('button', { name: 'Auf automatisch zurücksetzen' }).click()
       await expect(group).toContainText('Jellyfin')
       await resetLayout(page)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('right click: a group becomes a folder and back, gets another name, is hidden and comes back', async ({ page }) => {
@@ -871,7 +867,7 @@ test.describe
       await expect(heading('System')).toBeVisible()
       await page.getByRole('button', { name: 'Anpassen' }).click()
       await resetLayout(page)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('a widget is dragged out of the gallery to where it should go', async ({ page }) => {
@@ -890,7 +886,7 @@ test.describe
       await page.getByRole('button', { name: 'Speedtest entfernen' }).click()
       await expect(widget).toHaveCount(0)
       await resetLayout(page)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('phone: four apps side by side, a long press opens the menu and not the app', async ({ browser, baseURL }) => {
@@ -936,7 +932,7 @@ test.describe
       expect(Math.abs(media.y - cpu.y)).toBeLessThan(2)
       await page.getByRole('button', { name: 'Anpassen' }).click()
       await resetLayout(page)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('a newly picked icon shows right away, even after the old one failed to load', async ({ page }) => {
@@ -968,7 +964,7 @@ test.describe
       await dialog.getByRole('button', { name: 'Auf automatisch zurücksetzen' }).click()
       await expect(icon).not.toHaveAttribute('data-icon', 'plex')
       await expect(icon.locator('svg')).toBeVisible()
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('app tiles: wide screens get more columns instead of wider tiles; gaps close in edit mode and stay closed', async ({ page }) => {
@@ -1008,14 +1004,14 @@ test.describe
       await openView(page)
       await page.getByRole('button', { name: 'Lücken schließen' }).click()
       await expect.poll(packed).toBe(true)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
       await page.reload()
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
       await expect.poll(packed).toBe(true)
 
       await page.getByRole('button', { name: 'Anpassen' }).click()
       await resetLayout(page)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('icon size of the service tiles: one setting for all, only in edit mode, kept across reloads, reset to medium', async ({ page }) => {
@@ -1033,16 +1029,16 @@ test.describe
       await sizes.getByRole('radio', { name: 'Groß' }).click()
       await expect(sizes.getByRole('radio', { name: 'Groß' })).toHaveAttribute('aria-checked', 'true')
       await expect.poll(box).toBeGreaterThan(medium)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
 
       await page.reload()
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
       for (const el of await icons.all()) await expect(el).toHaveAttribute('data-size', 'lg') // every tile, not just one
-      // the tile keeps room for name and host under the larger icon
+      // the tile keeps room for the name under the larger icon
       const tile = page.getByTestId('service-tile').filter({ hasText: 'Jellyfin' })
-      const host = (await tile.getByText('jellyfin.home.example').boundingBox())!
+      const name = (await tile.getByText('Jellyfin', { exact: true }).boundingBox())!
       const frame = (await tile.boundingBox())!
-      expect(host.y + host.height).toBeLessThanOrEqual(frame.y + frame.height + 8) // it may reach into the gap to the next row (8 px)
+      expect(name.y + name.height).toBeLessThanOrEqual(frame.y + frame.height)
 
       await page.getByRole('button', { name: 'Anpassen' }).click()
       await openView(page)
@@ -1051,7 +1047,7 @@ test.describe
       await resetLayout(page)
       await expect(sizes.getByRole('radio', { name: 'Mittel' })).toHaveAttribute('aria-checked', 'true')
       await expect.poll(box).toBeCloseTo(medium, 0)
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('motion: no setting of its own; the system\'s "reduce motion" stops it, spinners keep turning', async ({ browser, page }) => {
@@ -1145,8 +1141,8 @@ test.describe
       await page.getByRole('combobox', { name: 'Suchen' }).fill('widgets')
       await page.keyboard.press('Enter')
       await expect(page).toHaveURL('/')
-      await expect(page.getByRole('button', { name: 'Fertig' })).toBeVisible()
-      await page.getByRole('button', { name: 'Fertig' }).click()
+      await expect(page.getByRole('banner').getByRole('button', { name: 'Fertig' })).toBeVisible()
+      await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
     })
 
     test('services: filters, one page per service, its log', async ({ page }) => {

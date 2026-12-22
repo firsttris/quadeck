@@ -1,5 +1,6 @@
-import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { GridLayout, getCompactor, type Layout, type LayoutItem, useContainerWidth } from 'react-grid-layout'
+import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type Compactor, GridLayout, getCompactor, type Layout, type LayoutItem } from 'react-grid-layout'
+import { makeRoom } from '~/lib/make-room'
 import type { GridItem } from '~/shared/layout'
 
 /** Default position for one item; h undefined = automatic height (measured from the content). */
@@ -15,6 +16,8 @@ export interface DefaultItem {
   maxH?: number
   /** Always as tall as the content, also with a saved height: only the width can be changed (no inner scrollbar), from the corner or the right edge. */
   autoHeight?: boolean
+  /** An icon: it has one size, so there is no handle to pull. */
+  fixedSize?: boolean
 }
 
 export interface GridSpec {
@@ -32,6 +35,40 @@ export const recentlyDragged = () => Date.now() - lastGestureAt < 400
 
 const COMPACT = getCompactor('vertical')
 const OVERLAP = getCompactor('vertical', true)
+
+/** While an item is dragged: the others make room for it, seen from how everything lay when it was picked up. */
+const dragCompactor = (start: Layout, id: string): Compactor => ({
+  type: 'vertical',
+  allowOverlap: true, // only the dragged item is moved, the rest is up to makeRoom
+  compact: (layout, cols) => {
+    const at = layout.find((l) => l.i === id)
+    return at ? makeRoom(start, id, at, cols) : COMPACT.compact(layout, cols)
+  },
+})
+
+// Heights measured on earlier visits, so a page that is opened again has its final layout at once.
+// Only filled in the browser.
+const heights = new Map<string, number>()
+
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+/**
+ * The width of the grid, 0 before it is known. It is read before the first paint, so the server's
+ * version only shows until the page is hydrated and never when an app is closed.
+ */
+function useWidth() {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useBeforePaint(() => {
+    const el = containerRef.current!
+    const read = () => el.offsetWidth && setWidth(el.offsetWidth)
+    read()
+    const observer = new ResizeObserver(read)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  return { width, containerRef }
+}
 
 const rowsFor = (px: number, rowHeight: number, gap: number) => Math.max(1, Math.ceil((px + gap) / (rowHeight + gap)))
 
@@ -59,7 +96,7 @@ export function mergeLayout(
     // autoHeight: the height follows the content, so it is pinned (minH = maxH). The corner handle, as on
     // every other card, then only changes the width; the edge handle stays for cards taller than the screen.
     const pinned = d.autoHeight ? { minH: h, maxH: h, resizeHandles: ['e' as const, 'se' as const] } : { minH: d.minH, maxH: d.maxH }
-    return { i: d.i, ...base, h, minW: d.minW, maxW: d.maxW, ...pinned, auto }
+    return { i: d.i, ...base, h, minW: d.minW, maxW: d.maxW, ...pinned, ...(d.fixedSize && { isResizable: false }), auto }
   })
 }
 
@@ -93,6 +130,8 @@ export interface EditableGridProps {
   className?: string
   /** Breakpoint used for the server render before the width is known. */
   ssrBreakpoint: string
+  /** Wider breakpoints that styles.css (.ssr-grid) can tell apart by the screen before that. */
+  ssrWide?: readonly string[]
   /** Class of a grid item (e.g. the card frame). */
   itemClassName?: (id: string) => string
   /** data- attributes of a grid item. */
@@ -123,6 +162,7 @@ export function EditableGrid({
   handle,
   className,
   ssrBreakpoint,
+  ssrWide = [],
   itemClassName,
   itemData,
   measureItems = true,
@@ -130,15 +170,22 @@ export function EditableGrid({
   onItemDrag,
   onItemDrop,
 }: EditableGridProps) {
-  const { width, containerRef, mounted } = useContainerWidth()
-  const [measured, setMeasured] = useState<Record<string, number>>({})
+  const { width, containerRef } = useWidth()
+  const mounted = width > 0
+  // Nothing glides into place while the page is being built, only what is moved later.
+  const [still, setStill] = useState(true)
+  useEffect(() => {
+    const t = setTimeout(() => setStill(false), 1000)
+    return () => clearTimeout(t)
+  }, [])
+  const [measured, setMeasured] = useState<Record<string, number>>(() => Object.fromEntries(heights))
   const observer = useRef<ResizeObserver | null>(null)
   const resized = useRef(new Set<string>())
   // Dragging out of the grid (onItemDrop): it keeps its height, so what comes below (the drop
   // targets) stays where it is while tiles inside make room for the dragged one.
   const [frozen, setFrozen] = useState<{ rows: number; height: number }>()
 
-  const [over, setOver] = useState(false)
+  const [dragging, setDragging] = useState<Compactor>()
 
   useEffect(() => () => observer.current?.disconnect(), [])
 
@@ -152,6 +199,7 @@ export function EditableGrid({
             if (!e.target.isConnected) continue // removed content reports 0
             const gid = (e.target as HTMLElement).dataset.gridId!
             const h = Math.ceil((e.target as HTMLElement).offsetHeight)
+            heights.set(gid, h)
             if (prev[gid] !== h) next = { ...next, [gid]: h }
           }
           return next
@@ -231,15 +279,27 @@ export function EditableGrid({
   if (!mounted) {
     // Server render / first paint: same geometry as a CSS grid (stacked on phones).
     const lay = layouts[ssrBreakpoint] ?? []
-    const cols = spec.cols[ssrBreakpoint]!
-    const style = { '--cols': cols, '--row': `${spec.rowHeight}px`, '--gap': `${spec.margin[1]}px` } as CSSProperties
+    const style: Record<string, string | number> = { '--cols': spec.cols[ssrBreakpoint]!, '--row': `${spec.rowHeight}px`, '--gap': `${spec.margin[1]}px` }
+    for (const b of ssrWide) style[`--cols-${b}`] = spec.cols[b]!
+    // the place on every wide screen; styles.css picks the one that fits
+    const cells = (id: string) => {
+      const at = (b: string) => layouts[b]!.find((x) => x.i === id)!
+      const cell = (l: LayoutItem) => ({ column: `${l.x + 1} / span ${l.w}`, row: `${l.y + 1} / span ${l.h}` })
+      const own = cell(at(ssrBreakpoint))
+      const css: Record<string, string> = { '--column': own.column, '--place': own.row }
+      for (const b of ssrWide) {
+        const { column, row } = cell(at(b))
+        css[`--column-${b}`] = column
+        css[`--place-${b}`] = row
+      }
+      return css as CSSProperties
+    }
     return (
-      <div ref={containerRef} className={`ssr-grid ${className ?? ''}`} style={style}>
+      <div ref={containerRef} className={`ssr-grid ${className ?? ''}`} style={style as CSSProperties}>
         {items.map((it) => {
-          const l = lay.find((x) => x.i === it.i)
-          if (!l) return null
+          if (!lay.some((x) => x.i === it.i)) return null
           return (
-            <div key={it.i} className={`grid-item ${itemClassName?.(it.i) ?? ''}`} style={{ gridColumn: `${l.x + 1} / span ${l.w}`, gridRow: `${l.y + 1} / span ${l.h}` }}>
+            <div key={it.i} className={`grid-item ${itemClassName?.(it.i) ?? ''}`} style={cells(it.i)}>
               {it.node}
             </div>
           )
@@ -249,20 +309,20 @@ export function EditableGrid({
   }
 
   return (
-    <div ref={containerRef} className={className} data-breakpoint={bp} style={frozen ? { height: frozen.height } : undefined}>
+    <div ref={containerRef} className={`${className ?? ''} ${still && !editing ? 'still' : ''}`} data-breakpoint={bp} style={frozen ? { height: frozen.height } : undefined}>
       <GridLayout
         width={width}
         layout={layouts[bp]!}
         gridConfig={gridConfig}
         // allowMobileScroll: a touch still ends in a click; what can be dragged has touch-action: none instead
         dragConfig={{ enabled: editing, allowMobileScroll: true, handle, cancel: '.no-drag', threshold: 4 }}
-        compactor={over ? OVERLAP : COMPACT}
+        compactor={dragging ?? COMPACT}
         onLayoutChange={(l: Layout) => {
           shown.current = l
         }}
         onDragStart={(l: Layout, _old: LayoutItem | null, item: LayoutItem | null) => {
-          if (overlaps) setOver(!!item && overlaps(item.i))
-          else if (onItemDrop) setFrozen({ rows: Math.max(1, ...l.map((x) => x.y + x.h)), height: containerRef.current?.offsetHeight ?? 0 })
+          if (item) setDragging(overlaps?.(item.i) ? OVERLAP : dragCompactor(l, item.i))
+          if (!overlaps && onItemDrop) setFrozen({ rows: Math.max(1, ...l.map((x) => x.y + x.h)), height: containerRef.current?.offsetHeight ?? 0 })
         }}
         resizeConfig={{ enabled: editing, handles: ['se'] }}
         onResizeStop={(l: Layout, _old: LayoutItem | null, item: LayoutItem | null) => {
@@ -275,7 +335,7 @@ export function EditableGrid({
         onDragStop={(l: Layout, _old: LayoutItem | null, item: LayoutItem | null, _p: LayoutItem | null, e: Event) => {
           lastGestureAt = Date.now()
           setFrozen(undefined)
-          setOver(false)
+          setDragging(undefined)
           if (item && onItemDrop?.(item.i, e)) return
           persist(l)
         }}

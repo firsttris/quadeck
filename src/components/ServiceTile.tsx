@@ -14,6 +14,9 @@ const SIZES: Record<IconSize | 'mini', { box: string; px: number; glyph: number 
   lg: { box: 'size-20 rounded-[21px]', px: 50, glyph: 38 },
 }
 
+/** The × sits on the corner of the icon, not of the tile, which can be much wider. */
+const CORNER: Record<IconSize, string> = { sm: 'left-[calc(50%+12px)]', md: 'left-[calc(50%+20px)]', lg: 'left-[calc(50%+28px)]' }
+
 export function ServiceIcon({ s, size = 'md' }: { s: Service; size?: IconSize | 'mini' }) {
   const src = s.icon.kind === 'dash' ? `/api/icons/${s.icon.slug}` : s.icon.kind === 'favicon' ? `/api/favicon/${encodeURIComponent(s.icon.key)}` : undefined
   // Remembers which source failed, so a newly picked icon is tried again (a plain flag kept the
@@ -51,7 +54,7 @@ const healthText = (s: Service) =>
   `${pickMsg({ ok: m.overview_tile_health_ok, warn: m.overview_tile_health_warn, bad: m.overview_tile_health_bad, unknown: m.overview_tile_health_unknown }, s.health)}${s.healthNote ? ` – ${s.healthNote}` : ''}`
 
 /**
- * An app: its icon and the name below; the address shows on hover and keyboard focus. A problem
+ * An app: its icon and the name below (in full on hover when it is cut off). A problem
  * shows as a dot on the icon with its reason; a healthy app has no dot. In edit mode the tile is
  * not a link, so dragging it never opens the app, and has a × (`onRemove`: hide it, or delete a
  * link). `handle`: the whole tile moves its block (an app on its own).
@@ -70,14 +73,20 @@ export function ServiceTile({ s, size = 'md', onRemove, onEdit, editing, handle 
           <span className="sr-only">{healthText(s)}</span>
         )}
       </span>
-      <span className="on-wallpaper max-w-full truncate text-[13px] font-medium">{s.name}</span>
-      <span className="on-wallpaper pointer-events-none absolute inset-x-1 -bottom-1.5 truncate text-center text-[11px] opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-        {s.host}
+      <span
+        className="on-wallpaper max-w-full truncate text-[13px] font-medium"
+        onPointerEnter={(e) => {
+          const el = e.currentTarget
+          if (el.scrollWidth > el.clientWidth) el.title = s.name
+          else el.removeAttribute('title')
+        }}
+      >
+        {s.name}
       </span>
     </>
   )
   return (
-    <div className="group relative h-full" data-app={s.key}>
+    <div className="relative h-full" data-app={s.key}>
       {editing ? (
         <div
           className={`apptile h-full cursor-grab ${handle ? 'card-handle' : ''}`}
@@ -96,7 +105,7 @@ export function ServiceTile({ s, size = 'md', onRemove, onEdit, editing, handle 
           {body}
         </div>
       ) : (
-        <a href={s.url} target="_blank" rel="noopener noreferrer" className="apptile h-full" data-testid="service-tile" title={`${s.name} · ${s.url}`}>
+        <a href={s.url} target="_blank" rel="noopener noreferrer" className="apptile h-full" data-testid="service-tile">
           {body}
         </a>
       )}
@@ -105,7 +114,7 @@ export function ServiceTile({ s, size = 'md', onRemove, onEdit, editing, handle 
           type="button"
           onClick={onRemove}
           aria-label={s.manualId !== undefined ? m.overview_tile_removeLink({ name: s.name }) : m.overview_tile_hide({ name: s.name })}
-          className="editx no-drag absolute top-0 right-0"
+          className={`editx no-drag absolute -top-1 ${CORNER[size]}`}
         >
           <Glyph name="close" size={12} strokeWidth={2.4} />
         </button>
