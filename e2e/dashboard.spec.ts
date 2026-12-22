@@ -824,3 +824,12 @@ test.describe
       expect(await noCsrf.json()).toEqual({ error: 'CSRF-Token fehlt oder ist ungültig' })
     })
   })
+
+test('tablet: the search in the top bar stays on one line next to the edit button', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await login(page)
+  const search = page.getByRole('banner').getByRole('button', { name: 'Suchen' })
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Anpassen' })).toBeVisible()
+  const outside = await search.evaluate((el) => Math.max(...[...el.children].map((c) => c.getBoundingClientRect().height)) - el.clientHeight)
+  expect(outside, 'the text is taller than the button').toBeLessThanOrEqual(0)
+})
