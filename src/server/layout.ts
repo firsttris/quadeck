@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { and, eq, like } from 'drizzle-orm'
 import { m } from '~/paraglide/messages'
+import { groupId } from '~/shared/groups'
 import { msg } from '~/shared/i18n'
 import { type DashboardLayout, type GridItem, type IconSize, isIconSize, type LayoutScope } from '~/shared/layout'
 import { FRESH_DEFAULTS, INSTANCE_ID, type InstanceKind, isInstanceKind, parseWidgetConfig, WIDGETS, type WidgetInstance } from '~/shared/widgets'
@@ -10,7 +11,8 @@ import { deleteSetting, getSetting, setSetting } from './settings'
 
 const SCOPES: LayoutScope[] = ['page', 'tiles']
 const BREAKPOINT = /^[a-z]{1,8}$/
-const ID = /^[\w:.@/#-]{1,200}$/
+// groups named in a container label (quadeck.group) can be longer than those named here
+const ID = /^(?:[\w:.@/#-]{1,200}|group:[^\p{Cc}]{1,200})$/u
 
 /** The layouts table stores "<scope>|<breakpoint>" in its breakpoint column. */
 const key = (scope: LayoutScope, bp: string) => `${scope}|${bp}`
@@ -31,7 +33,7 @@ function seedFresh() {
 export function getLayout(): DashboardLayout {
   seedFresh()
   const size = getSetting<unknown>(ICON_SIZE)
-  const out: DashboardLayout = { layouts: { page: {}, tiles: {} }, hidden: [], widgets: [], iconSize: isIconSize(size) ? size : 'md' }
+  const out: DashboardLayout = { layouts: { page: {}, tiles: {} }, hidden: [], folders: [], widgets: [], iconSize: isIconSize(size) ? size : 'md' }
   for (const r of db().select().from(schema.layouts).all()) {
     const [scope, bp] = r.breakpoint.split('|') as [LayoutScope, string]
     if (!SCOPES.includes(scope) || !bp) continue
@@ -39,7 +41,9 @@ export function getLayout(): DashboardLayout {
     out.layouts[scope][bp].push({ i: r.widgetId, x: r.x, y: r.y, w: r.w, h: r.h })
   }
   const rows = db().select().from(schema.widgets).all()
-  out.hidden = rows.filter((w) => w.type === 'card' && (w.config as { hidden?: boolean }).hidden).map((w) => w.id)
+  const cards = rows.filter((w) => w.type === 'card').map((w) => ({ id: w.id, ...(w.config as CardFlags) }))
+  out.hidden = cards.filter((c) => c.hidden).map((c) => c.id)
+  out.folders = cards.filter((c) => c.folder).map((c) => c.id)
   out.widgets = rows.flatMap((w) => (w.type === 'widget' ? (instanceOf(w.id, w.config) ?? []) : []))
   return out
 }
@@ -144,13 +148,38 @@ export function saveLayout(scope: LayoutScope, bp: string, items: GridItem[]) {
   })
 }
 
-export function setCardHidden(id: string, hidden: boolean) {
+/** What is stored about a built-in card or a group of apps. */
+export interface CardFlags {
+  hidden?: boolean
+  /** Groups only: shown as one icon that opens. */
+  folder?: boolean
+}
+
+/** Changes the given flags of a card or a group; the others stay. */
+export function setCardFlags(id: string, flags: CardFlags) {
   if (!ID.test(id)) throw new HttpError(400, msg(m.layout_error_invalidCardId))
-  db()
-    .insert(schema.widgets)
-    .values({ id, type: 'card', config: { hidden } })
-    .onConflictDoUpdate({ target: schema.widgets.id, set: { config: { hidden } } })
-    .run()
+  const row = db().select().from(schema.widgets).where(eq(schema.widgets.id, id)).get()
+  // an added widget is removed, never hidden: its settings live in the same column
+  if (row && row.type !== 'card') throw new HttpError(400, msg(m.layout_error_invalidCardId))
+  const config = { ...(row?.config as CardFlags | undefined), ...flags }
+  db().insert(schema.widgets).values({ id, type: 'card', config }).onConflictDoUpdate({ target: schema.widgets.id, set: { config } }).run()
+}
+
+/** A group got another name: its place, and whether it is a folder, go with it, except on screen widths where the new name has a place already. */
+export function renameGroup(from: string, to: string) {
+  const [a, b] = [groupId(from), groupId(to)]
+  if (!ID.test(a) || !ID.test(b) || a === b) return
+  db().transaction((tx) => {
+    const placed = tx.select().from(schema.layouts).where(eq(schema.layouts.widgetId, b)).all()
+    for (const { breakpoint } of placed)
+      tx.delete(schema.layouts)
+        .where(and(eq(schema.layouts.widgetId, a), eq(schema.layouts.breakpoint, breakpoint)))
+        .run()
+    tx.update(schema.layouts).set({ widgetId: b }).where(eq(schema.layouts.widgetId, a)).run()
+    const flags = tx.select().from(schema.widgets).where(eq(schema.widgets.id, b)).get()
+    if (flags) tx.delete(schema.widgets).where(eq(schema.widgets.id, a)).run()
+    else tx.update(schema.widgets).set({ id: b }).where(eq(schema.widgets.id, a)).run()
+  })
 }
 
 const ICON_SIZE = 'dashboard.iconSize'
@@ -161,7 +190,7 @@ export function setIconSize(size: unknown): IconSize {
   return size
 }
 
-/** "Reset to auto layout": all positions, sizes, hidden cards and the icon size; added widgets stay (their content too). */
+/** "Reset to auto layout": all positions, sizes, hidden cards, folders and the icon size; added widgets stay (their content too). */
 export function resetLayout() {
   deleteSetting(ICON_SIZE)
   db().delete(schema.layouts).where(like(schema.layouts.breakpoint, '%|%')).run()

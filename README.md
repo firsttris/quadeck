@@ -2,7 +2,7 @@
 
 <h1>Run your home server, not a platform.</h1>
 
-<img src="docs/screenshot-dashboard.png" alt="Quadeck start page: CPU, RAM, temperature and network with history, the apps discovered from Caddy and Quadlets, the Updates and Backups widgets" width="900">
+<img src="docs/screenshot-dashboard.png" alt="Quadeck start page: the apps discovered from Caddy and Quadlets on the wallpaper, gauges for CPU, RAM, temperature and network with history, the Updates and Backups widgets, the dock with Quadeck's own apps" width="900">
 
 **Self-hosted web UI for Podman Quadlets and systemd: the dashboard and server console for your home server.**
 
@@ -61,7 +61,7 @@ One line per area; the details are on the linked page of the [documentation](htt
 
 | Area | What Quadeck does |
 |---|---|
-| 📊 [Start page](https://firsttris.github.io/quadeck/dashboard.html) | What needs attention first, then your apps as icons with health checks, and widgets: CPU, RAM, temperature, network, GPU and power with history, updates, backups, single disks, the busiest containers, LAN devices with Wake-on-LAN, speed test, SSH logins, notes, link groups and your own widgets from [plugins](https://firsttris.github.io/quadeck/plugins.html) |
+| 📊 [Start page](https://firsttris.github.io/quadeck/dashboard.html) | Your apps as icons with health checks, and widgets: CPU, RAM, temperature, network, GPU and power with history, updates, backups, single disks, the busiest containers, LAN devices with Wake-on-LAN, speed test, SSH logins, notes, link groups and your own widgets from [plugins](https://firsttris.github.io/quadeck/plugins.html) |
 | 📦 [Services and Quadlets](https://firsttris.github.io/quadeck/quadlets.html) | One list of everything systemd runs, a page per service with configuration, log and usage, CPU and RAM per container over 30 days, healthcheck units under their container's name, a Quadlet editor (form or text) checked by the real generator, templates, docker-compose import; images and volumes with what uses them, cleanup with a preview, Podman secrets |
 | ⚙️ [systemd and timers](https://firsttris.github.io/quadeck/systemd.html) | Edit any unit through overrides, verified before saving; timers with a schedule builder as the cron replacement |
 | 📜 [Journal](https://firsttris.github.io/quadeck/dashboard.html#journal) | Follow units live or search the whole system journal by time range, boot, unit, program, priority and full text, with every field of an entry |

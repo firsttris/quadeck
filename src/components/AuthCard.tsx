@@ -90,7 +90,7 @@ function wave(y: number, amp: number) {
   return d
 }
 
-/** Small language switch (login card, sidebar footer). Reloads the page in the chosen language. */
+/** Small language switch (login card, settings). Reloads the page in the chosen language. */
 export function LangSelect({ className = '' }: { className?: string }) {
   const lang = useLang()
   return (

@@ -10,7 +10,6 @@ import { HistoryChart } from '~/components/HistoryChart'
 import { InstallHint } from '~/components/InstallHint'
 import { Modal } from '~/components/Modal'
 import { MountsView } from '~/components/Mounts'
-import { PageHeader } from '~/components/PageHeader'
 import { PageTabs } from '~/components/PageTabs'
 import { Pill, type Tone } from '~/components/Status'
 import { useToast } from '~/components/Toast'
@@ -68,7 +67,7 @@ function DisksPage() {
   const current = tab === 'mounts' || tab === 'space' ? tab : 'smart'
   return (
     <>
-      <PageHeader title={m.disks_page_title()} subtitle={{ smart: m.disks_page_subtitleSmart(), space: m.space_subtitle(), mounts: m.disks_page_subtitleMounts() }[current]} />
+      <h1 className="sr-only">{m.disks_page_title()}</h1>
       <PageTabs
         label={m.disks_page_area()}
         current={current}

@@ -12,7 +12,7 @@ async function login(page: Page) {
 
 test('network: interfaces, ports with programs and containers, firewall', async ({ page }) => {
   await login(page)
-  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Netzwerk' }).click()
+  await page.getByRole('navigation', { name: 'Dock' }).getByRole('link', { name: 'Netzwerk' }).click()
   const ifaces = page.getByTestId('iface')
   await expect(ifaces.filter({ hasText: 'enp3s0' })).toContainText('192.168.1.20/24')
   await expect(ifaces.filter({ hasText: 'enp3s0' })).toContainText('2.5 Gbit/s')

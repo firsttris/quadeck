@@ -122,7 +122,7 @@ export function LiveJournal({ unit, prio = 'all', onUnit, onPrio }: { unit?: str
       <div className="flex flex-wrap items-center gap-[10px]">
         {onUnit && (
           <>
-            <div role="group" aria-label={m.journal_unitGroup()} className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label={m.journal_unitGroup()} className="chiprow">
               <button type="button" className="seg" aria-pressed={!unit} onClick={() => onUnit(undefined)}>
                 {m.journal_allUnits()}
               </button>
@@ -135,14 +135,14 @@ export function LiveJournal({ unit, prio = 'all', onUnit, onPrio }: { unit?: str
             <span className="hidden h-[22px] w-px bg-rim sm:block" />
           </>
         )}
-        <div role="group" aria-label={m.journal_prioGroup()} className="flex gap-1.5">
+        <div role="group" aria-label={m.journal_prioGroup()} className="flex gap-1.5 max-sm:w-full">
           {PRIOS.map(([k]) => (
             <button key={k} type="button" className="seg" aria-pressed={prio === k} onClick={() => onPrio(k)}>
               {pickMsg({ all: m.journal_prio_all, err: m.journal_prio_err, warning: m.journal_prio_warning }, k)}
             </button>
           ))}
         </div>
-        <span className="grow" />
+        <span className="grow max-sm:hidden" />
         <label className="sr-only" htmlFor="jsearch">
           {m.journal_fullText()}
         </label>
@@ -151,7 +151,7 @@ export function LiveJournal({ unit, prio = 'all', onUnit, onPrio }: { unit?: str
           type="search"
           autoComplete="off"
           spellCheck="false"
-          className="field !w-48 !py-1.5 text-[13px]"
+          className="field min-w-0 !py-1.5 text-[13px] max-sm:flex-1 sm:!w-48"
           placeholder={m.journal_search()}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -165,7 +165,7 @@ export function LiveJournal({ unit, prio = 'all', onUnit, onPrio }: { unit?: str
       </div>
       <div
         ref={box}
-        className="panel max-h-[calc(100vh-220px)] min-h-[300px] overflow-auto py-2"
+        className="panel h-0 min-h-[300px] grow overflow-auto py-2"
         onScroll={(e) => {
           const el = e.currentTarget
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40

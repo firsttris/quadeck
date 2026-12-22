@@ -3,7 +3,6 @@ import { useCallback, useState } from 'react'
 import { SettingsTabs } from '~/components/AreaTabs'
 import { BusyButton, Spinner } from '~/components/Busy'
 import { ConfirmDialog, Modal } from '~/components/Modal'
-import { PageHeader } from '~/components/PageHeader'
 import { Pill, type Tone } from '~/components/Status'
 import { useToast } from '~/components/Toast'
 import { pickMsg } from '~/i18n'
@@ -87,7 +86,7 @@ function NotificationsPage() {
   const s = state?.settings
   return (
     <>
-      <PageHeader title={m.settings_title()} subtitle={m.notifications_subtitle()} />
+      <h1 className="sr-only">{m.settings_title()}</h1>
       <SettingsTabs current="notifications" />
       {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!state && !error && <p className="m-0 text-muted">{m.notifications_loading()}</p>}
@@ -255,7 +254,7 @@ function Rules({ settings, onSave }: { settings: NotifySettings; onSave: (s: Not
             <span className="font-medium">{r.label}</span>
             <span className="text-[12px] text-muted">{r.help}</span>
             {r.key === 'disk-full' && (
-              <span className="mt-1 flex items-center gap-2 text-[12px] text-muted">
+              <span className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-muted">
                 {m.notifications_rules_from()}
                 <input
                   className="field w-[70px]"
@@ -338,7 +337,7 @@ function Rules({ settings, onSave }: { settings: NotifySettings; onSave: (s: Not
               </span>
             )}
             {r.key === 'updates' && (
-              <span className="mt-1 flex items-center gap-2 text-[12px] text-muted">
+              <span className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-muted">
                 {m.notifications_rules_from()}
                 <select className="field w-[90px]" aria-label={m.notifications_rules_hour()} value={draft.updatesHour} onChange={(e) => setDraft({ ...draft, updatesHour: Number(e.target.value) })}>
                   {HOURS.map((h) => (

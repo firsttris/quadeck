@@ -80,3 +80,73 @@ test('journal → system: search over time, areas, source, priority and boots; d
   await expect(page).toHaveURL('/journal')
   await expect(page.getByTestId('journal')).toBeVisible()
 })
+
+test('journal → system: two filters changed right after each other both count', async ({ page }) => {
+  await login(page)
+  await page.goto('/journal?view=system')
+  await expect(page.getByTestId('sys-entry').first()).toBeVisible()
+  // in one go, before the page has rendered the first change
+  await page.evaluate(() => {
+    const button = (group: string, name: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>(`[role=group][aria-label="${group}"] button, fieldset[aria-label="${group}"] button`)].find((b) => b.textContent === name)!
+    button('Zeitraum', 'Alles').click()
+    button('Bereich', 'Kernel').click()
+  })
+  await expect(page).toHaveURL(/scope=kernel/)
+  await expect(page).toHaveURL(/since=0/)
+})
+
+test('journal → system: reset also drops text and a source that were only just typed', async ({ page }) => {
+  await login(page)
+  await page.goto('/journal?view=system&since=0')
+  await expect(page.getByTestId('sys-entry').first()).toBeVisible()
+  const text = page.getByLabel('Volltextsuche')
+  const source = page.getByPlaceholder('z. B. sshd oder nginx.service')
+  const reset = page.getByRole('button', { name: 'Filter zurücksetzen' }).first()
+
+  // the reset comes before the pause after typing is over
+  await text.fill('kernel')
+  await reset.click()
+  await expect(text).toHaveValue('')
+  await page.waitForTimeout(600) // longer than that pause
+  await expect(page).toHaveURL('/journal?view=system')
+
+  await page.getByRole('group', { name: 'Zeitraum' }).getByRole('button', { name: 'Alles' }).click()
+  await expect(page).toHaveURL(/since=0/)
+  await source.fill('sshd.service')
+  await reset.click()
+  await expect(page).toHaveURL('/journal?view=system')
+  await expect(source).toHaveValue('')
+})
+
+for (const [name, link, url] of [
+  ['the live view', 'nav[aria-label="Ansicht"] a[href="/journal"]', '/journal'],
+  ['another page', 'a[href="/disks"]', '/disks'],
+] as const)
+  test(`journal → system: text just typed does not bring the search back after switching to ${name}`, async ({ page }) => {
+    await login(page)
+    await page.goto('/journal?view=system&since=0')
+    await expect(page.getByTestId('sys-entry').first()).toBeVisible()
+    await page.getByLabel('Volltextsuche').fill('kernel')
+    // the pause after typing ends while the switch is still under way
+    await page.evaluate((selector) => {
+      document.querySelector<HTMLAnchorElement>(selector)!.click()
+      const end = performance.now() + 500
+      while (performance.now() < end);
+    }, link)
+    await page.waitForTimeout(600)
+    await expect(page).toHaveURL(url)
+  })
+
+test('journal → system: a pause after a space does not swallow the space', async ({ page }) => {
+  await login(page)
+  await page.goto('/journal?view=system')
+  await expect(page.getByTestId('sys-entry').first()).toBeVisible()
+  const field = page.getByLabel('Volltextsuche')
+  await field.pressSequentially('failed ')
+  await expect(page).toHaveURL(/q=failed/)
+  await page.waitForTimeout(300)
+  await field.pressSequentially('password')
+  await expect(field).toHaveValue('failed password')
+  await expect(page).toHaveURL(/q=failed(\+|%20)password/)
+})

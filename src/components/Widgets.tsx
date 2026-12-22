@@ -1,7 +1,7 @@
 // Widgets added from the catalog: the catalog dialog and the widgets themselves (note, …).
 
 import { Link } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { pickMsg } from '~/i18n'
 import { api } from '~/lib/api'
 import { m } from '~/paraglide/messages'
@@ -100,83 +100,135 @@ export interface CatalogEntry {
   unavailable?: string
 }
 
-/** "Add widget": every widget with what it shows, whether it is already there, and an add button. */
+/** What a widget dragged out of the gallery carries: its kind. */
+export const WIDGET_DRAG = 'text/x-quadeck-widget'
+
+const WIDGET_GLYPH: Record<CatalogKind, string> = {
+  services: 'overview',
+  storage: 'disk',
+  timers: 'clock',
+  shares: 'folder',
+  cpu: 'cpu',
+  ram: 'layers',
+  temp: 'chart',
+  net: 'network',
+  gpu: 'image',
+  power: 'bolt',
+  note: 'edit',
+  updates: 'download',
+  backups: 'shield',
+  disk: 'disk',
+  containers: 'box',
+  alerts: 'bell',
+  service: 'units',
+  devices: 'router',
+  speed: 'chart',
+  logins: 'key',
+  links: 'globe',
+  plugin: 'plug',
+}
+
+/**
+ * The gallery of widgets, beside the desktop (phones: a sheet at the bottom), so what is added shows
+ * right away. A click adds a widget, on a computer it can also be dragged to where it should go.
+ */
 export function WidgetCatalog({ open, entries, onClose, onAdd }: { open: boolean; entries: CatalogEntry[]; onClose: () => void; onAdd: (kind: CatalogKind) => Promise<void> }) {
   const [cat, setCat] = useState<WidgetCategory | 'all'>('all')
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState<CatalogKind | null>(null)
+  const search = useRef<HTMLInputElement>(null)
+  const latest = useRef(onClose)
+  latest.current = onClose
   useEffect(() => {
-    if (open) {
-      setCat('all')
-      setQuery('')
+    if (!open) return
+    setCat('all')
+    setQuery('')
+    const before = document.activeElement as HTMLElement | null
+    // a phone's keyboard would cover half of the sheet
+    if (window.matchMedia('(pointer: fine)').matches) search.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('dialog[open], [role=menu]')) latest.current()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      before?.focus()
     }
   }, [open])
+  if (!open) return null
   const q = query.trim().toLowerCase()
-  const shown = entries.filter((e) => (cat === 'all' || WIDGETS[e.kind].category === cat) && (!q || `${widgetName(e.kind)} ${widgetDesc(e.kind)}`.toLowerCase().includes(q)))
+  const off = (e: CatalogEntry) => !!e.unavailable || (!WIDGETS[e.kind].multi && e.count > 0)
+  // what can be added comes first
+  const shown = entries
+    .filter((e) => (cat === 'all' || WIDGETS[e.kind].category === cat) && (!q || `${widgetName(e.kind)} ${widgetDesc(e.kind)}`.toLowerCase().includes(q)))
+    .sort((a, b) => Number(off(a)) - Number(off(b)))
   const cats: (WidgetCategory | 'all')[] = ['all', 'system', 'storage', 'services', 'network', 'other']
   return (
-    <Modal open={open} onClose={onClose} title={m.widgets_catalog_title()} wide>
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label={m.widgets_catalog_categories()} className="flex flex-wrap gap-1.5">
-          {cats.map((c) => (
-            <button key={c} type="button" className="seg" aria-pressed={cat === c} onClick={() => setCat(c)}>
-              {CATEGORY_LABEL(c)}
-            </button>
-          ))}
-        </div>
-        <input
-          className="field ml-auto w-full sm:w-[220px]"
-          type="search"
-          placeholder={m.widgets_catalog_search()}
-          aria-label={m.widgets_catalog_search()}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+    <aside role="dialog" aria-label={m.widgets_catalog_title()} className="gallery glass">
+      <div className="flex items-center gap-2">
+        <h2 className="h2 grow font-cond text-[17px]">{m.widgets_catalog_title()}</h2>
+        <button type="button" className="iconbtn" onClick={onClose} aria-label={m.common_close()}>
+          <Glyph name="close" size={18} strokeWidth={2} />
+        </button>
       </div>
-      <ul className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3" aria-label={m.widgets_catalog_title()}>
+      <input ref={search} className="field" type="search" placeholder={m.widgets_catalog_search()} aria-label={m.widgets_catalog_search()} value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div role="group" aria-label={m.widgets_catalog_categories()} className="chiprow">
+        {cats.map((c) => (
+          <button key={c} type="button" className="seg" aria-pressed={cat === c} onClick={() => setCat(c)}>
+            {CATEGORY_LABEL(c)}
+          </button>
+        ))}
+      </div>
+      <ul className="m-0 flex min-h-0 list-none flex-col gap-2 overflow-y-auto p-0" aria-label={m.widgets_catalog_title()}>
         {shown.map((e) => {
           const meta = WIDGETS[e.kind]
           const taken = !meta.multi && e.count > 0
+          const note = e.unavailable ?? (taken ? m.widgets_catalog_onDashboard() : e.count ? m.widgets_catalog_onDashboardN({ n: e.count }) : '')
           return (
-            <li key={e.kind} className="flex flex-col gap-1.5 rounded-[11px] border border-edge bg-panel-2 p-3" data-testid="catalog-entry">
-              <div className="flex items-center gap-2">
-                <b className="text-[14px]">{widgetName(e.kind)}</b>
-                {meta.multi && <span className="rounded-[4px] border border-accent-2/40 px-1 font-mono text-[10px] font-semibold text-accent-2">{m.widgets_catalog_multi()}</span>}
+            <li
+              key={e.kind}
+              className={`flex items-center gap-3 rounded-[13px] border border-white/10 bg-black/20 p-2.5 ${off(e) ? 'opacity-60' : 'cursor-grab'}`}
+              data-testid="catalog-entry"
+              draggable={!off(e) && e.kind !== 'services'}
+              onDragStart={(ev) => {
+                ev.dataTransfer.setData(WIDGET_DRAG, e.kind)
+                ev.dataTransfer.effectAllowed = 'copy'
+              }}
+            >
+              <span className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-accent/15 text-accent">
+                <Glyph name={WIDGET_GLYPH[e.kind]} size={21} />
+              </span>
+              <div className="min-w-0 grow">
+                <div className="flex items-center gap-2">
+                  <b className="text-[13.5px]">{widgetName(e.kind)}</b>
+                  {meta.multi && <span className="rounded-[4px] border border-accent-2/40 px-1 font-mono text-[10px] font-semibold text-accent-2">{m.widgets_catalog_multi()}</span>}
+                </div>
+                <p className="m-0 text-[12px] text-subtle">{widgetDesc(e.kind)}</p>
+                {note && <span className={`text-[11.5px] ${e.count ? 'text-accent' : 'text-muted'}`}>{note}</span>}
               </div>
-              <p className="m-0 grow text-[12.5px] text-subtle">{widgetDesc(e.kind)}</p>
-              <div className="flex items-center justify-between gap-2 text-[11.5px] text-muted">
-                <span className={e.count ? 'text-accent' : undefined}>
-                  {e.unavailable ?? (taken ? m.widgets_catalog_onDashboard() : e.count ? m.widgets_catalog_onDashboardN({ n: e.count }) : '')}
-                </span>
-                <BusyButton
-                  className={taken || e.unavailable ? 'btn sm' : 'btn sm primary'}
-                  disabled={taken || !!e.unavailable || !!adding}
-                  busy={adding === e.kind}
-                  busyLabel={m.common_working()}
-                  aria-label={m.widgets_catalog_addNamed({ name: widgetName(e.kind) })}
-                  onClick={async () => {
-                    setAdding(e.kind)
-                    try {
-                      await onAdd(e.kind)
-                    } finally {
-                      setAdding(null)
-                    }
-                  }}
-                >
-                  {m.widgets_catalog_add()}
-                </BusyButton>
-              </div>
+              <BusyButton
+                className={`btn sm shrink-0 !px-2 ${off(e) ? '' : 'primary'}`}
+                disabled={off(e) || !!adding}
+                busy={adding === e.kind}
+                busyLabel=""
+                aria-label={m.widgets_catalog_addNamed({ name: widgetName(e.kind) })}
+                onClick={async () => {
+                  setAdding(e.kind)
+                  try {
+                    await onAdd(e.kind)
+                  } finally {
+                    setAdding(null)
+                  }
+                }}
+              >
+                <Glyph name={taken ? 'check' : 'plus'} size={14} strokeWidth={2.2} />
+              </BusyButton>
             </li>
           )
         })}
       </ul>
       {shown.length === 0 && <p className="m-0 text-[13px] text-muted">{m.widgets_catalog_none()}</p>}
-      <div className="flex justify-end">
-        <button type="button" className="btn" onClick={onClose}>
-          {m.common_close()}
-        </button>
-      </div>
-    </Modal>
+    </aside>
   )
 }
 
@@ -207,7 +259,7 @@ export function NoteWidget({ widget, editing, onEdit }: { widget: WidgetInstance
   const heading = title || m.widgets_note_name()
   return (
     <section className="flex flex-col gap-2 p-[18px]" aria-label={heading} data-testid="note-widget">
-      <div className="flex items-center gap-2 in-[.editing]:pr-16">
+      <div className="flex items-center gap-2">
         <h2 className="h2 min-w-0 grow truncate">{heading}</h2>
         {/* in edit mode the ⚙ of the frame does this */}
         {!editing && (

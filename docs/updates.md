@@ -186,7 +186,7 @@ Everything that changes packages or files runs as a job with live output, one at
 - Without `systemd-run` (or with `QUADECK_JOB_LAUNCHER=spawn`) the job runs as a child process of
   the helper.
 - The job dialog follows the output live, can be closed and reopened from the job chip in the
-  sidebar, and the last 20 jobs stay available.
+  top bar, and the last 20 jobs stay available.
 - Progress bars and colours are cleaned up for the display. Package managers run
   non-interactively (`--noconfirm`, `-y`); questions they would ask are answered with the default.
 

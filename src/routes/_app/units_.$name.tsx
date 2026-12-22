@@ -6,6 +6,7 @@ import { BusyButton } from '~/components/Busy'
 import { ContainerUsageView } from '~/components/ContainerUsage'
 import { Glyph } from '~/components/Glyph'
 import { LiveJournal, type Prio } from '~/components/LiveJournal'
+import { PageCrumbs } from '~/components/PageCrumbs'
 import { PageTabs } from '~/components/PageTabs'
 import { QuadletEditor, RemoveQuadletDialog } from '~/components/QuadletEditor'
 import { RowMenu } from '~/components/RowMenu'
@@ -40,7 +41,7 @@ function ServicePage() {
   if (!row && tab === 'config' && /^[\w:.@-]{1,250}$/.test(name))
     return (
       <>
-        <Crumbs name={name} />
+        <PageCrumbs to="/units" parent={m.units_title()} current={name} />
         <h1 className="m-0 font-mono text-[22px] font-semibold">{name}</h1>
         <p className="m-0 text-[13px] text-muted">{m.service_notLoaded()}</p>
         <UnitConfig unit={/\.(service|socket|timer|target|mount|path)$/.test(name) ? name : `${name}.service`} />
@@ -49,7 +50,7 @@ function ServicePage() {
   if (!row)
     return (
       <>
-        <Crumbs name={name} />
+        <PageCrumbs to="/units" parent={m.units_title()} current={name} />
         <section className="panel flex flex-col items-start gap-3 p-5">
           <h1 className="m-0 font-cond text-[24px] font-semibold">{name}</h1>
           <p className="m-0 text-muted">{m.service_notFound()}</p>
@@ -68,7 +69,7 @@ function ServicePage() {
   ]
   return (
     <>
-      <Crumbs name={rowName(row)} />
+      <PageCrumbs to="/units" parent={m.units_title()} current={rowName(row)} />
       <ServiceHeader row={row} build={build} />
       <PageTabs label={m.service_tabs()} current={tab} tabs={tabs} />
       {tab === 'config' && row.unit ? (
@@ -88,18 +89,6 @@ function ServicePage() {
         </>
       )}
     </>
-  )
-}
-
-function Crumbs({ name }: { name: string }) {
-  return (
-    <nav aria-label={m.service_crumbs()} className="-mb-2 flex items-center gap-1.5 text-[13px] text-muted">
-      <Link to="/units" activeOptions={{ exact: true }} className="text-subtle hover:text-fg">
-        {m.units_title()}
-      </Link>
-      <span aria-hidden="true">›</span>
-      <span className="truncate text-fg">{name}</span>
-    </nav>
   )
 }
 

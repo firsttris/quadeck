@@ -13,7 +13,8 @@ async function login(page: Page) {
   await expect(page).toHaveURL('/')
 }
 
-const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+// The shell cuts off what is too wide (overflow-x: clip), so the document alone never looks too wide.
+const overflow = (page: Page) => page.evaluate(() => Math.max(...[document.documentElement, ...document.querySelectorAll('.shell, .page')].map((el) => el.scrollWidth - el.clientWidth)))
 
 const PAGES = [
   '/',
@@ -46,7 +47,7 @@ test('phone: no page is wider than the screen', async ({ page }) => {
     await page.goto(path)
     await page.locator('main h1, main [aria-label]').first().waitFor()
     await page.waitForTimeout(1500) // live data and tables fill in; the event stream never goes idle
-    expect(await overflow(page), path).toBeLessThanOrEqual(0)
+    expect.soft(await overflow(page), path).toBeLessThanOrEqual(0)
   }
   // the system page renders a wide table per tab
   for (const tab of SYSTEM_TABS) {

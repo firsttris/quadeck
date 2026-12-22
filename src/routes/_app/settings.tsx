@@ -3,12 +3,11 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { SettingsTabs } from '~/components/AreaTabs'
 import { LangSelect } from '~/components/AuthCard'
 import { Glyph } from '~/components/Glyph'
-import { PageHeader } from '~/components/PageHeader'
 import { PasskeysDialog } from '~/components/Passkeys'
 import { Plugins } from '~/components/Plugins'
 import { ThemeSelect } from '~/components/ThemeSelect'
+import { WallpaperSelect } from '~/components/WallpaperSelect'
 import { api } from '~/lib/api'
-import { setSidebarCollapsed, useSidebarCollapsed } from '~/lib/sidebar'
 import { m } from '~/paraglide/messages'
 import { msg } from '~/shared/i18n'
 import type { SelfUpdateReport } from '~/shared/packages'
@@ -25,7 +24,7 @@ function SettingsPage() {
   const { tab } = Route.useSearch()
   return (
     <>
-      <PageHeader title={m.settings_title()} subtitle={m.settings_subtitle()} />
+      <h1 className="sr-only">{m.settings_title()}</h1>
       <SettingsTabs current={tab ?? 'appearance'} />
       {tab === 'plugins' ? <Plugins /> : tab === 'account' ? <Account /> : <Appearance />}
     </>
@@ -46,25 +45,16 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 }
 
 function Appearance() {
-  const collapsed = useSidebarCollapsed()
   return (
     <section className="panel max-w-[820px]" aria-label={m.settings_tab_appearance()}>
       <Row label={m.theme_label()} hint={m.settings_theme_hint()}>
         <ThemeSelect />
       </Row>
+      <Row label={m.wallpaper_label()} hint={m.settings_wallpaper_hint()}>
+        <WallpaperSelect />
+      </Row>
       <Row label={m.settings_language()} hint={m.settings_language_hint()}>
         <LangSelect />
-      </Row>
-      <Row label={m.settings_sidebar()} hint={m.settings_sidebar_hint()}>
-        <fieldset className="m-0 flex gap-1.5 border-0 p-0">
-          <legend className="sr-only">{m.settings_sidebar()}</legend>
-          <button type="button" className="seg" aria-pressed={!collapsed} onClick={() => setSidebarCollapsed(false)}>
-            {m.settings_sidebar_open()}
-          </button>
-          <button type="button" className="seg" aria-pressed={collapsed} onClick={() => setSidebarCollapsed(true)}>
-            {m.settings_sidebar_collapsed()}
-          </button>
-        </fieldset>
       </Row>
     </section>
   )

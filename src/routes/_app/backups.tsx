@@ -7,7 +7,7 @@ import { BackupSetup, type SetupTab } from '~/components/BackupSetup'
 import { BusyButton, useBusy } from '~/components/Busy'
 import { InstallHint } from '~/components/InstallHint'
 import { ConfirmDialog, Modal } from '~/components/Modal'
-import { PageHeader } from '~/components/PageHeader'
+import { PageCrumbs } from '~/components/PageCrumbs'
 import { PageTabs } from '~/components/PageTabs'
 import { Dot, Pill, type Tone } from '~/components/Status'
 import { useToast } from '~/components/Toast'
@@ -61,7 +61,7 @@ function BackupsPage() {
   if (search.snapshot && state?.plan)
     return (
       <>
-        <PageHeader title={m.backup_browse_title()} subtitle={m.backup_browse_subtitle()} />
+        <PageCrumbs to="/backups" parent="Backups" current={m.backup_browse_title()} heading />
         <BackupBrowser
           state={state}
           snapshot={search.snapshot}
@@ -73,7 +73,7 @@ function BackupsPage() {
 
   return (
     <>
-      <PageHeader title="Backups" subtitle={m.backup_subtitle()} />
+      <h1 className="sr-only">Backups</h1>
       <PageTabs
         label={m.backup_tabs()}
         current={search.tab ?? 'server'}

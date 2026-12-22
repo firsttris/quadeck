@@ -45,9 +45,17 @@ Also as a website with search: **https://firsttris.github.io/quadeck/**
 
 ## Which page does what
 
-The navigation is grouped into *Services*, *Storage* and *Server*. On a
-phone it folds into a menu behind the button at the top left; the bar keeps search, a running job
-and the unlock countdown in reach.
+Quadeck works like a desktop. The **start page** is the desktop itself: your apps and widgets on the
+wallpaper. The **dock** at the bottom of every page has Quadeck's own apps; a red number on an icon
+counts what needs attention there (failed services, disks with a finding, failed or overdue
+backups). An app opens over the desktop and fills the screen between the top bar and the dock; its
+header has the app's sections, and the × leads back to the start page, like the Quadeck logo at the
+top left. Pages keep their own addresses, so bookmarks and the browser's back button work as usual.
+
+The bar above every page shows the host and its connection (a click opens *Hardware*), the search
+(**Ctrl+K**), a running job, the unlock and the time. On a phone the bar keeps the icons and the
+dock has four apps: Files, Services, Disks and Backups. The others (Updates, Network, Terminal,
+Settings) are icons on the start page, below your own apps, and can be moved like these; after a folder they go on in its row.
 
 **On the home screen.** Quadeck can be added to a phone's or tablet's home screen and then opens
 like an app, with its own icon and without the browser's bars: on Android in Chrome's menu
@@ -57,26 +65,22 @@ over HTTPS, so reach Quadeck through a reverse proxy with a domain ([Installatio
 over plain `http://` it becomes a shortcut that opens in the browser. Quadeck still needs the
 server: without a connection the app shows the browser's error page.
 
-The sidebar has the pages in four groups; **Ctrl+B** (or the button at the top left) folds it to a
-rail of icons for more room, per browser. The bar above every page shows the host and its
-connection, the search (**Ctrl+K**), a running job and the unlock.
-
-| Page | Group | Content |
+| App in the dock | Section | Content |
 |---|---|---|
-| **Start** | | what needs attention, apps, gauges with history and widgets, also from [plugins](plugins.md) |
-| **Services** | Operations | every service: containers from Quadlets, system services, scheduled jobs; a page per service with overview, configuration, log and usage |
-| **Podman** | Operations | images and volumes, secrets, auto-update and Podman's configuration |
-| **Journal** | Operations | *Live*: `journalctl` following, per unit and priority; *Search the system*: the whole journal by time, boot, kernel or logins, unit or program and full text |
-| **Disks** | Storage | SMART verdicts, history, self-tests; which folders use the space; mounting disks via `/etc/fstab` |
-| **Files** | Storage | file explorer for the data areas |
-| **Shares** | Storage | SMB and NFS |
-| **Backups** | Storage | restic backups of the server and of clients |
-| **Network** | Host | interfaces, devices, ports, firewall, reverse proxy (Caddyfile), speed test |
-| **Updates** | Host | updates and installed packages |
-| **Hardware** | Host | CPU, memory, GPUs, USB, sensors, PCIe/SATA links, power, boot and restart |
-| **Access** | Host | users (accounts, groups, passwords, Samba, keys) and SSH (keys, hardening, logins) |
-| **Terminal** | Host | a shell on the server |
-| **Settings** | | appearance, notifications, plugins, account |
+| | **Start** | apps, gauges with history and widgets, also from [plugins](plugins.md) |
+| **Files** | Files | file explorer for the data areas |
+| | Shares | SMB and NFS |
+| **Services** | Services | every service: containers from Quadlets, system services, scheduled jobs; a page per service with overview, configuration, log and usage |
+| | Podman | images and volumes, secrets, auto-update and Podman's configuration |
+| | Journal | *Live*: `journalctl` following, per unit and priority; *Search the system*: the whole journal by time, boot, kernel or logins, unit or program and full text |
+| **Disks** | | SMART verdicts, history, self-tests; which folders use the space; mounting disks via `/etc/fstab` |
+| **Backups** | | restic backups of the server and of clients |
+| **Updates** | | updates and installed packages |
+| **Network** | | interfaces, devices, ports, firewall, reverse proxy (Caddyfile), speed test |
+| **Terminal** | | a shell on the server |
+| **Settings** | General | appearance, notifications, plugins, account |
+| | Access | users (accounts, groups, passwords, Samba, keys) and SSH (keys, hardening, logins) |
+| | Hardware | CPU, memory, GPUs, USB, sensors, PCIe/SATA links, power, boot and restart |
 
 The UI is in German and English. It follows the browser's language; the switch in *Settings ›
 Appearance* (and on the login page) overrides it and is remembered in a cookie. E-mails and push
@@ -85,8 +89,12 @@ messages use the language last picked there. The documentation uses the English 
 **Color themes** in *Settings › Appearance* (also in the command palette, "color theme") change the
 accent and the tint of the dark surfaces, per browser: *Quadeck* (teal, the default), *Nord* (frost
 blue on slate), *Ocean* (blue on navy), *Amethyst* (violet) and *Copper* (warm orange). Gauges,
-charts, buttons, the navigation and the logo follow. Ok, warning and error keep their green, yellow
+charts, buttons and the logo follow. Ok, warning and error keep their green, yellow
 and red in every theme, and every theme is checked for readable contrast. The terminal stays black.
+
+**Wallpaper** in *Settings › Appearance*, or in the bar that appears while you customize the start
+page: *Harbour* (the default), *Mountains* or *Calm*, which is drawn from the colors of the theme. It
+is kept per browser and shows blurred behind an open app.
 
 <img src="screenshot-themes.png" alt="The overview in the five color themes: Quadeck, Nord, Ocean, Amethyst and Copper" width="900">
 

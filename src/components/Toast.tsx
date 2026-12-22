@@ -13,7 +13,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={say}>
       {children}
-      <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-6 left-1/2 z-30 -translate-x-1/2">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-[calc(var(--toast-bottom,100px)+env(safe-area-inset-bottom,0px))] left-1/2 z-30 -translate-x-1/2">
         {toast && (
           <div
             className="rounded-[10px] px-[18px] py-[10px] text-[13px] font-medium shadow-[0_10px_30px_rgba(0,0,0,.4)]"

@@ -36,6 +36,10 @@ test('terminal: off by default, switch on, shell and container shell in tabs, sw
   await unlockIfAsked(page)
   const screen = page.getByTestId('terminal-view').locator('.xterm-rows')
   await expect(screen).toContainText('Quadeck demo')
+  // the screen reaches down to the dock (the hint is all that is between them)
+  const dock = (await page.getByRole('navigation', { name: 'Dock' }).boundingBox())!
+  const bottom = await page.getByTestId('terminal-view').evaluate((el) => el.getBoundingClientRect().bottom)
+  expect(dock.y - bottom).toBeLessThan(80)
   await page.getByTestId('terminal-view').locator('.xterm').click()
   await page.keyboard.type('help')
   await page.keyboard.press('Enter')

@@ -60,10 +60,13 @@
 }
 
 @layer components {
-  html,
+  /* what the keyboard reaches is scrolled clear of the top bar, the window's header and the dock;
+     on phones the sections are a second row in that header */
+  html {
+    scroll-padding: 124px 0 104px;
+  }
   body {
     margin: 0;
-    background: var(--color-bg);
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-size: 14px;
@@ -184,108 +187,76 @@
   .live.off {
     color: var(--color-muted);
   }
-  /* ---------- shell: sidebar (open or a rail of icons) and the bar above the page ---------- */
+  /* ---------- shell: the wallpaper, the bar at the top, the dock at the bottom, an open app between them ----------
+     The page itself scrolls. .window, .page and .shell never get a z-index, filter or lasting
+     transform: fixed elements inside a page (the terminal in full screen) cover the whole screen. */
   .shell {
-    --rail: 228px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
     min-height: 100vh;
+    overflow-x: clip;
   }
-  @media (min-width: 768px) {
-    .shell {
-      grid-template-columns: var(--rail) minmax(0, 1fr);
-    }
-    :root[data-sidebar='collapsed'] .shell {
-      --rail: 60px;
-    }
-  }
-  .sidebar {
+  .wallpaper {
     position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 50;
+    inset: 0;
+    z-index: -1;
+  }
+  /* darker at the edges, where the bar, the names of the apps and the dock are */
+  .wallpaper::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgb(6 11 18 / 0.6), rgb(6 11 18 / 0.2) 30%, rgb(6 11 18 / 0.05) 60%, rgb(6 11 18 / 0.5));
+  }
+  @media (max-width: 767px) {
+    .wallpaper::after {
+      background: rgb(6 11 18 / 0.45);
+    }
+  }
+  .shell[data-open] .wallpaper {
+    inset: -40px;
+    filter: blur(16px);
+  }
+  .wallpaper-harbor,
+  :root[data-wallpaper='harbor'] .wallpaper {
+    background: #3f6377 url('/wallpapers/harbor.svg') center bottom / cover;
+  }
+  .wallpaper-mountains,
+  :root[data-wallpaper='mountains'] .wallpaper {
+    background: #373f68 url('/wallpapers/mountains.svg') center bottom / cover;
+  }
+  .wallpaper-calm,
+  :root[data-wallpaper='calm'] .wallpaper {
+    background:
+      radial-gradient(90% 90% at 85% 0%, color-mix(in srgb, var(--color-accent) 42%, transparent), transparent 70%),
+      radial-gradient(80% 80% at 0% 100%, color-mix(in srgb, var(--color-glow-2) 28%, transparent), transparent 70%),
+      var(--color-bg);
+  }
+  .glass {
+    background: color-mix(in srgb, var(--color-bg) 76%, transparent);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    backdrop-filter: blur(18px) saturate(1.3);
+  }
+  /* text right on the wallpaper */
+  .on-wallpaper {
+    color: #fff;
+    text-shadow:
+      0 1px 3px rgb(0 0 0 / 0.85),
+      0 0 10px rgb(0 0 0 / 0.6);
+  }
+  .page {
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    width: 280px;
-    max-width: 85vw;
-    background: var(--color-sunken);
-    border-right: 1px solid var(--color-line);
-    transform: translateX(-100%);
-    visibility: hidden;
-    transition:
-      transform 0.2s ease,
-      visibility 0.2s;
-  }
-  .sidebar.open {
-    transform: none;
-    visibility: visible;
+    gap: 16px;
+    width: 100%;
+    max-width: 1680px;
+    min-width: 0;
+    margin: 0 auto;
+    /* the last line can be scrolled out from under the dock */
+    padding: 20px 16px 116px;
   }
   @media (min-width: 768px) {
-    .sidebar {
-      position: sticky;
-      top: 0;
-      z-index: auto;
-      height: 100vh;
-      width: auto;
-      max-width: none;
-      transform: none;
-      visibility: visible;
-    }
-  }
-  .sidebar-brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 52px;
-    padding: 0 14px;
-    border-bottom: 1px solid var(--color-line);
-    flex: none;
-  }
-  .nav-group {
-    padding: 14px 10px 4px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-    white-space: nowrap;
-  }
-  .nav-badge {
-    font: 500 11px/1 var(--font-mono);
-    padding: 3px 6px;
-    border-radius: 99px;
-    background: var(--color-bad-soft);
-    color: var(--color-bad-fg);
-  }
-  @media (min-width: 768px) {
-    :root[data-sidebar='collapsed'] .sidebar .nav-label,
-    :root[data-sidebar='collapsed'] .sidebar .nav-badge {
-      display: none;
-    }
-    :root[data-sidebar='collapsed'] .sidebar-brand {
-      padding: 0 17px;
-    }
-    :root[data-sidebar='collapsed'] .nav-group {
-      height: 1px;
-      margin: 8px 8px;
-      padding: 0;
-      overflow: hidden;
-      background: var(--color-line);
-      color: transparent;
-    }
-    :root[data-sidebar='collapsed'] .sidebar .navbtn {
-      justify-content: center;
-      padding: 0;
-    }
-    /* a problem stays visible on the icon */
-    :root[data-sidebar='collapsed'] .sidebar .navbtn:has(.nav-badge)::after {
-      content: '';
-      position: absolute;
-      top: 7px;
-      right: 9px;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--color-bad);
+    .page {
+      padding-inline: 28px;
     }
   }
   .topbar {
@@ -297,14 +268,198 @@
     gap: 6px;
     height: 52px;
     padding: 0 12px 0 8px;
-    border-bottom: 1px solid var(--color-line);
-    background: color-mix(in srgb, var(--color-bg) 92%, transparent);
-    backdrop-filter: blur(8px);
+    border-width: 0 0 1px;
   }
   @media (min-width: 768px) {
     .topbar {
-      padding: 0 20px 0 12px;
+      padding: 0 20px 0 14px;
       gap: 8px;
+    }
+  }
+  .window {
+    --head: 52px;
+    animation: window-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    transform-origin: var(--from-x, 50%) calc(var(--from-y, 60vh) - 52px);
+  }
+  .window::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in srgb, var(--color-bg) 84%, transparent);
+  }
+  /* Every app is built the same, so nothing jumps when you switch: the header, the page's first row
+     (.pagebar: tabs or the way back, actions on the right), the content. A page is at least as tall
+     as the window: what has `grow` (journal, terminal, files) reaches down to the dock. */
+  .window .page {
+    min-height: calc(100dvh - 52px - var(--head));
+    padding-top: 12px;
+  }
+  .pagebar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-sizing: border-box;
+    height: 41px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .pagebar-actions {
+    display: flex;
+    flex: none;
+    gap: 8px;
+  }
+  .window-head {
+    position: sticky;
+    top: 52px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    height: var(--head);
+    padding: 0 6px 0 16px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.1);
+    background: color-mix(in srgb, var(--color-bg) 90%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .window-sections {
+    display: flex;
+    gap: 4px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .window-section {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 9px;
+    color: var(--color-subtle);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .window-section:hover {
+    color: var(--color-fg);
+  }
+  .window-section[aria-current='page'] {
+    background: var(--color-raised);
+    color: var(--color-fg);
+  }
+  .window-close {
+    margin-left: auto;
+  }
+  @media (min-width: 768px) {
+    .window-head {
+      padding-inline: 28px 20px;
+    }
+  }
+  @media (max-width: 767px) {
+    .window-section {
+      min-height: 44px;
+      padding-inline: 12px;
+    }
+  }
+  .dock {
+    --app: 52px;
+    position: fixed;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    z-index: 30;
+    display: flex;
+    gap: 6px;
+    padding: 9px 11px;
+    border-radius: 22px;
+    transform: translateX(-50%);
+  }
+  .dock-group {
+    display: flex;
+    gap: 6px;
+  }
+  .dock-group + .dock-group {
+    padding-left: 12px;
+    border-left: 1px solid rgb(255 255 255 / 0.16);
+    margin-left: 6px;
+  }
+  .dock-app {
+    position: relative;
+    width: var(--app);
+    height: var(--app);
+    border-radius: calc(var(--app) * 0.27);
+    transition: transform 0.16s;
+  }
+  .dock-app > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    box-shadow: 0 4px 10px rgb(0 0 0 / 0.4);
+  }
+  .dock-app[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    bottom: -7px;
+    left: 50%;
+    width: 16px;
+    height: 3px;
+    margin-left: -8px;
+    border-radius: 2px;
+    background: var(--color-accent);
+  }
+  .dock-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 19px;
+    padding: 0 5px;
+    border: 2px solid var(--color-bg);
+    border-radius: 99px;
+    background: #c9302a;
+    color: #fff;
+    font: 600 12px/17px var(--font-sans);
+    text-align: center;
+  }
+  /* the name shows above the icon; it is always there for screen readers */
+  .dock-label {
+    position: absolute;
+    bottom: calc(100% + 14px);
+    left: 50%;
+    padding: 3px 9px;
+    border: 1px solid var(--color-rim);
+    border-radius: 7px;
+    background: var(--color-sunken);
+    color: var(--color-fg);
+    font-size: 13px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+  .dock-app:focus-visible .dock-label {
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    .dock-app:hover {
+      transform: translateY(-5px);
+    }
+    .dock-app:hover .dock-label {
+      opacity: 1;
+    }
+  }
+  /* phones: four apps, the others lie on the start page. 671px: from there on the content is 640px
+     wide and the start page has its tablet layout without them (PAGE_GRID). */
+  @media (max-width: 671px) {
+    .dock {
+      --app: 54px;
+      gap: 18px;
+      padding: 9px 14px;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    .dock-group {
+      display: contents;
+    }
+    .dock-wide {
+      display: none;
     }
   }
   .iconbtn {
@@ -326,7 +481,7 @@
     }
   }
   .iconbtn:hover {
-    background: var(--color-surface);
+    background: rgb(255 255 255 / 0.08);
     color: var(--color-fg);
   }
   .iconbtn:focus-visible,
@@ -372,41 +527,8 @@
       background: none;
     }
   }
-  .navbtn {
-    all: unset;
-    box-sizing: border-box;
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    min-height: 36px;
-    padding: 0 10px;
-    border-radius: 8px;
-    color: var(--color-subtle);
-    font-weight: 500;
-    cursor: pointer;
-    transition:
-      background-color 0.15s,
-      color 0.15s;
-  }
-  .navbtn:hover {
-    background: var(--color-surface);
-    color: var(--color-fg);
-  }
-  .navbtn.on {
-    background: var(--color-raised);
-    color: var(--color-fg);
-  }
-  .navbtn.on svg {
-    color: var(--color-accent);
-  }
-  @media (max-width: 767px) {
-    .navbtn {
-      min-height: 44px;
-    }
-  }
-  .navbtn:focus-visible,
+  .dock-app:focus-visible,
+  .window-section:focus-visible,
   .btn:focus-visible,
   .seg:focus-visible,
   .tile:focus-visible {
@@ -469,11 +591,33 @@
     color: var(--color-subtle);
     cursor: pointer;
   }
+  /* Filters above a list: they wrap, on phones they are one row that scrolls sideways. */
+  .chiprow {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  @media (max-width: 639px) {
+    .chiprow {
+      flex-wrap: nowrap;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .chiprow > * {
+      flex: none;
+    }
+  }
   /* Page tabs (PageTabs): the parts of one page, each with its own address. Filters stay .seg chips. */
   .tabbar {
     display: flex;
+    flex: 1;
     gap: 20px;
-    border-bottom: 1px solid var(--color-line);
+    min-width: 0;
+    height: 41px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -481,8 +625,8 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 0 9px;
-    margin-bottom: -1px;
+    box-sizing: border-box;
+    height: 41px;
     border-bottom: 2px solid transparent;
     font-size: 14px;
     font-weight: 500;
@@ -512,30 +656,6 @@
   .panel.alertcard {
     border-color: var(--color-bad-edge);
     background: var(--color-bad-soft);
-  }
-  /* Failed services at the top of the start page: in the row of the edit button, without a box of their own. */
-  .attention {
-    display: flex;
-    flex: 1 1 320px;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-  }
-  .attention-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    font-size: 13px;
-  }
-  .attention-row > :not(.attention-text) {
-    flex-shrink: 0;
-  }
-  .attention-text {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .notice {
     display: flex;
@@ -715,8 +835,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding: 10px 6px;
+    gap: 6px;
+    padding: 4px 6px 8px;
     border: 1px solid transparent;
     border-radius: 12px;
     color: inherit;
@@ -727,18 +847,152 @@
       border-color 0.15s;
   }
   .apptile:hover {
-    background: var(--color-surface);
-    border-color: var(--color-edge);
+    background: rgb(255 255 255 / 0.1);
+    border-color: rgb(255 255 255 / 0.12);
     color: inherit;
   }
   .apptile:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
-  .editing .apptile,
-  .grid-item.editing .apptile {
-    border-color: var(--color-edge);
-    border-style: dashed;
+  /* four side by side on a phone: the whole width for the name */
+  [data-breakpoint='phone'] .apptile {
+    padding-inline: 0;
+  }
+  .desktop {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  /* A long press opens the menu of the thing, not the browser's selection or link preview. */
+  .desktop .apptile,
+  .desktop .block,
+  .desktop .editing {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  /* What a finger drags does not scroll the page along. */
+  .desktop .editing :is(.card-handle, .apptile) {
+    touch-action: none;
+  }
+  /* Where a dragged app would land. */
+  .droptarget {
+    background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+    box-shadow: inset 0 0 0 2px var(--color-accent);
+  }
+  /* One of Quadeck's own apps on the start page of phones: the picture it has in the dock. */
+  .ownapp {
+    display: block;
+    overflow: hidden;
+    box-shadow: 0 6px 16px rgb(0 0 0 / 0.35);
+  }
+  .ownapp > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* A group as one icon: a pane with its first apps in small. */
+  .folder {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 9%;
+    padding: 13%;
+    background: rgb(255 255 255 / 0.16);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 6px 16px rgb(0 0 0 / 0.35);
+    backdrop-filter: blur(10px);
+  }
+  /* The small round buttons on what lies on the desktop, only while customizing. */
+  .editx {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 0.2);
+    border-radius: 99px;
+    background: rgb(30 38 50 / 0.92);
+    color: #fff;
+    cursor: pointer;
+    z-index: 6;
+  }
+  .editx:hover {
+    background: rgb(70 82 100);
+  }
+  .editx:focus-visible {
+    outline: 2px solid var(--color-accent);
+  }
+  @media (pointer: coarse) {
+    /* a larger target than what is seen */
+    .editx::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+    }
+    .editx {
+      position: relative;
+    }
+    .editx.absolute {
+      position: absolute;
+    }
+  }
+  /* Messages show above the bar, which is above the dock. */
+  body:has(.editbar) {
+    --toast-bottom: 156px;
+  }
+  .editbar {
+    position: fixed;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: calc(100vw - 16px);
+    padding: 7px;
+    border-radius: 16px;
+    transform: translateX(-50%);
+    animation: bar-in 0.2s ease-out backwards;
+  }
+  @keyframes bar-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 12px);
+    }
+  }
+  /* The gallery of widgets: beside the desktop, on phones a sheet at the bottom. */
+  .gallery {
+    position: fixed;
+    top: 64px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+    width: 340px;
+    padding: 12px;
+    border-radius: 18px;
+    animation: gallery-in 0.22s ease-out backwards;
+  }
+  @keyframes gallery-in {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+  @media (max-width: 767px) {
+    .gallery {
+      top: auto;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      width: auto;
+      height: 62dvh;
+      padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      border-radius: 18px 18px 0 0;
+    }
   }
   .jl {
     display: grid;
@@ -750,6 +1004,17 @@
   .jl {
     content-visibility: auto;
     contain-intrinsic-size: auto 22px;
+  }
+  /* phones: time and service on one line, the message below them */
+  @media (max-width: 639px) {
+    .jl {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 10px;
+      padding-block: 4px;
+    }
+    .jl .m {
+      grid-column: 1 / -1;
+    }
   }
   .jl:hover {
     background: var(--color-surface);
@@ -817,18 +1082,24 @@
   height: 100%;
   overflow: auto;
 }
+/* Groups and apps on the desktop: always as tall as what is in them, and an app dragged out of its
+   group stays visible, above the other blocks. */
+.grid-item.block > .grid-item-scroll {
+  overflow: visible;
+}
+.grid-item.pane {
+  border-radius: 18px;
+  background: rgb(8 14 22 / 0.34);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+  backdrop-filter: blur(14px);
+}
+.grid-item:has(.react-draggable-dragging),
+.grid-item.react-draggable-dragging {
+  z-index: 10;
+}
 .grid-item.card {
-  background: linear-gradient(180deg, var(--color-panel), var(--color-panel-2));
-  border: 1px solid var(--color-edge);
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
-}
-.grid-item.editing {
-  outline: 1px dashed color-mix(in srgb, var(--color-accent) 60%, var(--color-bg));
-  outline-offset: 2px;
-}
-.grid-item.card.editing {
-  border-color: color-mix(in srgb, var(--color-accent) 30%, var(--color-bg));
 }
 .react-grid-item.react-grid-placeholder {
   background: color-mix(in srgb, var(--color-accent) 25%, transparent);
@@ -843,36 +1114,26 @@
   width: 8px !important;
   height: 8px !important;
 }
+/* While customizing the whole widget is its handle. */
+.card-cover {
+  all: unset;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  cursor: grab;
+}
+.card-cover:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
 .card-chrome {
   position: absolute;
   top: 6px;
   right: 6px;
   z-index: 6;
   display: flex;
-  gap: 4px;
-}
-.card-chrome button {
-  all: unset;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--color-raised);
-  border: 1px solid var(--color-rim-strong);
-  color: var(--color-subtle);
-  cursor: pointer;
-}
-.card-chrome button:hover {
-  color: var(--color-fg);
-}
-.card-chrome .card-handle {
-  cursor: grab;
-}
-.card-chrome button:focus-visible {
-  outline: 2px solid var(--color-accent);
+  gap: 6px;
 }
 /* Server render before the grid measures its width: same geometry as CSS grid. */
 .ssr-grid {
@@ -916,12 +1177,18 @@
 }
 
 /* ---------- motion ---------- */
-/* One level: short transitions that say something changed (the page fades in, dialogs open, the
-   marker of the current page appears, gauges glide to new values). The system's "reduce motion"
+/* One level: short transitions that say something changed (an app grows out of its icon, the page
+   fades in, dialogs open, gauges glide to new values). The system's "reduce motion"
    turns them off; spinners keep turning, since they say that something is happening. */
 @keyframes page-in {
   from {
     opacity: 0;
+  }
+}
+@keyframes window-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
   }
 }
 @keyframes dialog-in {
@@ -956,6 +1223,13 @@ dialog.modal[open]::backdrop {
 }
 .grid-item.card {
   transition: border-color 0.15s;
+}
+/* Edit mode: cards glide out of the way of the dragged one (the rule above replaces the grid's own
+   transition); the dragged card itself follows the pointer without delay. */
+.grid-item.card.editing:not(.react-draggable-dragging) {
+  transition:
+    transform 0.2s ease,
+    border-color 0.15s;
 }
 @media (prefers-reduced-motion: reduce) {
   *:not(.spinner),

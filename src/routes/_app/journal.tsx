@@ -1,8 +1,7 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { JournalBrowser, type SystemFilters } from '~/components/JournalBrowser'
 import { LiveJournal, PRIOS, type Prio } from '~/components/LiveJournal'
-import { PageHeader } from '~/components/PageHeader'
 import { PageTabs } from '~/components/PageTabs'
 import { m } from '~/paraglide/messages'
 import { JOURNAL_SCOPES, JOURNAL_SINCE, type JournalScope } from '~/shared/journal'
@@ -35,11 +34,27 @@ export const Route = createFileRoute('/_app/journal')({
 function Journal() {
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/journal' })
+  const router = useRouter()
   const system = search.view === 'system'
-  const setFilters = useCallback((f: SystemFilters) => void navigate({ search: { view: 'system', ...f, boot: f.boot && /^-?\d+$/.test(f.boot) ? Number(f.boot) : f.boot } }), [navigate])
+  // merged into the address of this moment: two quick changes both count, also before the first one has rendered
+  const setFilters = useCallback(
+    (patch: Partial<SystemFilters> | null) => {
+      // already on the way elsewhere (the search text comes with a delay): stay out of it
+      const { pathname, search: at } = router.latestLocation
+      if (pathname !== '/journal' || !('view' in at) || at.view !== 'system') return
+      void navigate({
+        search: (now) => {
+          if (!patch) return { view: 'system' }
+          const boot = 'boot' in patch ? patch.boot : now.boot
+          return { ...now, ...patch, view: 'system', boot: typeof boot === 'string' && /^-?\d+$/.test(boot) ? Number(boot) : boot }
+        },
+      })
+    },
+    [navigate, router],
+  )
   return (
     <>
-      <PageHeader title="Journal" subtitle={system ? m.journal_sys_subtitle() : m.journal_subtitle({ unit: search.unit ?? '', hasUnit: String(!!search.unit) })} />
+      <h1 className="sr-only">Journal</h1>
       <PageTabs
         label={m.journal_tabs()}
         current={system ? 'system' : 'live'}

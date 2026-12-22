@@ -4,7 +4,6 @@ import { useActions } from '~/components/Actions'
 import { AccessTabs } from '~/components/AreaTabs'
 import { BusyButton, useBusy } from '~/components/Busy'
 import { InstallHint } from '~/components/InstallHint'
-import { PageHeader } from '~/components/PageHeader'
 import { SshKeys, type SshPending, SshPreviewDialog } from '~/components/SshKeys'
 import { Dot, Pill, type Tone } from '~/components/Status'
 import { useToast } from '~/components/Toast'
@@ -41,7 +40,7 @@ function SshPage() {
 
   return (
     <>
-      <PageHeader title={m.access_title()} subtitle={m.ssh_subtitle()} />
+      <h1 className="sr-only">{m.access_title()}</h1>
       <AccessTabs current="ssh" />
       {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {state?.error && (

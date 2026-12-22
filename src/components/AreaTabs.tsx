@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react'
 import { m } from '~/paraglide/messages'
 import { PageTabs } from './PageTabs'
 
-// Pages that belong together share one entry in the sidebar and one row of tabs: each keeps its own
+// Pages that belong together share one section of an app and one row of tabs: each keeps its own
 // address, so links and bookmarks keep working.
 
 export type SettingsTab = 'appearance' | 'notifications' | 'plugins' | 'account'
@@ -21,7 +22,7 @@ export function SettingsTabs({ current }: { current: SettingsTab }) {
   )
 }
 
-export function AccessTabs({ current }: { current: 'users' | 'ssh' }) {
+export function AccessTabs({ current, children }: { current: 'users' | 'ssh'; children?: ReactNode }) {
   return (
     <PageTabs
       label={m.access_tabs()}
@@ -30,6 +31,8 @@ export function AccessTabs({ current }: { current: 'users' | 'ssh' }) {
         { key: 'users', label: m.access_tab_users(), link: { to: '/users', search: {} } },
         { key: 'ssh', label: m.access_tab_ssh(), link: { to: '/ssh' } },
       ]}
-    />
+    >
+      {children}
+    </PageTabs>
   )
 }
