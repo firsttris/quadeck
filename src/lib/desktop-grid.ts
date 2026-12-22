@@ -39,7 +39,10 @@ export function placeGroups(groups: ServiceGroup[], folders: string[], area: Are
     const w = groupWidth(g.items.length, area.w)
     return { i: groupId(g.name), w, h: 1 + Math.ceil(g.items.length / w) }
   })
-  return packTiles(sized, area.w).map((it) => ({ ...it, x: it.x + area.x, y: it.y + area.y }))
+  const placed = packTiles(sized, area.w)
+  // phones: a small group with nothing beside it takes the whole width, so what follows starts below it
+  if (area.w <= 4) for (const it of placed) if (it.w === 2 && it.x === 0 && !placed.some((o) => o.x >= 2 && o.y < it.y + it.h && it.y < o.y + o.h)) it.w = area.w
+  return placed.map((it) => ({ ...it, x: it.x + area.x, y: it.y + area.y }))
 }
 
 /** Default blocks of the groups on one breakpoint. */

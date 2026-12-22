@@ -33,9 +33,14 @@ export const TILE_WIDTH: Record<IconSize, number> = { sm: 96, md: 116, lg: 136 }
 /** The same for grids of up to four columns (small groups, phones): there the icons move closer together, four fit on a phone. */
 export const TILE_WIDTH_SMALL: Record<IconSize, number> = { sm: 66, md: 74, lg: 90 }
 
+/** Two side by side also fit into half of a narrow phone (360px). */
+const TILE_WIDTH_PAIR: Record<IconSize, number> = { sm: 54, md: 64, lg: 90 }
+
+const tileWidth = (cols: number) => (cols === 2 ? TILE_WIDTH_PAIR : cols <= 4 ? TILE_WIDTH_SMALL : TILE_WIDTH)
+
 /** Breakpoints (minimum width of the group) for an icon size: smaller icons make a denser grid. */
 export function tileBreakpoints(size: IconSize): Record<string, number> {
-  return Object.fromEntries(Object.entries(TILE_COLS).map(([bp, cols]) => [bp, cols === 1 ? 0 : cols * (cols <= 4 ? TILE_WIDTH_SMALL : TILE_WIDTH)[size]]))
+  return Object.fromEntries(Object.entries(TILE_COLS).map(([bp, cols]) => [bp, cols === 1 ? 0 : cols * tileWidth(cols)[size]]))
 }
 
 type Sized = { i: string; w: number; h: number }

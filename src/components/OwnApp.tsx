@@ -13,7 +13,7 @@ export function OwnApp({ app, size, editing }: { app: App; size: IconSize; editi
       <span className={`ownapp ${FOLDER_SIZE[size]}`}>
         <AppIcon id={app.id} />
       </span>
-      <span className="on-wallpaper max-w-full truncate text-[13px] font-medium">{label}</span>
+      <span className="on-wallpaper max-w-[calc(100%+14px)] truncate text-[12px] font-medium">{label}</span>
     </>
   )
   if (editing)

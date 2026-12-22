@@ -859,10 +859,6 @@
   [data-breakpoint='phone'] .apptile {
     padding-inline: 0;
   }
-  [data-breakpoint='phone'] .apptile > .on-wallpaper {
-    font-size: 12px;
-    letter-spacing: -0.01em;
-  }
   .desktop {
     display: flex;
     flex-direction: column;

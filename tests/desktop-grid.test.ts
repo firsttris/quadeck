@@ -31,6 +31,20 @@ describe('groups in the page grid', () => {
       }
   })
 
+  it('phones: small groups come in pairs, one without a neighbour is as wide as the screen', () => {
+    const at = (gs: ServiceGroup[]) => groupDefaults(gs, [], 'phone').map(({ x, w }) => [x, w])
+    expect(at([group('A', 1), group('B', 2)])).toEqual([
+      [0, 2],
+      [2, 2],
+    ])
+    expect(at([group('A', 1), group('B', 2), group('C', 1)])).toEqual([
+      [0, 2],
+      [2, 2],
+      [0, 4],
+    ])
+    expect(at([group('A', 1)])).toEqual([[0, 4]])
+  })
+
   it('a folder and a single app take one cell', () => {
     const alone = group(aloneGroup('ct:x'), 1)
     for (const d of groupDefaults([group('Media', 5), alone], ['group:Media'], 'phone')) expect(d.w).toBe(1)
