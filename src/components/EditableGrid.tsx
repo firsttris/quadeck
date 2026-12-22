@@ -191,6 +191,8 @@ export function EditableGrid({
   const resized = useRef(new Set<string>())
   /** The rows the content of the item that is being resized needs. */
   const needed = useRef<number>(undefined)
+  /** Whether it had the height of its content when the pull began: while it is narrow, a pulled height can be too low and look automatic. */
+  const wasAuto = useRef(false)
   // Dragging out of the grid (onItemDrop): it keeps its height, so what comes below (the drop
   // targets) stays where it is while tiles inside make room for the dragged one.
   const [frozen, setFrozen] = useState<{ rows: number; height: number }>()
@@ -277,7 +279,7 @@ export function EditableGrid({
     const height = heightAt?.(item.i, px, step)
     if (height === undefined) return
     const content = rowsFor(height, spec.rowHeight, spec.margin[1])
-    const sideways = item.h === old?.h && layouts[bp]!.find((l) => l.i === item.i)?.auto
+    const sideways = item.h === old?.h && wasAuto.current
     const h = sideways ? content : Math.max(content, item.h)
     needed.current = content
     for (const it of [item, placeholder]) if (it) Object.assign(it, { h, minH: 1 })
@@ -363,7 +365,10 @@ export function EditableGrid({
           if (!overlaps && onItemDrop) setFrozen({ rows: Math.max(1, ...l.map((x) => x.y + x.h)), height: containerRef.current?.offsetHeight ?? 0 })
         }}
         resizeConfig={{ enabled: editing, handles: ['se'] }}
-        onResizeStart={followHeight}
+        onResizeStart={(l: Layout, old: LayoutItem | null, item: LayoutItem | null, placeholder: LayoutItem | null, e: Event, handle?: HTMLElement | null) => {
+          wasAuto.current = !!layouts[bp]!.find((x) => x.i === item?.i)?.auto
+          followHeight(l, old, item, placeholder, e, handle)
+        }}
         onResize={followHeight}
         onResizeStop={(l: Layout, _old: LayoutItem | null, item: LayoutItem | null) => {
           // A resized item keeps its height from now on (no longer automatic), unless it is the one its content needs.
