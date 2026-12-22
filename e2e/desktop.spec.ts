@@ -74,4 +74,20 @@ test.describe('phone', () => {
     await page.getByRole('menuitem', { name: 'Widget hinzufügen' }).tap({ timeout: 3000 })
     await expect(page.getByRole('dialog', { name: 'Widget hinzufügen' })).toBeVisible()
   })
+
+  test('customizing: a tap on the name of a group renames it', async ({ page }) => {
+    await login(page)
+    await page.getByRole('button', { name: 'Anpassen' }).tap()
+    await page.waitForTimeout(500)
+    await page.getByRole('button', { name: /^System: ziehen/ }).tap()
+    await expect(page.getByRole('dialog', { name: 'Gruppe umbenennen' })).toBeVisible({ timeout: 2000 })
+  })
+
+  test('customizing: a tap on an app edits it', async ({ page }) => {
+    await login(page)
+    await page.getByRole('button', { name: 'Anpassen' }).tap()
+    await page.waitForTimeout(500)
+    await page.getByRole('button', { name: 'Vaultwarden bearbeiten' }).tap()
+    await expect(page.getByRole('dialog', { name: 'Vaultwarden bearbeiten' })).toBeVisible({ timeout: 2000 })
+  })
 })
