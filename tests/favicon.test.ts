@@ -63,6 +63,16 @@ describe('favicon of a service', () => {
     expect((await faviconFor(key(), `${s.url}/touch/`))?.type).toBe('image/png')
   })
 
+  it('resolves a relative icon against the <base href> of the start page, like the browser does', async () => {
+    const s = site({
+      '/admin': () => html('<base href="/admin/"><link rel="icon" type="image/png" href="favicon.png">'),
+      '/admin/favicon.png': () => new Response(ICO, { headers: { 'content-type': 'image/png' } }),
+    })
+    stops.push(s.stop)
+    expect((await faviconFor(key(), `${s.url}/admin`))?.type).toBe('image/png')
+    expect(s.log).toContain('/admin/favicon.png')
+  })
+
   it('falls back to /favicon.svg and then /favicon.ico', async () => {
     const s = site({
       '/': spa,
