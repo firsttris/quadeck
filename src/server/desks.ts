@@ -64,7 +64,7 @@ export function moveToDesk(ids: unknown, to: unknown) {
   setSetting(KEY, { ...s, onDesk: Object.fromEntries(onDesk) })
 }
 
-/** A block got another id (a renamed group; one that is there already keeps its desktop) or is gone (`to` undefined). */
+/** A block got another id (a renamed group) or is gone (`to` undefined). */
 export function renameOnDesk(from: string, to?: string) {
   const s = getDesks()
   const { [from]: at, ...onDesk } = s.onDesk

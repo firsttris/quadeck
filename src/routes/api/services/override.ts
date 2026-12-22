@@ -30,9 +30,10 @@ export const Route = createFileRoute('/api/services/override')({
         } else if (Array.isArray(body.moves)) {
           // A whole group: { moves: [{ key, group }], renamed: { from, to } } keeps its place on the desktop.
           if (!body.moves.length || body.moves.length > 200) throw new HttpError(400, msg(m.api_services_keyGroupRequired))
-          setGroups(body.moves.map(parseMove))
           const r = body.renamed as { from?: unknown; to?: unknown } | undefined
-          if (typeof r?.from === 'string' && typeof r.to === 'string') renameGroup(r.from, r.to)
+          const joins = !!r && (await hubReady()).snapshot().services.some((g) => g.name === r.to)
+          setGroups(body.moves.map(parseMove))
+          if (typeof r?.from === 'string' && typeof r.to === 'string') renameGroup(r.from, r.to, joins)
         } else {
           saveOverride(validateOverride(body))
         }

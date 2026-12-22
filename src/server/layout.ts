@@ -166,8 +166,8 @@ export function setCardFlags(id: string, flags: CardFlags) {
   db().insert(schema.widgets).values({ id, type: 'card', config }).onConflictDoUpdate({ target: schema.widgets.id, set: { config } }).run()
 }
 
-/** A group got another name: its place, and whether it is a folder, go with it, except on screen widths where the new name has a place already. */
-export function renameGroup(from: string, to: string) {
+/** A group got another name: its place, and whether it is a folder, go with it, except on screen widths where the new name has a place already. `joins`: there is a group of that name, which stays on its desktop. */
+export function renameGroup(from: string, to: string, joins = false) {
   const [a, b] = [groupId(from), groupId(to)]
   if (!BLOCK_ID.test(a) || !BLOCK_ID.test(b) || a === b) return
   db().transaction((tx) => {
@@ -181,7 +181,7 @@ export function renameGroup(from: string, to: string) {
     if (flags) tx.delete(schema.widgets).where(eq(schema.widgets.id, a)).run()
     else tx.update(schema.widgets).set({ id: b }).where(eq(schema.widgets.id, a)).run()
   })
-  renameOnDesk(a, b)
+  renameOnDesk(a, joins ? undefined : b)
 }
 
 const ICON_SIZE = 'dashboard.iconSize'
