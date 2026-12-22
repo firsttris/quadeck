@@ -936,6 +936,13 @@
     gap: 6px;
     padding-block: 10px 6px;
   }
+  /* the same before the width is known: a phone's grid is narrower than 640px, plus the page's padding */
+  @media (max-width: 671.98px) {
+    .ssr-grid .tile-group {
+      gap: 6px;
+      padding-block: 10px 6px;
+    }
+  }
   /* a large icon fills the row */
   .apptile:has([data-size='lg']) {
     gap: 3px;
