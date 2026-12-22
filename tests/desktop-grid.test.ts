@@ -134,6 +134,19 @@ describe("Quadeck's own apps on phones", () => {
     expect(ids.map(y)).toEqual(ids.map(() => y(ids[0]!)))
     expect(y(ids[0]!)).toBeGreaterThan(y('group:Home'))
   })
+
+  it('the place of a group that is gone or hidden does not count as the last one', () => {
+    const y = rows(
+      [group('Media', 5)],
+      [],
+      [
+        { i: 'group:Media', x: 0, y: 0, w: 4, h: 0 },
+        { i: 'cpu', x: 0, y: 8, w: 4, h: 5 },
+        { i: 'group:Gone', x: 0, y: 13, w: 4, h: 0 },
+      ],
+    )
+    for (const id of ids) expect(y(id)).toBeLessThan(y('cpu'))
+  })
 })
 
 describe('apps on their own', () => {
