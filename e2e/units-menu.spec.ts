@@ -149,7 +149,7 @@ test('service list: next to a long service name the container name stays readabl
 test('a deleted Quadlet leaves the dashboard at once: its Caddy route no longer shows a dead tile', async ({ page }) => {
   await login(page)
   await page.getByRole('img', { name: 'live verbunden' }).waitFor()
-  await expect(page.getByTestId('service-tile').filter({ hasText: 'fotos.home.example' })).toHaveCount(1)
+  await expect(page.locator('[data-testid="service-tile"][href*="fotos.home.example"]')).toHaveCount(1)
   await page.goto('/units')
   const row = page.getByTestId('unit-row').filter({ has: page.getByRole('button', { name: 'Aktionen für immich.service' }) })
   await row.getByRole('button', { name: 'Aktionen für immich.service' }).click()
@@ -161,8 +161,8 @@ test('a deleted Quadlet leaves the dashboard at once: its Caddy route no longer 
   await page.goto('/')
   await page.getByRole('img', { name: 'live verbunden' }).waitFor()
   // The route to immich-server is still in the Caddyfile, but the container and its unit are gone.
-  await expect(page.getByTestId('service-tile').filter({ hasText: 'fotos.home.example' })).toHaveCount(0)
-  await expect(page.getByTestId('service-tile').filter({ hasText: 'jellyfin.home.example' })).toHaveCount(1)
+  await expect(page.locator('[data-testid="service-tile"][href*="fotos.home.example"]')).toHaveCount(0)
+  await expect(page.locator('[data-testid="service-tile"][href*="jellyfin.home.example"]')).toHaveCount(1)
 })
 
 test('service list: a healthcheck timer with its 80-character name does not widen the table; the actions stay in view', async ({ page }) => {
