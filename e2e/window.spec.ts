@@ -49,3 +49,43 @@ test('phone: an app fills the screen', async ({ page }) => {
   const w = (await page.locator('.window').boundingBox())!
   expect([w.x, w.y, w.width]).toEqual([0, 52, (await page.locator('.shell').boundingBox())!.width])
 })
+
+test('large screen: the desktop around the window does not jump to another brightness once the window has opened', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/login')
+  await page.getByLabel('Passwort').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Anmelden' }).click()
+  await expect(page).toHaveURL('/')
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+  // hold the opening right before its end
+  await page.evaluate(() => {
+    new MutationObserver((_, seen) => {
+      const opening = document.querySelector('.window')?.getAnimations()[0]
+      if (!opening) return
+      seen.disconnect()
+      opening.pause()
+      opening.currentTime = Number(opening.effect!.getComputedTiming().endTime) - 1
+    }).observe(document.body, { childList: true, subtree: true })
+  })
+  await page.getByRole('navigation', { name: 'Dock' }).getByRole('link', { name: 'Netzwerk' }).click()
+  await expect(page.locator('.window-head')).toContainText('Netzwerk')
+  await expect.poll(() => page.locator('.window').evaluate((el) => el.getAnimations()[0]?.playState)).toBe('paused')
+  /** Mean brightness (0-255) of the strip left of the window. */
+  const brightness = async () => {
+    const png = (await page.screenshot({ clip: { x: 0, y: 200, width: 16, height: 400 } })).toString('base64')
+    return page.evaluate(async (data) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${data}`
+      await img.decode()
+      const canvas = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height })
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(img, 0, 0)
+      const px = ctx.getImageData(0, 0, img.width, img.height).data
+      return px.reduce((sum, v, i) => (i % 4 === 3 ? sum : sum + v), 0) / ((px.length / 4) * 3)
+    }, png)
+  }
+  const opening = await brightness()
+  await page.locator('.window').evaluate((el) => el.getAnimations()[0]!.finish())
+  await expect.poll(() => page.locator('.window').evaluate((el) => el.getAnimations().length)).toBe(0)
+  expect(Math.abs((await brightness()) - opening)).toBeLessThan(3)
+})
