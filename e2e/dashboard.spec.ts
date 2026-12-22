@@ -840,7 +840,7 @@ test.describe
         await page.mouse.move(x, y, { steps: 20 })
       }
       await page.getByRole('button', { name: 'Anpassen' }).click()
-      await dragTo(520, 560)
+      await dragTo(520, 490) // above the bar for customizing
       await page.mouse.up()
       // the message shows above the bar, not on it
       const note = (await page.getByRole('status').filter({ hasText: 'Jellyfin liegt jetzt einzeln' }).boundingBox())!

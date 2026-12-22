@@ -123,6 +123,8 @@ test.describe('phone', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 50)
     await page.waitForTimeout(1000) // gliding over
     expect(saves).toBe(0) // it only scrolled, the widget was not dragged along
+    await card.evaluate((el) => el.scrollIntoView({ block: 'center' })) // the glide may have taken it off the screen
+    await page.waitForTimeout(300)
     const grip = (await page.getByRole('button', { name: 'CPU verschieben' }).boundingBox())!
     b = (await card.boundingBox())!
     const g = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 }
