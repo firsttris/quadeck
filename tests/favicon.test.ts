@@ -63,6 +63,16 @@ describe('favicon of a service', () => {
     expect((await faviconFor(key(), `${s.url}/touch/`))?.type).toBe('image/png')
   })
 
+  it('resolves a relative icon against the <base href> of the start page, like the browser does', async () => {
+    const s = site({
+      '/admin': () => html('<base href="/admin/"><link rel="icon" type="image/png" href="favicon.png">'),
+      '/admin/favicon.png': () => new Response(ICO, { headers: { 'content-type': 'image/png' } }),
+    })
+    stops.push(s.stop)
+    expect((await faviconFor(key(), `${s.url}/admin`))?.type).toBe('image/png')
+    expect(s.log).toContain('/admin/favicon.png')
+  })
+
   it('falls back to /favicon.svg and then /favicon.ico', async () => {
     const s = site({
       '/': spa,
@@ -81,6 +91,11 @@ describe('favicon of a service', () => {
     const s = site({ '/': () => html(`<link rel="icon" href="${other.url}/evil.png"><link rel="icon" href="//127.0.0.1:${new URL(other.url).port}/evil.png">`) })
     stops.push(s.stop)
     expect(await faviconFor(key(), `${s.url}/`)).toBeUndefined()
+    expect(other.log).toEqual([])
+    // nor through a <base> on another origin
+    const b = site({ '/': () => html(`<base href="${other.url}/"><link rel="icon" href="evil.png">`) })
+    stops.push(b.stop)
+    expect(await faviconFor(key(), `${b.url}/`)).toBeUndefined()
     expect(other.log).toEqual([])
   })
 

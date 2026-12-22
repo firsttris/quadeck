@@ -58,16 +58,30 @@ async function get(url: string, types: string[]): Promise<Favicon | undefined> {
 const ENTITIES: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' }
 const decode = (s: string) => s.replace(/&(amp|quot|apos|lt|gt);/gi, (_, e: string) => ENTITIES[e.toLowerCase()]!)
 
+function attrsOf(tag: string): Record<string, string> {
+  const attrs: Record<string, string> = {}
+  for (const a of tag.matchAll(/([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g)) {
+    const name = a[1]!.toLowerCase()
+    if (!(name in attrs)) attrs[name] = decode(a[2] ?? a[3] ?? a[4] ?? '')
+  }
+  return attrs
+}
+
+/** href of the first <base> with one (relative links resolve against it, as in the browser). */
+export function baseHref(html: string): string | undefined {
+  for (const [tag] of html.matchAll(/<base\b[^>]*>/gi)) {
+    const href = attrsOf(tag).href?.trim()
+    if (href) return href
+  }
+  return undefined
+}
+
 /** hrefs of <link rel="icon" | "shortcut icon" | "apple-touch-icon"> in document order, icons before touch icons. */
 export function iconLinks(html: string): string[] {
   const icons: string[] = []
   const touch: string[] = []
   for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {
-    const attrs: Record<string, string> = {}
-    for (const a of tag.matchAll(/([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g)) {
-      const name = a[1]!.toLowerCase()
-      if (!(name in attrs)) attrs[name] = decode(a[2] ?? a[3] ?? a[4] ?? '')
-    }
+    const attrs = attrsOf(tag)
     const rel = (attrs.rel ?? '').toLowerCase().split(/\s+/)
     const href = attrs.href?.trim()
     if (!href) continue
@@ -81,10 +95,18 @@ export function iconLinks(html: string): string[] {
 async function candidates(url: string): Promise<string[]> {
   const origin = new URL(url).origin
   const page = await get(url, ['text/html', 'application/xhtml+xml'])
+  const html = page ? new TextDecoder().decode(page.data) : ''
+  let base = url
+  try {
+    const b = baseHref(html)
+    if (b) base = new URL(b, url).toString()
+  } catch {
+    // an invalid <base> is ignored, as by the browser
+  }
   const linked = page
-    ? iconLinks(new TextDecoder().decode(page.data)).flatMap((h) => {
+    ? iconLinks(html).flatMap((h) => {
         try {
-          const u = new URL(h, url)
+          const u = new URL(h, base)
           return u.origin === origin ? [u.toString()] : []
         } catch {
           return []
