@@ -118,3 +118,22 @@ test('journal → system: reset also drops text and a source that were only just
   await expect(page).toHaveURL('/journal?view=system')
   await expect(source).toHaveValue('')
 })
+
+for (const [name, link, url] of [
+  ['the live view', 'nav[aria-label="Ansicht"] a[href="/journal"]', '/journal'],
+  ['another page', 'a[href="/disks"]', '/disks'],
+] as const)
+  test(`journal → system: text just typed does not bring the search back after switching to ${name}`, async ({ page }) => {
+    await login(page)
+    await page.goto('/journal?view=system&since=0')
+    await expect(page.getByTestId('sys-entry').first()).toBeVisible()
+    await page.getByLabel('Volltextsuche').fill('kernel')
+    // the pause after typing ends while the switch is still under way
+    await page.evaluate((selector) => {
+      document.querySelector<HTMLAnchorElement>(selector)!.click()
+      const end = performance.now() + 500
+      while (performance.now() < end);
+    }, link)
+    await page.waitForTimeout(600)
+    await expect(page).toHaveURL(url)
+  })
