@@ -49,4 +49,18 @@ test.describe('phone', () => {
     const box = (await menu.boundingBox())!
     expect(box.y + box.height).toBeLessThanOrEqual(844)
   })
+
+  test('the finger slips after a long press: the first tap in the menu still counts', async ({ page, context }) => {
+    await login(page)
+    const touch = await finger(context, page)
+    await touch.down({ x: 6, y: 500 })
+    await expect(page.getByRole('menu')).toBeVisible()
+    await page.waitForTimeout(300)
+    await touch.move({ x: 6, y: 500 }, { x: 6, y: 300 })
+    await touch.up()
+    await page.waitForTimeout(1500) // the page glides to a stop; until then the browser itself takes a tap as "stop"
+    await expect(page.getByRole('menu')).toBeVisible()
+    await page.getByRole('menuitem', { name: 'Widget hinzufügen' }).tap({ timeout: 3000 })
+    await expect(page.getByRole('dialog', { name: 'Widget hinzufügen' })).toBeVisible()
+  })
 })
