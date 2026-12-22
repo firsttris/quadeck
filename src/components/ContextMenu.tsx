@@ -53,7 +53,14 @@ export function ContextMenu({ resolve }: { resolve: (el: Element) => ContextTarg
           c.stopPropagation()
         }
         window.addEventListener('click', swallow, { capture: true, once: true })
-        window.addEventListener('pointerup', () => setTimeout(() => window.removeEventListener('click', swallow, true), 100), { once: true })
+        // a finger that starts to scroll ends with pointercancel
+        const done = () => {
+          window.removeEventListener('pointerup', done)
+          window.removeEventListener('pointercancel', done)
+          setTimeout(() => window.removeEventListener('click', swallow, true), 100)
+        }
+        window.addEventListener('pointerup', done)
+        window.addEventListener('pointercancel', done)
       }, LONG_PRESS_MS)
     }
     const onMove = (e: PointerEvent) => {
