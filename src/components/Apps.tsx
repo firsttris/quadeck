@@ -98,14 +98,16 @@ export interface AppsProps {
   onHideGroup: (id: string) => void
   /** A renamed group keeps its place (the server does the same with what is stored). */
   onRenamed: (from: string, to: string) => void
+  /** Apps go into a group under this name; a new one lies where `inPlaceOf` (the id of a block) was. */
+  onGrouped: (to: string, inPlaceOf?: string) => void
 }
 
 /** What the blocks with apps share: their dialogs, dragging between them, and the menu of each app and group. */
-export function useApps({ groups, folders, editing, saved, onSave, iconSize, page, onPlace, onFolder, onHideGroup, onRenamed }: AppsProps) {
+export function useApps({ groups, folders, editing, saved, onSave, iconSize, page, onPlace, onFolder, onHideGroup, onRenamed, onGrouped }: AppsProps) {
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<Service | null>(null)
   const [editingKey, setEditingKey] = useState<string | null>(null)
-  const [naming, setNaming] = useState<{ keys: string[]; from?: string } | null>(null)
+  const [naming, setNaming] = useState<{ keys: string[]; from?: string; inPlaceOf?: string } | null>(null)
   const [openFolder, setOpenFolder] = useState<string | null>(null)
   // the group a dragged app would land in
   const [dropTarget, setDropTarget] = useState<string>()
@@ -120,7 +122,7 @@ export function useApps({ groups, folders, editing, saved, onSave, iconSize, pag
   const moveTo = (s: Service, target: string) => {
     const group = groups.find((g) => g.name === target)
     // two single apps become a new group: which name?
-    if (group && isAlone(group)) return setNaming({ keys: [group.items[0]!.key, s.key] })
+    if (group && isAlone(group)) return setNaming({ keys: [group.items[0]!.key, s.key], inPlaceOf: groupId(group.name) })
     move([{ key: s.key, group: target }])
       .then(() => say(m.overview_services_moved({ name: s.name, group: groupLabel(target) })))
       .catch(fail)
@@ -280,8 +282,9 @@ export function useApps({ groups, folders, editing, saved, onSave, iconSize, pag
         naming={naming}
         onClose={() => setNaming(null)}
         onSubmit={async (to) => {
-          const { keys, from } = naming!
+          const { keys, from, inPlaceOf } = naming!
           if (from) onRenamed(from, to)
+          onGrouped(to, inPlaceOf)
           await move(
             keys.map((key) => ({ key, group: to })),
             from ? { from, to } : undefined,

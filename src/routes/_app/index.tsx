@@ -150,6 +150,7 @@ function Overview() {
   const pluginTitles = usePluginTitles(layout.widgets.some((w) => w.kind === 'plugin'))
 
   const wallpaper = useWallpaper()
+  const coarse = editing && window.matchMedia('(pointer: coarse)').matches
   useEditKey(toggleEditMode)
 
   const save = useCallback(
@@ -309,6 +310,12 @@ function Overview() {
       setHidden(id, true)
       say(m.overview_groups_hidden())
     },
+    onGrouped: (to, inPlaceOf) => {
+      const id = groupId(to)
+      if (layout.hidden.includes(id)) setHidden(id, false) // else the apps would vanish in it
+      const at = grid.current?.items().find((it) => it.i === inPlaceOf)
+      if (at && !snapshot.services.some((g) => g.name === to)) place(id, at, { w: 2 })
+    },
     onRenamed: (from, to) => {
       const [a, b] = [groupId(from), groupId(to)]
       if (snapshot.services.some((g) => g.name === to)) return // joins that group, which has its own place
@@ -457,17 +464,27 @@ function Overview() {
           const label = cardLabel(id)
           return (
             <>
-              {/* the whole widget is the handle; what is inside it rests while customizing */}
-              <button
-                type="button"
-                className="card-handle card-cover"
-                aria-label={m.overview_edit_move({ label })}
-                title={configurable(id) ? m.overview_edit_settingsTitle() : m.overview_edit_dragToMove()}
-                onClick={() => {
-                  if (configurable(id) && !recentlyDragged()) settings(id)
-                }}
-              />
+              {/* the whole widget is the handle; what is inside it rests while customizing. On touch
+                  screens it has a grip instead: a finger on the widget scrolls the page. */}
+              {coarse ? (
+                <div className="card-cover" aria-hidden="true" />
+              ) : (
+                <button
+                  type="button"
+                  className="card-handle card-cover"
+                  aria-label={m.overview_edit_move({ label })}
+                  title={configurable(id) ? m.overview_edit_settingsTitle() : m.overview_edit_dragToMove()}
+                  onClick={() => {
+                    if (configurable(id) && !recentlyDragged()) settings(id)
+                  }}
+                />
+              )}
               <div className="card-chrome">
+                {coarse && (
+                  <button type="button" className="editx card-handle" aria-label={m.overview_edit_move({ label })}>
+                    <Glyph name="grip" size={14} strokeWidth={2.4} />
+                  </button>
+                )}
                 {configurable(id) && (
                   <button type="button" className="editx no-drag" onClick={() => settings(id)} aria-label={m.overview_edit_settings({ label })} title={m.overview_edit_settingsTitle()}>
                     <Glyph name="settings" size={12} />

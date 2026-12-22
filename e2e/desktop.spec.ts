@@ -47,8 +47,91 @@ test('a widget dragged out of the gallery and let go over the gallery is not add
   await expect(page.getByTestId('speed-widget')).toHaveCount(0)
 })
 
+test('two single apps become a group where they were; a group under the name of a hidden one shows', async ({ page }) => {
+  await login(page)
+  const app = (key: string) => page.locator(`[data-app="${key}"]`)
+  const pick = (name: string) => page.getByRole('menuitem', { name, exact: true }).click()
+  const drag = async (key: string, to: Point) => {
+    await page.waitForTimeout(500) // blocks in place
+    const b = (await app(key).boundingBox())!
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(b.x + b.width / 2 + 12, b.y + b.height / 2 + 12, { steps: 4 })
+    await page.mouse.move(to.x, to.y, { steps: 20 })
+    await page.mouse.up()
+  }
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  await drag('ct:jellyfin', { x: 700, y: 480 })
+  await expect(page.getByTestId('single-app').filter({ has: app('ct:jellyfin') })).toBeVisible()
+  await app('ct:immich-server').click({ button: 'right' })
+  await pick('Einzeln auf die Startseite')
+  await expect(page.getByTestId('single-app')).toHaveCount(2)
+  await page.waitForTimeout(500)
+  const at = (await app('ct:jellyfin').boundingBox())!
+  await drag('ct:immich-server', { x: at.x + at.width / 2, y: at.y + at.height / 2 })
+  const naming = page.getByRole('dialog', { name: 'Neue Gruppe' })
+  await naming.getByLabel('Name').fill('Kino')
+  await naming.getByRole('button', { name: 'Speichern' }).click()
+  await expect.poll(async () => Math.abs(((await page.getByTestId('grid-item-group:Kino').boundingBox())?.x ?? 0) - at.x)).toBeLessThan(5)
+
+  await page.getByRole('heading', { name: 'System' }).click({ button: 'right' })
+  await pick('Ausblenden')
+  await expect(page.getByTestId('grid-item-group:System')).toHaveCount(0)
+  await app('ct:jellyfin').click({ button: 'right' })
+  await pick('Neue Gruppe …')
+  await naming.getByLabel('Name').fill('System')
+  await naming.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.getByTestId('grid-item-group:System').locator('[data-app="ct:jellyfin"]')).toBeVisible()
+
+  for (const [key, name] of [
+    ['ct:jellyfin', 'Jellyfin'],
+    ['ct:immich-server', 'Immich'],
+  ] as const) {
+    await app(key).click({ button: 'right' })
+    await pick('Bearbeiten …')
+    await page
+      .getByRole('dialog', { name: `${name} bearbeiten` })
+      .getByRole('button', { name: 'Auf automatisch zurücksetzen' })
+      .click()
+    await expect(page.getByTestId('grid-item-group:Media & Downloads').locator(`[data-app="${key}"]`)).toBeVisible()
+  }
+  await page.getByRole('button', { name: 'Ansicht', exact: true }).click()
+  await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
+  await expect(page.getByText('Auto-Layout wiederhergestellt')).toBeVisible()
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('customizing: the page still scrolls with a finger on a widget, its grip moves it', async ({ page, context }) => {
+    await login(page)
+    await page.getByRole('button', { name: 'Anpassen' }).click()
+    const card = page.getByTestId('grid-item-cpu')
+    await card.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await page.waitForTimeout(400)
+    const before = await page.evaluate(() => scrollY)
+    let saves = 0
+    page.on('request', (r) => {
+      if (r.url().endsWith('/api/layout')) saves++
+    })
+    const touch = await finger(context, page)
+    let b = (await card.boundingBox())!
+    const from = { x: b.x + b.width / 2, y: b.y + b.height / 2 + 20 }
+    await touch.down(from)
+    await touch.move(from, { x: from.x, y: from.y - 150 })
+    await touch.up()
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 50)
+    await page.waitForTimeout(1000) // gliding over
+    expect(saves).toBe(0) // it only scrolled, the widget was not dragged along
+    const grip = (await page.getByRole('button', { name: 'CPU verschieben' }).boundingBox())!
+    b = (await card.boundingBox())!
+    const g = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 }
+    await touch.down(g)
+    await touch.move(g, { x: g.x + 80, y: g.y + 10 })
+    await expect.poll(async () => (await card.boundingBox())!.x - b.x).toBeGreaterThan(60)
+    await touch.move({ x: g.x + 80, y: g.y + 10 }, g)
+    await touch.up()
+  })
 
   test('a menu opened near the bottom of the screen shows all of its items', async ({ page, context }) => {
     await login(page)

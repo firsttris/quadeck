@@ -173,7 +173,7 @@ has **Widget**, **Link**, **View** (wallpaper, icon size, hidden apps, close gap
   Only the group is saved (for a detected service as its override, for your own link in the link
   itself). **Reset to automatic** in the app's dialog brings a detected service back to the group
   from its `quadeck.group` label.
-- **Widgets** are dragged anywhere on them and resized at the bottom-right corner. The metric
+- **Widgets** are dragged anywhere on them (on touch screens by their grip, so a finger still scrolls) and resized at the bottom-right corner. The metric
   widgets (CPU, RAM, temperature, network, GPU, power) can be as small as two columns and square;
   the history chart fills whatever height they have.
 
