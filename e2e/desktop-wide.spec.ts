@@ -193,7 +193,7 @@ test('with a scrollbar that takes up room: the bars and the sections stay in pla
     const page = await browser.newPage({ baseURL, locale: 'de-DE', viewport: { width: 1440, height: 1000 } })
     await login(page)
     const places = async () => {
-      await page.waitForTimeout(300)
+      await page.waitForTimeout(400) // the window grows into place
       const x = async (sel: string) => Math.round((await page.locator(sel).first().boundingBox())!.x)
       return [await x('.dock'), await x('.topbar .searchbtn'), await x('#main')]
     }
@@ -202,7 +202,7 @@ test('with a scrollbar that takes up room: the bars and the sections stay in pla
     const dock = page.locator('.dock-app')
     for (let n = 0; n < (await dock.count()); n++) {
       await dock.nth(n).click()
-      await expect(dock.nth(n)).toHaveAttribute('aria-current', 'page')
+      await expect(page.locator('.window-head')).toContainText((await dock.nth(n).locator('.dock-label').textContent())!)
       const sections = page.locator('.window-section')
       for (let s = 0; s < Math.max(1, await sections.count()); s++) {
         if (await sections.count()) {

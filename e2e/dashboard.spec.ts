@@ -990,9 +990,19 @@ test.describe
       await expect.poll(packed).toBe(true)
 
       await page.getByRole('button', { name: 'Anpassen' }).click()
-      // Drag Jellyfin to the right end of its row: a hole stays where it was
+      // A wider group has room at the right end of the row
       await jellyfin.evaluate((el) => el.scrollIntoView({ block: 'center' }))
       await page.waitForTimeout(300)
+      const block = page.locator('.grid-item.pane').filter({ has: jellyfin })
+      const edge = (await block.locator(':scope > .react-resizable-handle-e').boundingBox())!
+      const width = (await grid.boundingBox())!.width
+      await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(edge.x + edge.width / 2 + 280, edge.y + edge.height / 2, { steps: 12 })
+      await page.mouse.up()
+      await expect.poll(async () => (await grid.boundingBox())!.width).toBeGreaterThan(width + 200)
+      await page.waitForTimeout(500) // in place
+      // Drag Jellyfin there: a hole stays where it was
       const a = (await jellyfin.boundingBox())!
       const g = (await grid.boundingBox())!
       await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
