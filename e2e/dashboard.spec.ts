@@ -351,6 +351,71 @@ test.describe
       await expect(html).toHaveAttribute('data-wallpaper', 'harbor')
     })
 
+    test('wallpaper: a picture of my own, replaced, chosen in another browser, deleted', async ({ page, browser, baseURL }) => {
+      await login(page)
+      await page.goto('/settings')
+      await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+      const html = page.locator('html')
+      const group = page.getByRole('radiogroup', { name: 'Hintergrund' })
+      await expect(group.getByRole('radio')).toHaveCount(3)
+      /** A picture in one color, larger than any screen. */
+      const picture = async (color: string) =>
+        Buffer.from(
+          await page.evaluate((c) => {
+            const el = document.createElement('canvas')
+            el.width = 5000
+            el.height = 2500
+            const g = el.getContext('2d')!
+            g.fillStyle = c
+            g.fillRect(0, 0, 5000, 2500)
+            return el.toDataURL('image/png').split(',')[1]!
+          }, color),
+          'base64',
+        )
+      const choose = async (button: string, name: string, buffer: Buffer) => {
+        const chooser = page.waitForEvent('filechooser')
+        await page.getByRole('button', { name: button }).click()
+        await (await chooser).setFiles({ name, mimeType: 'image/png', buffer })
+      }
+      /** Size and color of the picture that is shown behind the page. */
+      const shown = () =>
+        page.locator('.wallpaper').evaluate(async (el) => {
+          const img = new Image()
+          img.src = /url\("(.*?)"\)/.exec(getComputedStyle(el).backgroundImage)![1]!
+          await img.decode()
+          const c = document.createElement('canvas')
+          const g = c.getContext('2d')!
+          g.drawImage(img, 0, 0)
+          const [r, , b] = g.getImageData(5, 5, 1, 1).data
+          return `${img.naturalWidth}x${img.naturalHeight} ${r! > b! ? 'red' : 'blue'}`
+        })
+      await choose('Eigenes Bild …', 'red.png', await picture('red'))
+      await expect(html).toHaveAttribute('data-wallpaper', 'own')
+      expect(await shown()).toBe('3840x1920 red')
+      await choose('Anderes Bild …', 'blue.png', await picture('blue'))
+      await expect.poll(shown).toBe('3840x1920 blue')
+      await choose('Anderes Bild …', 'notes.png', Buffer.from('no picture'))
+      await expect(page.getByText('Das ist kein Bild')).toBeVisible()
+      await page.reload()
+      await expect(group.getByRole('radio', { name: 'Eigenes Bild' })).toHaveAttribute('aria-checked', 'true')
+      expect(await shown()).toBe('3840x1920 blue')
+
+      const other = await browser.newContext({ baseURL, locale: 'de-DE' })
+      expect((await other.request.get('/api/wallpaper')).status()).toBe(401)
+      const second = await other.newPage()
+      await login(second)
+      await expect(second.locator('html')).toHaveAttribute('data-wallpaper', 'harbor')
+      await second.getByRole('img', { name: 'live verbunden' }).waitFor()
+      await second.mouse.click(600, 480, { button: 'right' })
+      await second.getByRole('menuitemcheckbox', { name: 'Eigenes Bild', exact: true }).click()
+      await expect(second.locator('html')).toHaveAttribute('data-wallpaper', 'own')
+      await other.close()
+
+      await page.getByRole('button', { name: 'Eigenes Bild löschen' }).click()
+      await expect(html).toHaveAttribute('data-wallpaper', 'harbor')
+      await expect(group.getByRole('radio')).toHaveCount(3)
+    })
+
     test('add and remove a manual link', async ({ page }) => {
       await login(page)
       await page.getByRole('img', { name: 'live verbunden' }).waitFor() // hydrated: a click before that opens nothing

@@ -4544,5 +4544,11 @@
   "wallpaper_harbor": "Hafen",
   "wallpaper_mountains": "Berge",
   "wallpaper_calm": "Ruhig",
-  "settings_wallpaper_hint": "Hinter der Startseite und unscharf hinter jeder App. „Ruhig“ folgt dem Farbschema. Gilt für diesen Browser."
+  "wallpaper_own": "Eigenes Bild",
+  "wallpaper_upload": "Eigenes Bild …",
+  "wallpaper_choose": "Eigenes Bild wählen …",
+  "wallpaper_replace": "Anderes Bild …",
+  "wallpaper_remove": "Eigenes Bild löschen",
+  "wallpaper_error_type": "Das ist kein Bild, das der Browser lesen kann. JPEG, PNG und WebP gehen immer.",
+  "settings_wallpaper_hint": "Hinter der Startseite und unscharf hinter jeder App. „Ruhig“ folgt dem Farbschema. Ein eigenes Bild liegt auf dem Server, die Auswahl gilt für diesen Browser."
 }

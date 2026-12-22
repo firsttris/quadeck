@@ -93,8 +93,11 @@ charts, buttons and the logo follow. Ok, warning and error keep their green, yel
 and red in every theme, and every theme is checked for readable contrast. The terminal stays black.
 
 **Wallpaper** in *Settings › Appearance*, or in the bar that appears while you customize the start
-page: *Harbour* (the default), *Mountains* or *Calm*, which is drawn from the colors of the theme. It
-is kept per browser and shows blurred behind an open app.
+page: *Harbour* (the default), *Mountains* or *Calm*, which is drawn from the colors of the theme. The
+choice is kept per browser; the picture shows blurred behind an open app. **Your own picture** (JPEG,
+PNG, WebP and whatever else your browser can show) works too: the browser scales it down to at most
+3840 px and removes what the camera wrote into it, such as the place. It is stored on the server, so
+your other devices can choose it.
 
 <img src="screenshot-themes.png" alt="The overview in the five color themes: Quadeck, Nord, Ocean, Amethyst and Copper" width="900">
 

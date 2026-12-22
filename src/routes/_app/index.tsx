@@ -24,7 +24,7 @@ import { ConfirmDialog } from '~/components/Modal'
 import { OwnApp } from '~/components/OwnApp'
 import { Dot } from '~/components/Status'
 import { useToast } from '~/components/Toast'
-import { wallpaperLabel } from '~/components/WallpaperSelect'
+import { useWallpaperUpload, wallpaperLabel } from '~/components/WallpaperSelect'
 import { type CatalogEntry, type CatalogKind, type Configurable, NoteDialog, NoteWidget, WIDGET_DRAG, WidgetCatalog, WidgetSettingsDialog, widgetName } from '~/components/Widgets'
 import { api } from '~/lib/api'
 import { ownAppId, PHONE_HOME } from '~/lib/apps'
@@ -34,7 +34,7 @@ import { calendarLabel, diskSize, pct, relative } from '~/lib/format'
 import { useMetricHistory } from '~/lib/history'
 import { useLive } from '~/lib/live'
 import { getDashboardLayout } from '~/lib/server-fns'
-import { setWallpaper, useWallpaper, WALLPAPERS } from '~/lib/wallpaper'
+import { setWallpaper, useWallpaper, useWallpapers } from '~/lib/wallpaper'
 import { m } from '~/paraglide/messages'
 import { groupId, isAlone, isGroupId } from '~/shared/groups'
 import { type DashboardLayout, type GridItem, ICON_SIZES, type IconSize, type LayoutScope } from '~/shared/layout'
@@ -164,6 +164,8 @@ function Overview() {
   const pluginTitles = usePluginTitles(layout.widgets.some((w) => w.kind === 'plugin'))
 
   const wallpaper = useWallpaper()
+  const wallpapers = useWallpapers()
+  const { upload: uploadWallpaper } = useWallpaperUpload()
   const coarse = editing && window.matchMedia('(pointer: coarse)').matches
   useEditKey(toggleEditMode)
 
@@ -418,7 +420,8 @@ function Overview() {
       items: [
         { label: m.widgets_catalog_open(), onSelect: () => setCatalog(true) },
         { label: m.overview_services_addLink(), onSelect: apps.addLink },
-        ...WALLPAPERS.map((w, n) => ({ label: wallpaperLabel(w), checked: wallpaper === w, onSelect: () => setWallpaper(w), ...(n === 0 && { separator: true, caption: m.wallpaper_label() }) })),
+        ...wallpapers.map((w, n) => ({ label: wallpaperLabel(w), checked: wallpaper === w, onSelect: () => setWallpaper(w), ...(n === 0 && { separator: true, caption: m.wallpaper_label() }) })),
+        { label: m.wallpaper_choose(), onSelect: () => void uploadWallpaper() },
         ...ICON_SIZES.map((z, n) => ({
           label: iconSizeLabel(z),
           checked: layout.iconSize === z,

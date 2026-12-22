@@ -40,6 +40,7 @@ import { Route as ApiJournalSystemRouteImport } from './routes/api/journal-syste
 import { Route as ApiLangRouteImport } from './routes/api/lang'
 import { Route as ApiUnitsRouteImport } from './routes/api/units'
 import { Route as ApiUnlockRouteImport } from './routes/api/unlock'
+import { Route as ApiWallpaperRouteImport } from './routes/api/wallpaper'
 import { Route as AppUnitsNameRouteImport } from './routes/_app/units_.$name'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
@@ -257,6 +258,11 @@ const ApiUnitsRoute = ApiUnitsRouteImport.update({
 const ApiUnlockRoute = ApiUnlockRouteImport.update({
   id: '/api/unlock',
   path: '/api/unlock',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWallpaperRoute = ApiWallpaperRouteImport.update({
+  id: '/api/wallpaper',
+  path: '/api/wallpaper',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppUnitsNameRoute = AppUnitsNameRouteImport.update({
@@ -611,6 +617,7 @@ export interface FileRoutesByFullPath {
   '/api/lang': typeof ApiLangRoute
   '/api/units': typeof ApiUnitsRoute
   '/api/unlock': typeof ApiUnlockRoute
+  '/api/wallpaper': typeof ApiWallpaperRoute
   '/units/$name': typeof AppUnitsNameRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -706,6 +713,7 @@ export interface FileRoutesByTo {
   '/api/lang': typeof ApiLangRoute
   '/api/units': typeof ApiUnitsRoute
   '/api/unlock': typeof ApiUnlockRoute
+  '/api/wallpaper': typeof ApiWallpaperRoute
   '/': typeof AppIndexRoute
   '/units/$name': typeof AppUnitsNameRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
@@ -804,6 +812,7 @@ export interface FileRoutesById {
   '/api/lang': typeof ApiLangRoute
   '/api/units': typeof ApiUnitsRoute
   '/api/unlock': typeof ApiUnlockRoute
+  '/api/wallpaper': typeof ApiWallpaperRoute
   '/_app/': typeof AppIndexRoute
   '/_app/units_/$name': typeof AppUnitsNameRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
@@ -903,6 +912,7 @@ export interface FileRouteTypes {
     | '/api/lang'
     | '/api/units'
     | '/api/unlock'
+    | '/api/wallpaper'
     | '/units/$name'
     | '/api/auth/login'
     | '/api/auth/logout'
@@ -998,6 +1008,7 @@ export interface FileRouteTypes {
     | '/api/lang'
     | '/api/units'
     | '/api/unlock'
+    | '/api/wallpaper'
     | '/'
     | '/units/$name'
     | '/api/auth/login'
@@ -1095,6 +1106,7 @@ export interface FileRouteTypes {
     | '/api/lang'
     | '/api/units'
     | '/api/unlock'
+    | '/api/wallpaper'
     | '/_app/'
     | '/_app/units_/$name'
     | '/api/auth/login'
@@ -1175,6 +1187,7 @@ export interface RootRouteChildren {
   ApiLangRoute: typeof ApiLangRoute
   ApiUnitsRoute: typeof ApiUnitsRoute
   ApiUnlockRoute: typeof ApiUnlockRoute
+  ApiWallpaperRoute: typeof ApiWallpaperRoute
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthPasskeysRoute: typeof ApiAuthPasskeysRouteWithChildren
@@ -1455,6 +1468,13 @@ declare module '@tanstack/react-router' {
       path: '/api/unlock'
       fullPath: '/api/unlock'
       preLoaderRoute: typeof ApiUnlockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/wallpaper': {
+      id: '/api/wallpaper'
+      path: '/api/wallpaper'
+      fullPath: '/api/wallpaper'
+      preLoaderRoute: typeof ApiWallpaperRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/units_/$name': {
@@ -1983,6 +2003,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLangRoute: ApiLangRoute,
   ApiUnitsRoute: ApiUnitsRoute,
   ApiUnlockRoute: ApiUnlockRoute,
+  ApiWallpaperRoute: ApiWallpaperRoute,
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthPasskeysRoute: ApiAuthPasskeysRouteWithChildren,
