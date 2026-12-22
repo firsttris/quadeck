@@ -658,6 +658,17 @@
   .tbl tbody tr:hover td {
     background: var(--color-surface);
   }
+  /* chips and pills in the middle of the row, not on the baseline of a line of text */
+  .tbl.rows td > :is(.chip, .pill) {
+    display: flex;
+    width: fit-content;
+  }
+  /* the actions stay in view while the rest of a wide table scrolls under them */
+  .tbl .stick {
+    position: sticky;
+    right: 0;
+    background: var(--color-panel-2);
+  }
   .tile {
     display: flex;
     flex-direction: column;

@@ -26,7 +26,7 @@ test.describe
       await login(page)
       await page.goto('/units?filter=timer')
       const rows = page.getByTestId('timer-row')
-      await expect(rows).toHaveCount(5)
+      await expect(rows).toHaveCount(6)
       await expect(rows.filter({ hasText: 'restic-backup.timer' })).toContainText('täglich 03:30')
       await expect(rows.filter({ hasText: 'restic-backup.timer' })).toContainText('restic backup')
       await expect(rows.filter({ hasText: 'backup-offsite.timer' })).toContainText('Fehler (Exit 1)')

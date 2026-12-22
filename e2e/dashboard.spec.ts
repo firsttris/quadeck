@@ -3,11 +3,17 @@ import { expect, type Page, test } from '@playwright/test'
 
 const PASSWORD = 'e2e-password-123'
 
+/** After a page load, before clicking a button: until React has hydrated, a click on it does nothing. */
+async function hydrated(page: Page) {
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+}
+
 async function login(page: Page) {
   await page.goto('/login')
   await page.getByLabel('Passwort').fill(PASSWORD)
   await page.getByRole('button', { name: 'Anmelden' }).click()
   await expect(page).toHaveURL('/')
+  await hydrated(page)
 }
 
 /** Actions ask for the unlock first (in E2E: the Quadeck password). */
@@ -19,45 +25,46 @@ async function unlock(page: Page) {
   await expect(dialog).toBeHidden()
 }
 
+// Outside the serial block: a retry repeats that whole block, and the setup only works once per server.
+test('first start: setup with token, then the dashboard is filled', async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/setup/)
+  await page.getByLabel('Setup-Token').fill('wrong-token')
+  await page.getByLabel('Neues Passwort (mind. 10 Zeichen)').fill(PASSWORD)
+  await page.getByLabel('Passwort wiederholen').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Passwort festlegen' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Setup-Token ist falsch')
+
+  const token = readFileSync('.e2e-data/setup-token', 'utf8').trim()
+  await page.getByLabel('Setup-Token').fill(token)
+  await page.getByRole('button', { name: 'Passwort festlegen' }).click()
+  await expect(page).toHaveURL('/')
+
+  // no visible title: the page starts with the widgets (the heading is there for screen readers)
+  await expect(page.getByRole('heading', { name: 'Start', level: 1 })).toHaveCount(1)
+  // the top bar has the host
+  await expect(page.getByRole('banner').getByRole('link', { name: /nas-01/ })).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Anpassen' })).toBeVisible()
+  // failed services are not on the page, only counted in the navigation
+  await expect(page.locator('main').getByText('OOM-Kill')).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste' }).locator('.nav-badge')).toHaveText(/^[1-9]/)
+  // Services discovered from Caddy and matched to containers
+  const tiles = page.getByTestId('service-tile')
+  await expect(tiles.filter({ hasText: 'Jellyfin' })).toHaveAttribute('href', 'https://jellyfin.home.example')
+  await expect(tiles.filter({ hasText: 'Home Assistant' })).toBeVisible()
+  await expect(tiles.filter({ hasText: 'qBittorrent' })).toContainText('qbt.home.example')
+  // Disks, gauges; the container table is gone (containers live on the units page)
+  await expect(page.getByRole('region', { name: 'Container' })).toHaveCount(0)
+  await expect(page.getByTestId('disk')).toHaveCount(5)
+  // Shares from smb.conf (printers/homes skipped) and /etc/exports
+  await expect(page.getByTestId('share')).toHaveCount(4)
+  await expect(page.getByTestId('share').filter({ hasText: 'Fotos' })).toContainText('lesen/schreiben')
+  await expect(page.getByTestId('gauge-cpu')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Nächste Timer' })).toContainText('podman-auto-update.timer')
+})
+
 test.describe
   .serial('Quadeck', () => {
-    test('first start: setup with token, then the dashboard is filled', async ({ page }) => {
-      await page.goto('/')
-      await expect(page).toHaveURL(/\/setup/)
-      await page.getByLabel('Setup-Token').fill('wrong-token')
-      await page.getByLabel('Neues Passwort (mind. 10 Zeichen)').fill(PASSWORD)
-      await page.getByLabel('Passwort wiederholen').fill(PASSWORD)
-      await page.getByRole('button', { name: 'Passwort festlegen' }).click()
-      await expect(page.getByRole('alert')).toHaveText('Setup-Token ist falsch')
-
-      const token = readFileSync('.e2e-data/setup-token', 'utf8').trim()
-      await page.getByLabel('Setup-Token').fill(token)
-      await page.getByRole('button', { name: 'Passwort festlegen' }).click()
-      await expect(page).toHaveURL('/')
-
-      // no visible title: the page starts with the widgets (the heading is there for screen readers)
-      await expect(page.getByRole('heading', { name: 'Start', level: 1 })).toHaveCount(1)
-      // the top bar has the host
-      await expect(page.getByRole('banner').getByRole('link', { name: /nas-01/ })).toBeVisible()
-      await expect(page.getByRole('banner').getByRole('button', { name: 'Anpassen' })).toBeVisible()
-      // failed services are not on the page, only counted in the navigation
-      await expect(page.locator('main').getByText('OOM-Kill')).toHaveCount(0)
-      await expect(page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste' }).locator('.nav-badge')).toHaveText(/^[1-9]/)
-      // Services discovered from Caddy and matched to containers
-      const tiles = page.getByTestId('service-tile')
-      await expect(tiles.filter({ hasText: 'Jellyfin' })).toHaveAttribute('href', 'https://jellyfin.home.example')
-      await expect(tiles.filter({ hasText: 'Home Assistant' })).toBeVisible()
-      await expect(tiles.filter({ hasText: 'qBittorrent' })).toContainText('qbt.home.example')
-      // Disks, gauges; the container table is gone (containers live on the units page)
-      await expect(page.getByRole('region', { name: 'Container' })).toHaveCount(0)
-      await expect(page.getByTestId('disk')).toHaveCount(5)
-      // Shares from smb.conf (printers/homes skipped) and /etc/exports
-      await expect(page.getByTestId('share')).toHaveCount(4)
-      await expect(page.getByTestId('share').filter({ hasText: 'Fotos' })).toContainText('lesen/schreiben')
-      await expect(page.getByTestId('gauge-cpu')).toBeVisible()
-      await expect(page.getByRole('region', { name: 'Nächste Timer' })).toContainText('podman-auto-update.timer')
-    })
-
     test('the setup page is closed once a password exists', async ({ page }) => {
       await page.goto('/setup')
       await expect(page).toHaveURL('/login')
@@ -84,6 +91,7 @@ test.describe
       await expect(page.getByRole('alert')).toHaveText('Passwort ist falsch')
       await login(page)
       await page.goto('/settings?tab=account')
+      await hydrated(page)
       await page.getByRole('button', { name: 'Abmelden' }).click()
       await expect(page).toHaveURL('/login')
       await page.goto('/units')
@@ -143,6 +151,7 @@ test.describe
     test('cancelling the unlock leaves everything as it is', async ({ page }) => {
       await login(page)
       await page.goto('/units')
+      await hydrated(page)
       await page.getByRole('button', { name: 'Aktionen für caddy.service' }).click()
       await page.getByRole('menuitem', { name: 'Stoppen …' }).click()
       const dialog = page.getByRole('dialog', { name: 'Aktionen entsperren' })
@@ -155,6 +164,7 @@ test.describe
     test('restart a failed unit from the services page goes through systemd after confirmation', async ({ page }) => {
       await login(page)
       await page.goto('/units?filter=failed')
+      await hydrated(page)
       const row = page.getByTestId('unit-row').filter({ hasText: 'immich-ml' })
       await expect(row).toContainText('OOM-Kill: Speicherlimit MemoryMax=2G erreicht')
       await row.getByRole('button', { name: 'immich-ml.service neu starten' }).click()
@@ -699,6 +709,7 @@ test.describe
       const before = await pageBg()
       const group = page.getByRole('radiogroup', { name: 'Farbschema' })
       await expect(group.getByRole('radio', { name: 'Quadeck' })).toHaveAttribute('aria-checked', 'true')
+      await hydrated(page)
       await group.getByRole('radio', { name: 'Amethyst' }).click()
       await expect(html).toHaveAttribute('data-theme', 'amethyst')
       expect(await accent()).toBe('#b4a0ff')
@@ -750,7 +761,7 @@ test.describe
     test('services: filters, one page per service, its log', async ({ page }) => {
       await login(page)
       await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste' }).click()
-      await expect(page.getByTestId('unit-row')).toHaveCount(16) // all: timers and sockets that start a listed service are part of its row
+      await expect(page.getByTestId('unit-row')).toHaveCount(17) // all: timers and sockets that start a listed service are part of its row
       await page
         .getByRole('group', { name: 'Filter' })
         .getByRole('link', { name: /^Container/ })
@@ -772,6 +783,7 @@ test.describe
       await expect(page.getByTestId('journal')).toBeVisible()
       // the whole journal stays on the Journal page
       await page.goto('/journal')
+      await hydrated(page)
       await page.getByRole('button', { name: 'Alle Dienste' }).click()
       await expect(page.getByTestId('journal')).toContainText("Failed with result 'oom-kill'")
       await page.getByRole('button', { name: 'Fehler' }).click()

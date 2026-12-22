@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 const PASSWORD = 'e2e-password-123'
 
@@ -129,6 +129,23 @@ test('Quadlet autostart: a switch in the row writes [Install] in the file; a sto
   await expect(editor.getByLabel('Quadlet-Datei')).toHaveValue(/\[Install\]\nWantedBy=multi-user\.target/)
 })
 
+test('service list: next to a long service name the container name stays readable, in full in the tooltip', async ({ page }) => {
+  await login(page)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/units')
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+  const cell = page.getByTestId('unit-row').filter({ hasText: 'immich-server' }).getByRole('cell').first()
+  // Quadlet's default: the container of paperless-webserver.container is "systemd-paperless-webserver"
+  await cell.getByRole('link').evaluate((el) => {
+    el.textContent = 'paperless-webserver'
+  })
+  const chip = cell.getByText('immich-server', { exact: true })
+  // room for text beyond the chip's own 16 px of padding, and inside the column
+  expect(await chip.evaluate((el) => el.clientWidth - 16)).toBeGreaterThan(20)
+  expect(await chip.evaluate((el) => el.closest('td')!.getBoundingClientRect().right - el.getBoundingClientRect().right)).toBeGreaterThanOrEqual(13)
+  await expect(chip).toHaveAttribute('title', 'immich-server')
+})
+
 test('a deleted Quadlet leaves the dashboard at once: its Caddy route no longer shows a dead tile', async ({ page }) => {
   await login(page)
   await page.getByRole('img', { name: 'live verbunden' }).waitFor()
@@ -146,4 +163,44 @@ test('a deleted Quadlet leaves the dashboard at once: its Caddy route no longer 
   // The route to immich-server is still in the Caddyfile, but the container and its unit are gone.
   await expect(page.getByTestId('service-tile').filter({ hasText: 'fotos.home.example' })).toHaveCount(0)
   await expect(page.getByTestId('service-tile').filter({ hasText: 'jellyfin.home.example' })).toHaveCount(1)
+})
+
+test('service list: a healthcheck timer with its 80-character name does not widen the table; the actions stay in view', async ({ page }) => {
+  await login(page)
+  const inView = (row: Locator) =>
+    row.evaluate((el) => {
+      const panel = el.closest('.panel')!.getBoundingClientRect()
+      const button = [...el.querySelectorAll('button')].at(-1)!.getBoundingClientRect()
+      return button.left >= panel.left && button.right <= panel.right
+    })
+  for (const width of [2000, 1280, 800]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/units')
+    const check = page.getByTestId('unit-row').filter({ hasText: 'jellyfin (Healthcheck)' })
+    await expect(check).toBeVisible()
+    expect(await inView(check)).toBe(true)
+    if (width < 1024) continue // the start column needs a wider window
+    await expect(check.getByText('regelmäßig')).toBeVisible()
+    await expect(check.getByTitle(/[0-9a-f]{64}-[0-9a-f]{16}\.timer/)).toBeVisible()
+    expect(await page.locator('.panel:has(.tbl)').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    // everything in a row sits on its middle
+    const off = await check.evaluate((el) => {
+      const middle = (e: Element) => e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2
+      return Math.max(...[...el.querySelectorAll('.chip, .pill, .btn')].map((e) => Math.abs(middle(e) - middle(el))))
+    })
+    expect(off).toBeLessThan(1.5)
+  }
+})
+
+test('service page on a phone: a long start trigger wraps instead of being cut, there is no tooltip on touch', async ({ page }) => {
+  await login(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/units/restic-backup')
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor({ state: 'attached' })
+  const start = page.getByRole('region', { name: 'Eckdaten' }).getByText('täglich 03:30', { exact: true })
+  const cut = await start.evaluate((el) => {
+    el.textContent = 'bei Verbindung auf /run/podman/podman.sock'
+    return el.scrollWidth - el.clientWidth
+  })
+  expect(cut).toBe(0)
 })

@@ -4457,6 +4457,7 @@
   "units_start_boot": "beim Booten",
   "units_start_manual": "manuell",
   "units_start_static": "durch andere Unit",
+  "units_start_interval": "regelmäßig",
   "units_start_socket": "bei Verbindung",
   "units_start_socketAt": "bei Verbindung auf {addr}",
   "units_menu_log": "Protokoll",

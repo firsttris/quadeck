@@ -181,8 +181,8 @@ export function TimersView() {
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        className="cursor-pointer border-0 bg-transparent p-0 font-mono text-[13px] font-medium text-fg hover:underline"
-                        title={m.timers_list_showFiles()}
+                        className="max-w-full cursor-pointer truncate border-0 bg-transparent p-0 font-mono text-[13px] font-medium text-fg hover:underline"
+                        title={`${t.name} · ${m.timers_list_showFiles()}`}
                         aria-label={m.timers_list_filesOf({ name: t.name })}
                         onClick={() => void showFiles(t)}
                       >
