@@ -200,3 +200,15 @@ describe('mergeLayout minimum height', () => {
     expect(out[0]!.h).toBe(6)
   })
 })
+
+describe('a group from a container label (quadeck.group), which has no length limit', () => {
+  it('can be stored like any other group, together with the rest of the page', () => {
+    const id = `group:${'Fernsehen, Musik und alles was dazu gehört'}`
+    expect(id.length - 'group:'.length).toBeGreaterThan(40)
+    const { items } = layout.parseSave({ scope: 'page', breakpoint: 'lg', items: [{ i: id, x: 0, y: 0, w: 4, h: 0 }] })
+    expect(items[0]!.i).toBe(id)
+    layout.setCardFlags(id, { folder: true })
+    expect(layout.getLayout().folders).toEqual([id])
+    layout.resetLayout()
+  })
+})
