@@ -840,10 +840,22 @@ test.describe
       const after = await pull(-280)
       expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1)
       expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(1)
-      // Bigger icons make taller tiles: the group grows along.
+      // Bigger icons fill the same rows: nothing on the desktop moves, and no name or icon leaves its tile.
       await openView(page)
       await page.getByRole('radio', { name: 'Groß' }).click()
-      await expect.poll(async () => (await group.boundingBox())!.height).toBeGreaterThan(before.height)
+      await expect(group.locator('[data-size="lg"]').first()).toBeVisible()
+      await still()
+      expect((await group.boundingBox())!.height).toBe(before.height)
+      const outside = () =>
+        group.locator('[data-app]').evaluateAll((all) =>
+          all.flatMap((el) => {
+            const r = el.getBoundingClientRect()
+            return [...el.querySelectorAll('[data-size], .truncate')]
+              .filter((x) => x.getBoundingClientRect().bottom > r.bottom + 0.5 || x.getBoundingClientRect().top < r.top - 0.5)
+              .map((x) => x.textContent)
+          }),
+        )
+      expect(await outside()).toEqual([])
       await expect.poll(innerOverflow).toBeLessThanOrEqual(1)
       await resetLayout(page)
       await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()

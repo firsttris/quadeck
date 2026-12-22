@@ -144,7 +144,7 @@ export interface EditableGridProps {
   /** Measure content for automatic heights (cards); tiles have fixed sizes. */
   measureItems?: boolean
   /** Height an item with autoHeight will have at a width: known at once while it is resized, before it can be measured. */
-  heightAt?: (id: string, width: number, column: number) => number | undefined
+  heightAt?: (id: string, width: number, column: number, breakpoint: string) => number | undefined
   /** Extra controls per item in edit mode (drag handle, hide button). */
   renderChrome?: (id: string) => ReactNode
   /** While an item is dragged (pointer event), e.g. to find a drop target outside this grid. */
@@ -276,7 +276,7 @@ export function EditableGrid({
     if (!item || !node) return
     const step = (width + spec.margin[0]) / spec.cols[bp]!
     const px = Math.round(step * item.w - spec.margin[0])
-    const height = heightAt?.(item.i, px, step)
+    const height = heightAt?.(item.i, px, step, bp)
     if (height === undefined) return
     const content = rowsFor(height, spec.rowHeight, spec.margin[1])
     const sideways = item.h === old?.h && wasAuto.current

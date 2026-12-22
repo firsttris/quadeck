@@ -42,6 +42,19 @@ export const TILE_COLS: Record<string, number> = {
 
 /** Between two apps of a group. */
 export const TILE_GAP = 8
+/** Between the apps of a group, sideways and down. */
+export const TILE_MARGIN: [number, number] = [TILE_GAP, 8]
+/** An app with its name, at every icon size. With the gap it is three rows of the desktop (PAGE_GRID). */
+export const TILE_ROW = 100
+
+/**
+ * How tall a group with that many rows of apps is, in px (styles.css, .tile-group). What is around
+ * the apps and the gap to the next group are together one more row of apps (less 2 px, so that
+ * rounding never costs a row). So two groups with one row, one below the other, end where one with
+ * three rows ends, and their apps are level with its apps. Phones have no room for that.
+ */
+export const groupHeight = (rows: number, phone: boolean) => rows * (TILE_ROW + TILE_MARGIN[1]) - TILE_MARGIN[1] + (phone ? 42 : 98)
+
 /** Between the edge of a group and its apps, left and right. */
 export const GROUP_PADDING = 10
 /** Between the groups on the desktop (PAGE_GRID). */

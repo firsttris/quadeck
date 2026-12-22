@@ -260,8 +260,8 @@ describe('icons that were pulled bigger in an earlier version are one cell', () 
     ]
     const shown = mergeLayout(groupDefaults(gs, folders, 'lg'), savedPage({ lg }, gs, folders).lg, {}, PAGE_GRID)
     expect(shown.map((it) => [it.w, it.h])).toEqual([
-      [1, 5],
-      [1, 5],
+      [1, 6],
+      [1, 6],
     ])
   })
 

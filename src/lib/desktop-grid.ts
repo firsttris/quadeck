@@ -26,7 +26,7 @@ export type PageBreakpoint = keyof typeof PAGE_GRID.cols
 /** Rows of a single app or a folder: the icon and its name. */
 export const ICON_ROWS = 4
 /** Next to groups an icon is as tall as a group with one row, so both line up (phones have no such rows). */
-const iconRows = (bp: PageBreakpoint) => (bp === 'phone' ? ICON_ROWS : ICON_ROWS + 1)
+const iconRows = (bp: PageBreakpoint) => (bp === 'phone' ? ICON_ROWS : ICON_ROWS + 2)
 
 interface Area {
   x: number

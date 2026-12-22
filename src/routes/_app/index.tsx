@@ -550,7 +550,7 @@ function Overview() {
         editing={editing}
         onSave={(bp, items) => save('page', bp, items)}
         handle=".card-handle"
-        heightAt={apps.groupHeight}
+        heightAt={apps.heightAt}
         // an app on its own can be dropped onto a group, which must not move out of its way
         overlaps={(id) => !!single(id)}
         onItemDrag={(id, e) => {
