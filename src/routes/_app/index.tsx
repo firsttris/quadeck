@@ -560,7 +560,8 @@ function Overview() {
         onItemDrop={(id, e) => {
           setDeskTarget(undefined)
           const to = deskAt(e)
-          if (to && to !== desk) {
+          if (to) {
+            if (to === desk) return false // it is there already
             sendTo(id, to)
             return true
           }
@@ -670,7 +671,8 @@ function useDeskSwitch(desks: Desk[], current: string, open: (id: string) => voi
     let from: { x: number; y: number; t: number } | undefined
     const onStart = (e: TouchEvent) => {
       const p = e.touches[0]!
-      from = e.touches.length > 1 || (e.target as Element).closest('dialog, [role=dialog], [role=menu], .deskbar, .topbar') ? undefined : { x: p.clientX, y: p.clientY, t: Date.now() }
+      const zoomed = (window.visualViewport?.scale ?? 1) > 1.01 // then a finger moves the picture
+      from = zoomed || e.touches.length > 1 || (e.target as Element).closest('dialog, [role=dialog], [role=menu], .deskbar, .topbar') ? undefined : { x: p.clientX, y: p.clientY, t: Date.now() }
     }
     const onEnd = (e: TouchEvent) => {
       const a = from

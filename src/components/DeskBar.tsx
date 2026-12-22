@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { m } from '~/paraglide/messages'
 import { DESK_NAME_MAX, DESKS_MAX, type Desk, MAIN_DESK } from '~/shared/desks'
 import { BusyButton, useBusy } from './Busy'
@@ -24,9 +25,16 @@ export function deskAt(e: Event): string | undefined {
  */
 export function DeskBar(props: { desks: Desk[]; current: string; editing: boolean; dropTarget?: string; onOpen: (id: string) => void; onAdd: () => void; onRename: (d: Desk) => void }) {
   const { desks, current, editing } = props
+  const nav = useRef<HTMLElement>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the bar appears with editing, and a new desktop makes it wider
+  useEffect(() => {
+    // more names than fit: the open one is on the screen
+    const name = nav.current?.querySelector<HTMLElement>('[aria-current]')
+    if (name) nav.current!.scrollLeft = name.offsetLeft - (nav.current!.clientWidth - name.offsetWidth) / 2
+  }, [current, desks.length, editing])
   if (desks.length < 2 && !editing) return null
   return (
-    <nav className="deskbar glass" aria-label={m.desks_label()}>
+    <nav ref={nav} className="deskbar glass" aria-label={m.desks_label()}>
       {desks.map((d) => (
         <button
           key={d.id}

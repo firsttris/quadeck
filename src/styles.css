@@ -1020,6 +1020,9 @@
     --toast-bottom: 196px;
   }
   /* Messages show above the bar, which is above the dock. */
+  body:has(.deskbar) {
+    --toast-bottom: 144px;
+  }
   body:has(.editbar) {
     --toast-bottom: 156px;
   }
