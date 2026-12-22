@@ -257,6 +257,7 @@ test.describe('phone', () => {
     await expect(desk(page, 'Start')).toHaveAttribute('aria-current', 'true')
     await swipe(-200, 10)
     await expect(desk(page, 'Zwei')).toHaveAttribute('aria-current', 'true')
+    await page.waitForTimeout(1000) // while a swipe glides on, the browser takes a tap as "stop", not as a click
     await customize(page)
     await desk(page, 'Zwei').tap()
     await page.getByRole('dialog', { name: 'Desktop umbenennen' }).getByRole('button', { name: 'Desktop löschen' }).tap()
