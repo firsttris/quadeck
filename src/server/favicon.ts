@@ -58,7 +58,6 @@ async function get(url: string, types: string[]): Promise<Favicon | undefined> {
 const ENTITIES: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' }
 const decode = (s: string) => s.replace(/&(amp|quot|apos|lt|gt);/gi, (_, e: string) => ENTITIES[e.toLowerCase()]!)
 
-/** hrefs of <link rel="icon" | "shortcut icon" | "apple-touch-icon"> in document order, icons before touch icons. */
 function attrsOf(tag: string): Record<string, string> {
   const attrs: Record<string, string> = {}
   for (const a of tag.matchAll(/([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g)) {
@@ -77,6 +76,7 @@ export function baseHref(html: string): string | undefined {
   return undefined
 }
 
+/** hrefs of <link rel="icon" | "shortcut icon" | "apple-touch-icon"> in document order, icons before touch icons. */
 export function iconLinks(html: string): string[] {
   const icons: string[] = []
   const touch: string[] = []
