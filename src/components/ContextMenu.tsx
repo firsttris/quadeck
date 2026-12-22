@@ -75,11 +75,10 @@ export function ContextMenu({ resolve }: { resolve: (el: Element) => ContextTarg
   }, [])
 
   if (!open) return null
-  const place = (): MenuPosition => {
-    const [w, h] = [230, open.items.length * 36 + 20]
-    const top = open.y + h > window.innerHeight ? Math.max(8, window.innerHeight - h - 8) : open.y
-    return { left: Math.max(8, Math.min(open.x, window.innerWidth - w)), top }
-  }
+  const place = (height: number): MenuPosition => ({
+    left: Math.max(8, Math.min(open.x, window.innerWidth - 230)),
+    top: Math.max(8, Math.min(open.y, window.innerHeight - height - 8)),
+  })
   return (
     <MenuPanel
       key={`${open.x},${open.y},${open.label}`}

@@ -18,7 +18,7 @@ export type MenuPosition = { left?: number; right?: number; top?: number; bottom
 
 /**
  * An open menu, with fixed coordinates so that nothing cuts it off. Arrow keys, Home/End, Escape,
- * click outside. `place` is asked again when something scrolls; `onClose(true)`: the focus goes back.
+ * click outside. `place` gets the menu's height (0 before it is there) and is asked again when something scrolls; `onClose(true)`: the focus goes back.
  */
 export function MenuPanel({
   label,
@@ -30,7 +30,7 @@ export function MenuPanel({
 }: {
   label: string
   items: MenuItem[]
-  place: () => MenuPosition | null
+  place: (height: number) => MenuPosition | null
   opener?: RefObject<HTMLElement | null>
   /** Where it is rendered: the open dialog it belongs to, else the page. */
   container?: Element
@@ -40,7 +40,7 @@ export function MenuPanel({
   const menu = useRef<HTMLDivElement>(null)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: place is a new function on every render and reads the current position
-  useLayoutEffect(() => setPos(place()), [])
+  useLayoutEffect(() => setPos(place(menu.current?.offsetHeight ?? 0)), [pos === null])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: place and onClose are new functions on every render
   useEffect(() => {
@@ -49,7 +49,7 @@ export function MenuPanel({
       onClose(false)
     }
     // Scrolling moves the menu along with its button instead of closing it.
-    const follow = () => setPos(place())
+    const follow = () => setPos(place(menu.current?.offsetHeight ?? 0))
     document.addEventListener('pointerdown', close)
     window.addEventListener('scroll', follow, true)
     window.addEventListener('resize', follow)
