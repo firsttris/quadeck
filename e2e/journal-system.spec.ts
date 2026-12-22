@@ -137,3 +137,16 @@ for (const [name, link, url] of [
     await page.waitForTimeout(600)
     await expect(page).toHaveURL(url)
   })
+
+test('journal → system: a pause after a space does not swallow the space', async ({ page }) => {
+  await login(page)
+  await page.goto('/journal?view=system')
+  await expect(page.getByTestId('sys-entry').first()).toBeVisible()
+  const field = page.getByLabel('Volltextsuche')
+  await field.pressSequentially('failed ')
+  await expect(page).toHaveURL(/q=failed/)
+  await page.waitForTimeout(300)
+  await field.pressSequentially('password')
+  await expect(field).toHaveValue('failed password')
+  await expect(page).toHaveURL(/q=failed(\+|%20)password/)
+})

@@ -93,10 +93,11 @@ export function JournalBrowser({ filters, onChange }: { filters: SystemFilters; 
   const request = useRef(0)
 
   // Typing searches after a short pause; the URL follows.
-  useEffect(() => setText(filters.q ?? ''), [filters.q])
+  // The search is trimmed, the field keeps a space that is waiting for the next word.
+  useEffect(() => setText((now) => (now.trim() === (filters.q ?? '') ? now : (filters.q ?? ''))), [filters.q])
   useEffect(() => setSource(filters.src?.slice(2) ?? ''), [filters.src])
   useEffect(() => {
-    if (text === (filters.q ?? '')) return
+    if (text.trim() === (filters.q ?? '')) return
     const t = setTimeout(() => onChange({ q: text.trim() || undefined }), 350)
     return () => clearTimeout(t)
   }, [text, filters.q, onChange])
