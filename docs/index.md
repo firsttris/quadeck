@@ -207,7 +207,8 @@ and for the rest of the server.</p>
 <div markdown>
 **Standard Linux underneath**
 
-Changes go into the usual units and config files, so everything keeps running without Quadeck.
+Changes go into the usual units and config files, so your containers and services keep running
+without Quadeck.
 </div>
 <div markdown>
 **Separated privileges**

@@ -36,8 +36,8 @@ adds the interface for them, and for the rest of the server.
   like; on a phone it becomes a home screen.
 - **The whole server in one place:** containers and services, updates, disks, backups, shares, users, SSH, network and
   reverse proxy.
-- **Standard Linux underneath:** changes go into the usual units and config files. If you remove Quadeck, everything
-  keeps running.
+- **Standard Linux underneath:** changes go into the usual units and config files. If you remove Quadeck, your containers
+  and services keep running; the backups set up in Quadeck stop.
 - **Checked before it is saved:** Podman's own generator checks every Quadlet, systemd every unit.
 - **Separated privileges:** the web app runs without root. A small root helper with a fixed list of actions makes the
   changes, after an unlock with a Linux administrator's password. See
