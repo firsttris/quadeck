@@ -64,6 +64,19 @@ describe('unit rows', () => {
     expect(r.filter((x) => matches(x, 'service')).map((x) => x.key)).toEqual(['backup.service', 'sshd.service'])
   })
 
+  it('lists a failed socket or timer among the problems, in the row of the service it starts', () => {
+    const r = buildRows(
+      [
+        unit('sshd.service', { active: 'inactive', sub: 'dead' }),
+        unit('sshd.socket', { kind: 'socket', active: 'failed', sub: 'failed', result: 'service-start-limit-hit', socket: { listen: ['[::]:22 (Stream)'], triggers: 'sshd.service' } }),
+        unit('backup.service', { active: 'inactive', sub: 'dead' }),
+        unit('backup.timer', { kind: 'timer', active: 'failed', sub: 'failed', result: 'resources', timer: { unit: 'backup.service' } }),
+      ],
+      [],
+    )
+    expect(r.filter((x) => matches(x, 'failed')).map((x) => x.key)).toEqual(['sshd.service', 'backup.service'])
+  })
+
   it('finds a row by its page address', () => {
     expect(findRow(rows, 'jellyfin')?.key).toBe('jellyfin.service')
     expect(findRow(rows, 'backup.timer')?.key).toBe('backup.timer')
