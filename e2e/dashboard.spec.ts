@@ -648,12 +648,14 @@ test.describe
       // edit mode adds the row with the icon size: measured once the card has grown by it
       await expect(card.getByRole('radiogroup', { name: 'Icon-Größe' })).toBeVisible()
       await expect.poll(innerOverflow).toBeLessThanOrEqual(1)
+      await card.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished))) // it grows with an animation: compare its final height
       const before = await card.boundingBox()
       const h = (await corner.boundingBox())!
       await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
       await page.mouse.down()
       await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 + 150, { steps: 8 })
       await page.mouse.up()
+      await card.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
       const after = (await card.boundingBox())!
       expect(Math.abs(after.height - before!.height)).toBeLessThanOrEqual(1)
       expect(Math.abs(after.width - before!.width)).toBeLessThanOrEqual(1)
