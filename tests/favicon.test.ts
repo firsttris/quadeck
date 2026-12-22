@@ -92,6 +92,11 @@ describe('favicon of a service', () => {
     stops.push(s.stop)
     expect(await faviconFor(key(), `${s.url}/`)).toBeUndefined()
     expect(other.log).toEqual([])
+    // nor through a <base> on another origin
+    const b = site({ '/': () => html(`<base href="${other.url}/"><link rel="icon" href="evil.png">`) })
+    stops.push(b.stop)
+    expect(await faviconFor(key(), `${b.url}/`)).toBeUndefined()
+    expect(other.log).toEqual([])
   })
 
   it('trusts the Content-Type, not the file name, and follows no redirects', async () => {
