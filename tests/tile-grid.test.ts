@@ -1,63 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import { closeGaps, packTiles, seedOrder, TILE_COLS, TILE_WIDTH, TILE_WIDTH_SMALL, tileBreakpoints } from '~/lib/tile-grid'
+import { PAGE_GRID } from '~/lib/desktop-grid'
+import { closeGaps, GROUP_PADDING, packTiles, seedOrder, TILE_COLS, tileBreakpoint } from '~/lib/tile-grid'
 import type { GridItem } from '~/shared/layout'
 import type { Service } from '~/shared/types'
 
 const one = (i: string) => ({ i, w: 1, h: 1 })
 
-describe('tile breakpoints', () => {
-  it('give wide cards more columns, so a tile stays about as wide as its icon size asks', () => {
-    for (const size of ['sm', 'md', 'lg'] as const) {
-      const bps = tileBreakpoints(size)
-      for (const width of [400, 800, 1200, 1770, 2400]) {
-        const bp = Object.entries(bps)
-          .sort((a, b) => b[1] - a[1])
-          .find(([, min]) => width >= min)![0]
-        const tile = width / TILE_COLS[bp]!
-        // never narrower than the target (up to four columns the icons may move closer together)
-        const small = TILE_COLS[bp]! <= 4
-        expect(tile).toBeGreaterThanOrEqual(small ? TILE_WIDTH_SMALL[size] : TILE_WIDTH[size])
-        // wider only on the smallest and the largest grid, and where five columns do not fit yet
-        if (!small && bp !== 'eighteen') expect(tile).toBeLessThan(TILE_WIDTH[size] * 1.3)
-      }
-    }
+describe('columns of a group', () => {
+  const cols = (width: number, column: number, size: 'sm' | 'md' | 'lg' = 'md') => TILE_COLS[tileBreakpoint(width, column, size)]!
+
+  const GAP = PAGE_GRID.margin[0]
+  const inside = (group: number) => group - 2 * GROUP_PADDING
+
+  it('are those it covers on the desktop, so apps are equally far apart in every group', () => {
+    // from one column to the next, from a tablet up to a very wide screen
+    for (const column of [102, 118, 134, 141])
+      for (let n = 1; n <= 28; n++)
+        for (const size of ['sm', 'md', 'lg'] as const) {
+          expect(cols(inside(n * column - GAP), column, size)).toBe(n)
+        }
   })
 
-  it('a card of about 625 px (half a 1280 px window) still has room to widen a tile', () => {
-    const bps = tileBreakpoints('md')
-    const bp = Object.entries(bps)
-      .sort((a, b) => b[1] - a[1])
-      .find(([, min]) => 625 >= min)![0]
-    expect(TILE_COLS[bp]).toBeGreaterThanOrEqual(5)
+  it('four fit side by side on a phone, two on half of it; large icons need more room', () => {
+    const column = (360 - 32 + GAP) / 4
+    expect(cols(inside(360 - 32), column)).toBe(4)
+    expect(cols(inside((360 - 32 - GAP) / 2), column)).toBe(2)
+    expect(cols(inside(360 - 32), column, 'lg')).toBe(3)
   })
 
-  it('a 1770 px card at the medium size has more than 10 columns of at most 130 px', () => {
-    const bps = tileBreakpoints('md')
-    const bp = Object.entries(bps)
-      .sort((a, b) => b[1] - a[1])
-      .find(([, min]) => 1770 >= min)![0]
-    expect(TILE_COLS[bp]).toBeGreaterThan(10)
-    expect(1770 / TILE_COLS[bp]!).toBeLessThanOrEqual(130)
-  })
-
-  it('a phone fits four apps side by side at the medium size', () => {
-    // 360 px screen, 16 px page margin and 10 px group padding on both sides
-    expect(360 - 32 - 20).toBeGreaterThanOrEqual(tileBreakpoints('md').four!)
-  })
-
-  it('half of a phone fits two', () => {
-    // 360 px screen, page margin, half of it without the 16 px gap, group padding
-    expect((360 - 32 - 16) / 2 - 20).toBeGreaterThanOrEqual(tileBreakpoints('md').two!)
-  })
-
-  it('smaller icons make a denser grid', () => {
-    expect(TILE_WIDTH.sm).toBeLessThan(TILE_WIDTH.md)
-    expect(TILE_WIDTH.md).toBeLessThan(TILE_WIDTH.lg)
-    expect(tileBreakpoints('sm').twelve).toBeLessThan(tileBreakpoints('lg').twelve!)
-  })
-
-  it('keeps the breakpoint names the server accepts (lowercase letters, at most 8)', () => {
+  it('has breakpoint names the server accepts (lowercase letters, at most 8), one for each number', () => {
     for (const bp of Object.keys(TILE_COLS)) expect(bp).toMatch(/^[a-z]{1,8}$/)
+    expect(Object.values(TILE_COLS)).toEqual(Array.from({ length: 28 }, (_, n) => n + 1))
+    expect(Math.max(...Object.values(PAGE_GRID.cols))).toBe(28)
   })
 })
 

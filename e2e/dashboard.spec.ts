@@ -809,7 +809,7 @@ test.describe
       }
     })
 
-    test('a group is as tall as its tiles: one scrollbar for the page, only the width can be resized (corner or edge)', async ({ page }) => {
+    test('a group is at least as tall as its tiles: one scrollbar for the page, it can be pulled taller, not lower', async ({ page }) => {
       await login(page)
       const group = page.getByTestId('grid-item-group:Media & Downloads')
       const innerOverflow = () => group.locator('.grid-item-scroll').evaluate((el) => el.scrollHeight - el.clientHeight)
@@ -818,18 +818,26 @@ test.describe
       await page.getByRole('button', { name: 'Anpassen' }).click()
       // the group's own handles (the tiles inside have their own corner handles)
       await expect(group.locator(':scope > .react-resizable-handle-e')).toHaveCount(1)
-      // the corner handle like on every widget; the height is pinned, so pulling it down changes nothing
+      // the corner handle like on every widget
       const corner = group.locator(':scope > .react-resizable-handle-se')
       await expect(corner).toHaveCount(1)
+      const pull = async (dy: number) => {
+        await still()
+        const h = (await corner.boundingBox())!
+        await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
+        await page.mouse.down()
+        await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 + dy, { steps: 8 })
+        await page.mouse.up()
+        await still()
+        return (await group.boundingBox())!
+      }
       await still()
       const before = (await group.boundingBox())!
-      const h = (await corner.boundingBox())!
-      await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
-      await page.mouse.down()
-      await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 + 150, { steps: 8 })
-      await page.mouse.up()
-      await still()
-      const after = (await group.boundingBox())!
+      const taller = await pull(150)
+      expect(taller.height).toBeGreaterThan(before.height + 100)
+      expect(Math.abs(taller.width - before.width)).toBeLessThanOrEqual(1)
+      await expect.poll(innerOverflow).toBeLessThanOrEqual(1)
+      const after = await pull(-280)
       expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1)
       expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(1)
       // Bigger icons make taller tiles: the group grows along.

@@ -5,9 +5,9 @@ import { verticalCompactor } from 'react-grid-layout/core'
 import type { GridItem, IconSize } from '~/shared/layout'
 
 /**
- * Columns per breakpoint, one step per column up to 12 so a tile never gets much wider than its
- * target. The names are also the keys of the saved layouts: the older ones keep their meaning
- * (xs 3, sm 6, md 8, lg 10), the others are spelled out (the server takes lowercase letters only).
+ * Columns per breakpoint. The names are the keys of the saved layouts: the older ones keep their
+ * meaning (xs 3, sm 6, md 8, lg 10), the others are spelled out (the server takes up to eight
+ * lowercase letters only).
  */
 export const TILE_COLS: Record<string, number> = {
   one: 1,
@@ -22,25 +22,44 @@ export const TILE_COLS: Record<string, number> = {
   lg: 10,
   eleven: 11,
   twelve: 12,
+  thirteen: 13,
   fourteen: 14,
+  fifteen: 15,
   sixteen: 16,
+  svnteen: 17,
   eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
+  twentya: 21,
+  twentyb: 22,
+  twentyc: 23,
+  twentyd: 24,
+  twentye: 25,
+  twentyf: 26,
+  twentyg: 27,
+  twentyh: 28,
 }
 
-/** Narrowest tile per icon size: the next breakpoint starts once every column has this width. */
-export const TILE_WIDTH: Record<IconSize, number> = { sm: 96, md: 116, lg: 136 }
+/** Between two apps of a group. */
+export const TILE_GAP = 8
+/** Between the edge of a group and its apps, left and right. */
+export const GROUP_PADDING = 10
+/** Between the groups on the desktop (PAGE_GRID). */
+const PAGE_GAP = 16
 
-/** The same for grids of up to four columns (small groups, phones): there the icons move closer together, four fit on a phone. */
-export const TILE_WIDTH_SMALL: Record<IconSize, number> = { sm: 66, md: 74, lg: 90 }
+/** The icon itself (ServiceTile): narrower than that a column cannot be. */
+const ICON: Record<IconSize, number> = { sm: 48, md: 64, lg: 80 }
 
-/** Two side by side also fit into half of a narrow phone (360px). */
-const TILE_WIDTH_PAIR: Record<IconSize, number> = { sm: 54, md: 64, lg: 90 }
-
-const tileWidth = (cols: number) => (cols === 2 ? TILE_WIDTH_PAIR : cols <= 4 ? TILE_WIDTH_SMALL : TILE_WIDTH)
-
-/** Breakpoints (minimum width of the group) for an icon size: smaller icons make a denser grid. */
-export function tileBreakpoints(size: IconSize): Record<string, number> {
-  return Object.fromEntries(Object.entries(TILE_COLS).map(([bp, cols]) => [bp, cols === 1 ? 0 : cols * tileWidth(cols)[size]]))
+/**
+ * The breakpoint of a group: it has as many columns as it covers on the desktop, so its apps are as
+ * far apart as everywhere else, however wide it is. `width`: inside its padding; `column`: from one
+ * column of the desktop to the next. Large icons on a phone need more room than that.
+ */
+export function tileBreakpoint(width: number, column: number, size: IconSize): string {
+  const covered = Math.round((width + 2 * GROUP_PADDING + PAGE_GAP) / (column || 120))
+  const fit = Math.floor((width + TILE_GAP) / (ICON[size] + TILE_GAP))
+  const cols = Math.max(1, Math.min(28, covered, fit))
+  return Object.entries(TILE_COLS).find(([, n]) => n === cols)![0]
 }
 
 type Sized = { i: string; w: number; h: number }

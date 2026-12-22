@@ -12,7 +12,7 @@ import { Dot } from '~/components/Status'
 import { useToast } from '~/components/Toast'
 import { pickMsg } from '~/i18n'
 import { api } from '~/lib/api'
-import { closeGaps, packTiles, seedOrder, shownLayout, TILE_COLS, tileBreakpoints } from '~/lib/tile-grid'
+import { closeGaps, GROUP_PADDING, packTiles, seedOrder, shownLayout, TILE_COLS, TILE_GAP, tileBreakpoint } from '~/lib/tile-grid'
 import { m } from '~/paraglide/messages'
 import { aloneGroup, GROUP_MAX, groupId, isAlone, visibleGroup } from '~/shared/groups'
 import type { GridItem, IconSize } from '~/shared/layout'
@@ -26,7 +26,9 @@ import type { HiddenService, Service, ServiceGroup } from '~/shared/types'
 
 /** Larger icons make the tiles taller, so the name keeps its room. */
 const TILE_ROW: Record<IconSize, number> = { sm: 86, md: 102, lg: 120 }
-const TILE_MARGIN: [number, number] = [8, 8]
+const TILE_MARGIN: [number, number] = [TILE_GAP, 8]
+/** A group above and below its tiles (the classes of TileGroup): top (10), name (20), gap (6) and bottom (6). */
+const GROUP_FRAME = 42
 
 /**
  * Default tiles of one group for a breakpoint without a saved layout: in the order of
@@ -309,7 +311,16 @@ export function useApps({ groups, folders, editing, saved, onSave, iconSize, pag
       />
     </>
   )
-  return { block, dialogs, menuOf, addLink: () => setAdding(true), canCloseGaps, closeAllGaps, dragOver: over, drop }
+  /** How tall a group is at a width: its padding and name, and the rows its apps then have. */
+  const groupHeight = (id: string, width: number, column: number) => {
+    const g = groups.find((x) => groupId(x.name) === id)
+    if (!g || isAlone(g) || folders.includes(id)) return undefined
+    const tiles = groupLayout(g.items, tileBreakpoint(width - 2 * GROUP_PADDING, column, iconSize), saved)
+    const rows = Math.max(1, ...tiles.map((t) => t.y + t.h))
+    return GROUP_FRAME + rows * (TILE_ROW[iconSize] + TILE_MARGIN[1]) - TILE_MARGIN[1]
+  }
+
+  return { block, dialogs, menuOf, groupHeight, addLink: () => setAdding(true), canCloseGaps, closeAllGaps, dragOver: over, drop }
 }
 
 /** The name of a group: a new one for the given apps, or another one for a whole group. */
@@ -421,15 +432,21 @@ function TileGroup({
   // The saved order seeds breakpoints that have no layout yet; read at merge time, so saving does not rebuild the grid.
   const ownRef = useRef(own)
   ownRef.current = own
-  // Columns follow the card width and the icon size: a wide card gets more tiles per row, not wider ones.
+  // As many columns as the group covers on the desktop: a wide group gets more tiles per row, not wider ones.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only rebuilt when the tiles or the icon size change
   const spec: GridSpec = useMemo(
-    () => ({ breakpoints: tileBreakpoints(iconSize), cols: TILE_COLS, margin: TILE_MARGIN, rowHeight: TILE_ROW[iconSize], defaults: (_bp, cols) => flowTiles(group.items, cols, ownRef.current) }),
+    () => ({
+      breakpoints: (width, column) => tileBreakpoint(width, column, iconSize),
+      cols: TILE_COLS,
+      margin: TILE_MARGIN,
+      rowHeight: TILE_ROW[iconSize],
+      defaults: (_bp, cols) => flowTiles(group.items, cols, ownRef.current),
+    }),
     [keys, iconSize],
   )
   return (
     <div
-      className={`flex flex-col gap-1.5 rounded-[17px] px-2.5 pt-2.5 pb-1.5 ${dropTarget ? 'droptarget' : ''}`}
+      className={`tile-group flex flex-col gap-1.5 px-2.5 pt-2.5 pb-1.5 ${dropTarget ? 'droptarget' : ''}`}
       data-tile-group={group.name}
       data-testid="tile-group"
       aria-label={groupLabel(group.name)}
@@ -453,6 +470,7 @@ function TileGroup({
       <EditableGrid
         spec={spec}
         ssrBreakpoint="four"
+        className="tiles"
         items={group.items.map((s) => ({
           i: s.key,
           node: <ServiceTile s={s} size={iconSize} editing={editing} onEdit={() => onEdit(s)} onRemove={() => onRemove(s)} />,

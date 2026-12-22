@@ -53,8 +53,9 @@ stopped or its health check fails, yellow when the container runs but its addres
 answer. A healthy app has no dot. A right click (on a phone: hold it) opens its menu: open, edit,
 move, hide.
 
-The tiles keep about the same width on every screen: a wider group gets more columns (up to 18),
-not wider tiles. The icon size also sets that width, so *Small* makes a denser grid. Each number
+A group has as many columns as it covers on the desktop, so apps are equally far apart in every
+group and beside them: a wider group gets more apps side by side, not more space between them, and
+one pulled down to two columns holds exactly two. Its height follows while you pull. Each number
 of columns keeps its own arrangement; one you have not arranged yet starts with the order of the
 widest one you did. A tile you drag trades places: the others move aside, to the left or right.
 Moving one to an empty spot can leave a hole, because tiles only move up by themselves:
@@ -168,7 +169,8 @@ has **Widget**, **Link**, **View** (wallpaper, icon size, hidden apps, close gap
 **Done**, which is also where *Customize* was in the top bar.
 
 - **Groups** are as wide as their apps need, so small ones lie side by side. Drag a group by its
-  name; its width can be changed, its height follows its apps. A click on the name renames it.
+  name; it is never lower than its apps need, and can be
+  pulled wider and taller, so that it ends level with the ones beside it. A click on the name renames it.
 - **Folders**: a group can be shown as one icon that opens. It stays the same group.
 - **Apps** move within their group, onto another group (it lights up), or out of it onto the
   wallpaper, where they lie by themselves. One such app dropped onto another makes a new group.

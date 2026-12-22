@@ -12,7 +12,10 @@ async function open(page: Page, width: number, height: number) {
   await page.getByRole('img', { name: 'live verbunden' }).waitFor()
   await page.getByRole('navigation', { name: 'Dock' }).getByRole('link', { name: 'Netzwerk' }).click()
   await expect(page.locator('.window-head')).toContainText('Netzwerk')
-  await page.waitForTimeout(500) // the window grows into place
+  // the window grows into place
+  await page.locator('.window').evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((x) => x.finished.catch(() => undefined)))
+  })
   return (await page.locator('.window').boundingBox())!
 }
 
