@@ -28,7 +28,7 @@ import { wallpaperLabel } from '~/components/WallpaperSelect'
 import { type CatalogEntry, type CatalogKind, type Configurable, NoteDialog, NoteWidget, WIDGET_DRAG, WidgetCatalog, WidgetSettingsDialog, widgetName } from '~/components/Widgets'
 import { api } from '~/lib/api'
 import { ownAppId, PHONE_HOME } from '~/lib/apps'
-import { blockKind, groupDefaults, ICON_ROWS, ownAppDefaults, PAGE_GRID, type PageBreakpoint, savedPage } from '~/lib/desktop-grid'
+import { blockKind, groupDefaults, ICON_ROWS, ownAppDefaults, PAGE_GRID, type PageBreakpoint, savedPage, WIDE } from '~/lib/desktop-grid'
 import { setEditMode, toggleEditMode, useEditMode } from '~/lib/edit-mode'
 import { calendarLabel, diskSize, pct, relative } from '~/lib/format'
 import { useMetricHistory } from '~/lib/history'
@@ -47,6 +47,7 @@ export const Route = createFileRoute('/_app/')({
   // ?edit opens the edit mode (command palette: "Edit overview")
   validateSearch: (s: Record<string, unknown>): { edit?: boolean } => (s.edit === true || s.edit === '1' || s.edit === 'true' ? { edit: true } : {}),
   loader: () => getDashboardLayout(),
+  gcTime: 0, // it changes on the page itself: coming back must not start from the layout of the last visit
   component: Overview,
 })
 
@@ -60,7 +61,7 @@ const CARDS = BUILTIN_CARDS.filter((id): id is CardId => id !== 'services')
 // Metric cards have a fixed height (the chart fills it) and can be made small and square.
 const GAUGE = { h: 5, minW: 2, minH: 4 }
 
-/** Default card layout per breakpoint (h omitted = height follows the content). */
+/** Default card layout per breakpoint (h omitted = height follows the content); larger screens: onScreen. */
 const CARD_DEFAULTS: Record<string, Record<CardId, Omit<DefaultItem, 'i'>>> = {
   lg: {
     // the apps on the left (desktop-grid.ts), the widgets in a column on the right
@@ -116,6 +117,15 @@ const INSTANCE_DEFAULTS: Record<InstanceKind, Record<string, Omit<DefaultItem, '
   note: below,
   plugin: below,
 }
+
+/** The default for one breakpoint. Screens above lg have the same, with the widget column at their right edge. */
+function onScreen<T extends { x: number }>(defaults: Record<string, T>, bp: string): T {
+  const own = defaults[bp]
+  if (own) return own
+  const { lg } = defaults
+  return lg!.x < 8 ? lg! : { ...lg!, x: lg!.x + PAGE_GRID.cols[bp as PageBreakpoint] - PAGE_GRID.cols.lg }
+}
+const cardDefault = (id: CardId, bp: string) => onScreen({ lg: CARD_DEFAULTS.lg![id], ...(CARD_DEFAULTS[bp] && { [bp]: CARD_DEFAULTS[bp][id] }) }, bp)
 
 const isOwnApp = (id: string) => PHONE_HOME.some((app) => ownAppId(app.id) === id)
 
@@ -242,14 +252,14 @@ function Overview() {
       return
     }
     if (isBuiltinCard(kind)) {
-      if (at) place(kind, at, CARD_DEFAULTS[bp]![kind])
+      if (at) place(kind, at, cardDefault(kind, bp))
       setHidden(kind, false)
       if (!at) setCatalog(false)
       return
     }
     try {
       const w = await api<WidgetInstance>('/api/layout/widgets', { body: { kind, config: defaultConfig(kind) } })
-      if (at) place(w.id, at, INSTANCE_DEFAULTS[kind][bp]!)
+      if (at) place(w.id, at, onScreen(INSTANCE_DEFAULTS[kind], bp))
       setLayout((l) => ({ ...l, widgets: [...l.widgets, w] }))
       // dragged out of the gallery: it stays open for the next one
       if (!at || WIDGETS[w.kind].configurable) setCatalog(false)
@@ -292,14 +302,14 @@ function Overview() {
       defaults: (bp) => [
         ...groupDefaults(groups, layout.folders, bp as PageBreakpoint),
         ...ownAppDefaults(groups, layout.folders, bp as PageBreakpoint),
-        ...visible.map((id) => ({ i: id, ...CARD_DEFAULTS[bp]![id] })),
-        ...layout.widgets.map((w) => ({ i: w.id, ...INSTANCE_DEFAULTS[w.kind][bp]! })),
+        ...visible.map((id) => ({ i: id, ...cardDefault(id, bp) })),
+        ...layout.widgets.map((w) => ({ i: w.id, ...onScreen(INSTANCE_DEFAULTS[w.kind], bp) })),
       ],
     }),
     [shape],
   )
   // biome-ignore lint/correctness/useExhaustiveDependencies: see pageSpec
-  const pageSaved = useMemo(() => savedPage(layout.layouts.page, groups, layout.folders), [layout.layouts.page, shape])
+  const pageSaved = useMemo(() => savedPage(layout.layouts.page, groups, layout.folders, shownIds), [layout.layouts.page, shape])
 
   const apps = useApps({
     groups,
@@ -389,7 +399,7 @@ function Overview() {
         label: app.label(),
         items: [
           { label: m.overview_menu_open(), onSelect: () => void navigate({ to: app.sections[0].to }) },
-          { label: m.overview_menu_arrange(), onSelect: () => setEditMode(true) },
+          { label: m.overview_edit_edit(), onSelect: () => setEditMode(true) },
         ],
       }
     if (el.closest('a, button, dialog, [role=dialog], .topbar, .dock, .editbar') && !el.closest('.card-handle')) return undefined
@@ -452,6 +462,7 @@ function Overview() {
         gridRef={grid}
         spec={pageSpec}
         ssrBreakpoint="lg"
+        ssrWide={WIDE}
         items={shownIds.map((id) => ({ i: id, node: nodes[id] }))}
         saved={pageSaved}
         editing={editing}

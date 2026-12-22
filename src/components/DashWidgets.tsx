@@ -30,10 +30,13 @@ function Head({ title, children }: { title: string; children?: React.ReactNode }
   )
 }
 
+/** The last answers, so a widget is complete at once when the start page is opened again. Only filled in the browser. */
+const answers = new Map<string, unknown>()
+
 /** GET JSON, again whenever a job ends (and every `everyMs` if given). */
 function useJson<T>(url: string, everyMs?: number) {
   const { finished } = useJobs()
-  const [data, setData] = useState<T | null>(null)
+  const [data, setData] = useState((answers.get(url) as T | undefined) ?? null)
   const [error, setError] = useState('')
   // biome-ignore lint/correctness/useExhaustiveDependencies: reload when a job finishes
   useEffect(() => {
@@ -43,6 +46,7 @@ function useJson<T>(url: string, everyMs?: number) {
         .then(async (r) => {
           const d = (await r.json()) as T & { error?: string }
           if (!r.ok) throw new Error(d.error ?? m.common_http({ status: r.status }))
+          answers.set(url, d)
           if (!stop) {
             setData(d)
             setError('')
@@ -504,14 +508,16 @@ export function LinksWidget({ config }: { config: LinksConfig }) {
 
 /** A plugin's widget: the server fetches its data on the plugin's interval; this draws the rows. */
 export function PluginWidgetView({ config, title }: { config: PluginWidgetConfig; title: string }) {
-  const [data, setData] = useState<PluginData | null>(null)
+  const url = `/api/plugins/data?plugin=${encodeURIComponent(config.plugin)}&widget=${encodeURIComponent(config.widget)}`
+  const [data, setData] = useState((answers.get(url) as PluginData | undefined) ?? null)
   const [error, setError] = useState('')
   useEffect(() => {
     if (!config.plugin || !config.widget) return
     let stop = false
     const load = () =>
-      api<PluginData>(`/api/plugins/data?plugin=${encodeURIComponent(config.plugin)}&widget=${encodeURIComponent(config.widget)}`, { method: 'GET' })
+      api<PluginData>(url, { method: 'GET' })
         .then((d) => {
+          answers.set(url, d)
           if (stop) return
           setData(d)
           setError('')
@@ -523,7 +529,7 @@ export function PluginWidgetView({ config, title }: { config: PluginWidgetConfig
       stop = true
       clearInterval(t)
     }
-  }, [config.plugin, config.widget])
+  }, [url, config.plugin, config.widget])
   return (
     <section className="flex flex-col gap-2 p-[18px]" aria-label={title} data-testid="plugin-widget">
       <div className="flex items-center gap-2">

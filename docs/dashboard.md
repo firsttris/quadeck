@@ -47,16 +47,17 @@ automation, …); everything else lands in *Apps*, manual links in *Links*.
 
 ### App tiles
 
-An app is its icon: the name below it, the address small, no frame until the pointer is on it. A
+An app is its icon with the name below it, no frame until the pointer is on it. A
 dot on the icon means something is wrong and says what on hover: red when the container is
 stopped or its health check fails, yellow when the container runs but its address does not
 answer. A healthy app has no dot. A right click (on a phone: hold it) opens its menu: open, edit,
-size, move, hide.
+move, hide.
 
 The tiles keep about the same width on every screen: a wider group gets more columns (up to 18),
 not wider tiles. The icon size also sets that width, so *Small* makes a denser grid. Each number
 of columns keeps its own arrangement; one you have not arranged yet starts with the order of the
-widest one you did. Moving a tile can leave a hole, because tiles only move up by themselves:
+widest one you did. A tile you drag trades places: the others move aside, to the left or right.
+Moving one to an empty spot can leave a hole, because tiles only move up by themselves:
 **Close gaps** (*Customize › View*) moves every tile left and up into the holes, in reading order.
 
 The page *Services & links* of earlier versions is gone; `/services` leads to
@@ -163,7 +164,7 @@ Shift + right click still opens the browser's own menu.
 **Customize** in the top bar (or `E`, or *Edit the overview* in the command palette) is for moving
 things. Nothing shifts when it starts; every widget and app gets a small ×, and a bar above the dock
 has **Widget**, **Link**, **View** (wallpaper, icon size, hidden apps, close gaps, reset) and
-**Done**.
+**Done**, which is also where *Customize* was in the top bar.
 
 - **Groups** are as wide as their apps need, so small ones lie side by side. Drag a group by its
   name; its width can be changed, its height follows its apps. A click on the name renames it.
@@ -178,7 +179,10 @@ has **Widget**, **Link**, **View** (wallpaper, icon size, hidden apps, close gap
   the history chart fills whatever height they have.
 
 The layout is stored per screen width (desktop from 960 px content width with 12 columns, tablet
-with 6, phone with 4) in SQLite. Metric widgets start at a fixed height; the others size their
+with 6, phone with 4) in SQLite. Large screens get more columns, 14 from 1760 px up to 28 from
+3600 px, so the desktop reaches both edges and nothing gets wider. One you have not arranged yet
+starts with the arrangement of the next smaller screen: apps stay on the left, the widgets go to
+the right edge. Metric widgets start at a fixed height; the others size their
 height to their content until you resize them yourself. **Reset to auto layout** restores the default
 positions and the icon size, opens folders and brings hidden groups and removed built-in widgets
 back; widgets added from the catalog stay, with their content. Layouts of earlier versions carry

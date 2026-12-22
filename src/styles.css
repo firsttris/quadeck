@@ -64,6 +64,8 @@
      on phones the sections are a second row in that header */
   html {
     scroll-padding: 124px 0 104px;
+    /* the scrollbar always has its room: nothing moves sideways between a short page and a long one */
+    scrollbar-gutter: stable;
   }
   body {
     margin: 0;
@@ -258,6 +260,10 @@
     .page {
       padding-inline: 28px;
     }
+  }
+  /* the start page uses the whole screen */
+  .shell:not([data-open]) .page {
+    max-width: none;
   }
   .topbar {
     position: sticky;
@@ -834,7 +840,6 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     gap: 6px;
     padding: 4px 6px 8px;
     border: 1px solid transparent;
@@ -854,6 +859,13 @@
   .apptile:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+  /* An icon beside groups: as far down as the apps in them, below their name (10 + 20 + 6). */
+  [data-breakpoint]:not([data-breakpoint='phone']) > .react-grid-layout > .block .lone {
+    padding-top: 36px;
+  }
+  [data-breakpoint]:not([data-breakpoint='phone']) > .react-grid-layout > .block .lone > * {
+    height: var(--tile);
   }
   /* four side by side on a phone: the whole width for the name */
   [data-breakpoint='phone'] .apptile {
@@ -1106,6 +1118,10 @@
   border-radius: 14px;
   opacity: 1;
 }
+.still .react-grid-layout,
+.still .react-grid-item {
+  transition: none;
+}
 .react-grid-item > .react-resizable-handle {
   z-index: 5;
 }
@@ -1147,6 +1163,47 @@
     grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     grid-auto-rows: minmax(var(--row), auto);
     gap: var(--gap);
+  }
+  .ssr-grid > * {
+    grid-column: var(--column);
+    grid-row: var(--place);
+  }
+}
+/* PAGE_GRID in lib/desktop-grid.ts plus the page's padding. Only the page's own grid (.wide): the grids of the groups in it inherit its variables. */
+@media (min-width: 1816px) {
+  .ssr-grid.wide {
+    grid-template-columns: repeat(var(--cols-xl, var(--cols)), minmax(0, 1fr));
+  }
+  .ssr-grid.wide > * {
+    grid-column: var(--column-xl, var(--column));
+    grid-row: var(--place-xl, var(--place));
+  }
+}
+@media (min-width: 2256px) {
+  .ssr-grid.wide {
+    grid-template-columns: repeat(var(--cols-xxl, var(--cols)), minmax(0, 1fr));
+  }
+  .ssr-grid.wide > * {
+    grid-column: var(--column-xxl, var(--column));
+    grid-row: var(--place-xxl, var(--place));
+  }
+}
+@media (min-width: 3056px) {
+  .ssr-grid.wide {
+    grid-template-columns: repeat(var(--cols-xxxl, var(--cols)), minmax(0, 1fr));
+  }
+  .ssr-grid.wide > * {
+    grid-column: var(--column-xxxl, var(--column));
+    grid-row: var(--place-xxxl, var(--place));
+  }
+}
+@media (min-width: 3656px) {
+  .ssr-grid.wide {
+    grid-template-columns: repeat(var(--cols-ultra, var(--cols)), minmax(0, 1fr));
+  }
+  .ssr-grid.wide > * {
+    grid-column: var(--column-ultra, var(--column));
+    grid-row: var(--place-ultra, var(--place));
   }
 }
 

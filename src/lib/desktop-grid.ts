@@ -8,12 +8,25 @@ import type { ServiceGroup } from '~/shared/types'
 import { ownAppId, PHONE_HOME } from './apps'
 import { packTiles } from './tile-grid'
 
-/** Phones have four columns: single apps and folders side by side, everything else across. */
-export const PAGE_GRID = { breakpoints: { lg: 960, md: 640, phone: 0 }, cols: { lg: 12, md: 6, phone: 4 }, rowHeight: 20, margin: [16, 16] as [number, number] }
+/**
+ * Phones have four columns: single apps and folders side by side, everything else across. Large
+ * screens get more columns, so a column stays about as wide as on a laptop (the widths are also in
+ * styles.css, .ssr-grid).
+ */
+export const PAGE_GRID = {
+  breakpoints: { ultra: 3600, xxxl: 3000, xxl: 2200, xl: 1760, lg: 960, md: 640, phone: 0 },
+  cols: { ultra: 28, xxxl: 24, xxl: 18, xl: 14, lg: 12, md: 6, phone: 4 },
+  rowHeight: 20,
+  margin: [16, 16] as [number, number],
+}
+/** The breakpoints above lg, from narrow to wide. */
+export const WIDE = ['xl', 'xxl', 'xxxl', 'ultra'] as const
 export type PageBreakpoint = keyof typeof PAGE_GRID.cols
 
 /** Rows of a single app or a folder: the icon and its name. */
 export const ICON_ROWS = 4
+/** Next to groups an icon is as tall as a group with one row, so both line up (phones have no such rows). */
+const iconRows = (bp: PageBreakpoint) => (bp === 'phone' ? ICON_ROWS : ICON_ROWS + 1)
 
 interface Area {
   x: number
@@ -21,7 +34,7 @@ interface Area {
   w: number
 }
 /** Where the apps go by default; the widgets keep to the rest (CARD_DEFAULTS). */
-const APPS_AREA: Record<PageBreakpoint, Area> = { lg: { x: 0, y: 0, w: 8 }, md: { x: 0, y: 12, w: 6 }, phone: { x: 0, y: 0, w: 4 } }
+const appsArea = (bp: PageBreakpoint): Area => (bp === 'phone' ? { x: 0, y: 0, w: 4 } : bp === 'md' ? { x: 0, y: 12, w: 6 } : { x: 0, y: 0, w: PAGE_GRID.cols[bp] - 4 })
 
 /** A group is as wide as its apps need, at most half of the area: small groups lie side by side. */
 function groupWidth(apps: number, area: number): number {
@@ -47,10 +60,10 @@ export function placeGroups(groups: ServiceGroup[], folders: string[], area: Are
 
 /** Default blocks of the groups on one breakpoint. */
 export function groupDefaults(groups: ServiceGroup[], folders: string[], bp: PageBreakpoint): DefaultItem[] {
-  const placed = placeGroups(groups, folders, APPS_AREA[bp])
+  const placed = placeGroups(groups, folders, appsArea(bp))
   return groups.map((g, n) => {
     const { i, x, y, w } = placed[n]!
-    return blockKind(g, folders) === 'icon' ? { i, x, y, w, h: ICON_ROWS, minW: 1, minH: ICON_ROWS, maxW: 4 } : { i, x, y, w, minW: 2, minH: 3, autoHeight: true }
+    return blockKind(g, folders) === 'icon' ? { i, x, y, w, h: iconRows(bp), minH: iconRows(bp), fixedSize: true } : { i, x, y, w, minW: 2, minH: 3, autoHeight: true }
   })
 }
 
@@ -74,9 +87,9 @@ const icons = (groups: ServiceGroup[], folders: string[]) => {
 
 export function ownAppDefaults(groups: ServiceGroup[], folders: string[], bp: PageBreakpoint): DefaultItem[] {
   if (bp !== 'phone') return []
-  const blocks = placeGroups(groups, folders, APPS_AREA.phone)
+  const blocks = placeGroups(groups, folders, appsArea('phone'))
   // 49: below the groups, above the widgets
-  return ownApps(blocks, icons(groups, folders), [], 49).map((it) => ({ ...it, minW: 1, minH: ICON_ROWS, maxW: 4 }))
+  return ownApps(blocks, icons(groups, folders), [], 49).map((it) => ({ ...it, minH: ICON_ROWS, fixedSize: true }))
 }
 
 /** A phone layout saved before these apps were on the start page gets them after its last group. */
@@ -104,11 +117,24 @@ function nothingBeside(block: GridItem, items: GridItem[], start = 0): boolean {
 }
 
 /**
- * Saved positions as this version uses them. Before, all apps were one card ("services"): the groups
- * then start inside its area, so the widgets around it stay where they were. Phones had one column
- * ("xs"): the same order, across all four.
+ * A layout on a screen with more columns. Apps on the left stay there and the widgets beside them go
+ * to the right edge; when the two are not side by side, everything stays together in the middle.
  */
-export function savedPage(saved: Record<string, GridItem[]>, groups: ServiceGroup[], folders: string[]): Record<string, GridItem[]> {
+export function widen(items: GridItem[], from: number, to: number): GridItem[] {
+  const isApp = (it: GridItem) => isGroupId(it.i)
+  const apps = Math.max(0, ...items.filter(isApp).map((it) => it.x + it.w))
+  const widgets = Math.min(from, ...items.filter((it) => !isApp(it)).map((it) => it.x))
+  const move = (it: GridItem) => (apps > widgets ? (to - from) / 2 : isApp(it) ? 0 : to - from)
+  return items.map((it) => ({ ...it, x: it.x + move(it) }))
+}
+
+/**
+ * Saved positions as this version uses them. Large screens nobody has arranged yet start with the
+ * next smaller one. Before, all apps were one card ("services"): the groups
+ * then start inside its area, so the widgets around it stay where they were. Phones had one column
+ * ("xs"): the same order, across all four. `shownIds`: what is on the page (without it: every widget).
+ */
+export function savedPage(saved: Record<string, GridItem[]>, groups: ServiceGroup[], folders: string[], shownIds?: string[]): Record<string, GridItem[]> {
   const out: Record<string, GridItem[]> = {}
   for (const bp of Object.keys(PAGE_GRID.cols) as PageBreakpoint[]) {
     const own = saved[bp] ?? []
@@ -116,7 +142,23 @@ export function savedPage(saved: Record<string, GridItem[]>, groups: ServiceGrou
     const card = items.find((it) => it.i === 'services')
     const rest = items.filter((it) => it.i !== 'services')
     const page = card && !rest.some((it) => isGroupId(it.i)) ? [...placeGroups(groups, folders, card).map((it) => ({ ...it, h: 0 })), ...rest] : rest
-    out[bp] = bp === 'phone' ? withOwnApps(page, groups, folders) : page
+    // Icons had a size once: they are one cell now
+    const isIcon = icons(groups, folders)
+    const sized = page.map((it) => (isIcon(it.i) || PHONE_HOME.some((app) => it.i === ownAppId(app.id)) ? { ...it, w: 1, h: ICON_ROWS } : it))
+    out[bp] = bp === 'phone' ? withOwnApps(sized, groups, folders) : sized
+  }
+  let base: PageBreakpoint = 'lg'
+  for (const bp of WIDE) {
+    if (out[bp]!.length) base = bp
+    else {
+      // places of groups and widgets that are gone or hidden are still stored, but nothing lies there
+      const shown = new Set(groups.map((g) => groupId(g.name)))
+      out[bp] = widen(
+        out[base]!.filter((it) => (isGroupId(it.i) ? shown.has(it.i) : !shownIds || shownIds.includes(it.i))),
+        PAGE_GRID.cols[base],
+        PAGE_GRID.cols[bp],
+      )
+    }
   }
   return out
 }

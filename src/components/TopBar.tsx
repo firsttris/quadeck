@@ -53,19 +53,20 @@ export function TopBar({ start, onSearch }: { start: boolean; onSearch: () => vo
   )
 }
 
-/** Start page only: customize it. Phones show just the icon; while customizing, the bar above the dock ends it. */
+/** Start page only: customize it, and in the same place done with it. Phones show just the icon. */
 function EditButton() {
   const editing = useEditMode()
+  const label = editing ? m.overview_edit_done() : m.overview_edit_edit()
   return (
     <button
       type="button"
-      className={`btn sm max-md:!size-9 max-md:!p-0 max-md:justify-center ${editing ? 'invisible' : ''}`}
+      className={`btn sm max-md:!size-9 max-md:!p-0 max-md:justify-center ${editing ? 'primary' : ''}`}
       onClick={toggleEditMode}
-      aria-label={m.overview_edit_edit()}
+      aria-label={label}
       title={m.overview_edit_toggleTitle()}
     >
-      <Glyph name="edit" size={14} strokeWidth={2} />
-      <span className="max-md:hidden">{m.overview_edit_edit()}</span>
+      <Glyph name={editing ? 'check' : 'edit'} size={14} strokeWidth={2} />
+      <span className="max-md:hidden">{label}</span>
     </button>
   )
 }
