@@ -20,7 +20,7 @@ export function ServiceIcon({ s, size = 'md' }: { s: Service; size?: IconSize })
   const [failedSrc, setFailedSrc] = useState<string>()
   const failed = !!src && failedSrc === src
   const z = SIZES[size]
-  // a dark tile with a hint of the app's color: any icon stays visible on any wallpaper
+  // a dark tile with a hint of the app's color, the same on any wallpaper
   const style = { color: s.color, background: `linear-gradient(${s.color}2e, ${s.color}14), var(--color-panel)`, boxShadow: `inset 0 0 0 1px ${s.color}45, 0 6px 16px rgb(0 0 0 / 0.35)` }
   return (
     <span className={`flex shrink-0 items-center justify-center ${z.box}`} style={style} data-icon={s.icon.kind === 'dash' ? s.icon.slug : undefined} data-size={size}>
@@ -30,7 +30,8 @@ export function ServiceIcon({ s, size = 'md' }: { s: Service; size?: IconSize })
           alt=""
           width={z.px}
           height={z.px}
-          className="object-contain"
+          // the light edge keeps black logos visible on the dark tile
+          className="object-contain drop-shadow-[0_0_1.5px_rgb(255_255_255/0.75)]"
           style={{ width: z.px, height: z.px }}
           onError={() => setFailedSrc(src)}
           // The image may already have failed before hydration attached onError.

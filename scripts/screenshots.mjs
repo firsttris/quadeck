@@ -59,7 +59,13 @@ await p
 await wait(500)
 const shot = async (name, opts = {}) => {
   await wait(opts.wait ?? 1500)
-  await p.screenshot({ path: `${OUT}/screenshot-${name}.png`, fullPage: !!opts.full, clip: opts.clip })
+  // a whole page: a window as tall as the page, so the dock is at its end and not in the middle
+  if (opts.full) {
+    await p.setViewportSize({ width: 1440, height: await p.evaluate(() => document.documentElement.scrollHeight) })
+    await wait(500)
+  }
+  await p.screenshot({ path: `${OUT}/screenshot-${name}.png`, clip: opts.clip })
+  if (opts.full) await p.setViewportSize({ width: 1440, height: 900 })
   console.log('shot', name)
 }
 await p.goto(`${base}/`)
