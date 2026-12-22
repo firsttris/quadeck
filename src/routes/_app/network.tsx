@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import { Devices } from '~/components/Devices'
-import { PageHeader } from '~/components/PageHeader'
 import { PageTabs } from '~/components/PageTabs'
 import { ReverseProxy } from '~/components/ReverseProxy'
 import { SpeedTest } from '~/components/SpeedTest'
@@ -59,7 +58,7 @@ function NetworkPage() {
   ]
   return (
     <>
-      <PageHeader title={m.network_title()} subtitle={m.network_subtitle()} />
+      <h1 className="sr-only">{m.network_title()}</h1>
       <PageTabs label={m.network_area()} current={tab} tabs={tabs.map(([k, label, n]) => ({ key: k, label, count: n, link: { to: '/network', search: k === 'interfaces' ? {} : { tab: k } } }))} />
       {tab === 'proxy' && <ReverseProxy />}
       {tab === 'speed' && <SpeedTest />}

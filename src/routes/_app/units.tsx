@@ -4,7 +4,6 @@ import { actionBusyLabel, useActions } from '~/components/Actions'
 import { BusyButton } from '~/components/Busy'
 import { ContainerUsageView } from '~/components/ContainerUsage'
 import { Glyph } from '~/components/Glyph'
-import { PageHeader } from '~/components/PageHeader'
 import { PageTabs } from '~/components/PageTabs'
 import { RemoveQuadletDialog } from '~/components/QuadletEditor'
 import { type MenuItem, RowMenu } from '~/components/RowMenu'
@@ -48,9 +47,18 @@ function Services() {
   ]
   return (
     <>
-      <PageHeader title={m.units_title()} subtitle={m.units_subtitle()}>
+      <h1 className="sr-only">{m.units_title()}</h1>
+      <PageTabs
+        label={m.units_tabs()}
+        current={usage ? 'usage' : 'list'}
+        tabs={[
+          { key: 'list', label: m.units_tab_list(), count: rows.length, link: { to: '/units', search: {} } },
+          ...(snapshot.containers.length ? [{ key: 'usage', label: m.usage_tab(), link: { to: '/units' as const, search: { view: 'usage' as const } } }] : []),
+        ]}
+      >
         <Link to="/quadlets" className="btn sm">
-          {m.units_quadletFiles()}
+          <Glyph name="file" size={14} />
+          <span className="max-sm:sr-only">{m.units_quadletFiles()}</span>
         </Link>
         {!readonly && (
           <RowMenu
@@ -60,20 +68,12 @@ function Services() {
             trigger={
               <>
                 <Glyph name="plus" size={14} strokeWidth={2} />
-                {m.units_newService()}
+                <span className="max-sm:sr-only">{m.units_newService()}</span>
               </>
             }
           />
         )}
-      </PageHeader>
-      <PageTabs
-        label={m.units_tabs()}
-        current={usage ? 'usage' : 'list'}
-        tabs={[
-          { key: 'list', label: m.units_tab_list(), count: rows.length, link: { to: '/units', search: {} } },
-          ...(snapshot.containers.length ? [{ key: 'usage', label: m.usage_tab(), link: { to: '/units' as const, search: { view: 'usage' as const } } }] : []),
-        ]}
-      />
+      </PageTabs>
       {snapshot.sources.systemd.error && (
         <p className="m-0 text-[13px] text-warn-fg">
           {m.units_systemdDown()} {snapshot.sources.systemd.error}
@@ -88,7 +88,7 @@ function Services() {
         <ContainerUsageView open={container} />
       ) : (
         <>
-          <div role="group" aria-label={m.units_filter()} className="flex flex-wrap items-center gap-1.5">
+          <div role="group" aria-label={m.units_filter()} className="chiprow">
             {filters().map(([k, label]) => (
               <Link key={k} to="/units" search={k === 'all' ? {} : { filter: k }} className="seg" activeOptions={{ exact: true }} aria-current={filter === k ? 'page' : undefined}>
                 {label}

@@ -23,7 +23,7 @@ import { useToast } from './Toast'
 
 function Head({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-2 in-[.editing]:pr-16">
+    <div className="flex items-center gap-2">
       <h2 className="h2 min-w-0 grow truncate">{title}</h2>
       {children}
     </div>

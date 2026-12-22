@@ -78,6 +78,13 @@ export function setGroup(key: string, group: string) {
     .run()
 }
 
+/** Several apps change their group at once (rename or dissolve a group): all of them or none. */
+export function setGroups(moves: { key: string; group: string }[]) {
+  db().transaction(() => {
+    for (const { key, group } of moves) setGroup(key, group)
+  })
+}
+
 export function deleteOverride(key: string) {
   db().delete(schema.serviceOverrides).where(eq(schema.serviceOverrides.serviceKey, key)).run()
 }

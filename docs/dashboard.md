@@ -50,14 +50,14 @@ automation, …); everything else lands in *Apps*, manual links in *Links*.
 An app is its icon: the name below it, the address small, no frame until the pointer is on it. A
 dot on the icon means something is wrong and says what on hover: red when the container is
 stopped or its health check fails, yellow when the container runs but its address does not
-answer. A healthy app has no dot. *Customize* (or `E`) moves, resizes and regroups tiles and
-sets the icon size.
+answer. A healthy app has no dot. A right click (on a phone: hold it) opens its menu: open, edit,
+size, move, hide.
 
-The tiles keep about the same width on every screen: a wider card gets more columns (up to 18),
+The tiles keep about the same width on every screen: a wider group gets more columns (up to 18),
 not wider tiles. The icon size also sets that width, so *Small* makes a denser grid. Each number
 of columns keeps its own arrangement; one you have not arranged yet starts with the order of the
 widest one you did. Moving a tile can leave a hole, because tiles only move up by themselves:
-**Close gaps** (in *Customize*) moves every tile left and up into the holes, in reading order.
+**Close gaps** (*Customize › View*) moves every tile left and up into the holes, in reading order.
 
 The page *Services & links* of earlier versions is gone; `/services` leads to
 the start page.
@@ -65,15 +65,15 @@ the start page.
 ### Manual links
 
 Devices without a Quadlet (router, printer, another host, a NAS) are added with **Add link**
-on the services card: name, URL, group, icon (with the same search over dashboard-icons as when editing) and whether the URL is health-checked. They live in
-the same card as the discovered services and are edited in the same dialog.
+(*Customize › Link*, or a right click on the wallpaper): name, URL, group, icon (with the same search over dashboard-icons as when editing) and whether the URL is health-checked. They lie
+between the discovered services and are edited in the same dialog.
 
 ### Editing a service
 
-In edit mode (**Customize** or the `E` key) a click on a tile opens **Edit <name>**: name,
+**Edit** in the menu of an app (or a click on it while customizing) opens **Edit <name>**: name,
 group, URL and icon (with a search over the dashboard-icons collection) override the discovery,
 empty fields follow it. Tiles can be pinned (always first in their group) and hidden; hidden
-services are listed in the edit bar so they can be shown again.
+services are listed under *Customize › View* so they can be shown again.
 
 ### Icons
 
@@ -84,7 +84,7 @@ after the first load. Without a hit, the favicon of the service is used, then a 
 glyph. `quadeck.icon=glyph:name` forces one of the built-in glyphs. An icon picked in the UI shows
 right away, also when the automatic one could not be loaded.
 
-**Icon size** (Small, Medium, Large) sits in the header of the services card in edit mode and
+**Icon size** (Small, Medium, Large) is in *Customize › View* and in the menu of the wallpaper and
 applies to all tiles at once; the tiles grow with it so name and host keep their room. It is
 stored with the layout, and *Reset to auto layout* sets it back to Medium.
 
@@ -145,42 +145,55 @@ The next six active timers with their schedule in plain words and the time until
 red dot means the last run of the triggered service failed. **All** opens the timer editor on the
 [units page](systemd.md#timers).
 
-## Layout editing
+## Arranging the start page
 
-The start page starts with a finished layout. The apps lie directly on the
-wallpaper, without a frame; the widgets are cards on it. **Customize** in the top bar
-(or `E`, or *Edit the overview* in the command palette) edits it on two levels:
+The start page works like a desktop. Apps, groups, folders and widgets lie in one grid and can go
+anywhere in it. A **right click** (on a phone: hold for half a second) on anything shows what can be
+done with it:
 
-- **Widgets** (CPU, RAM, temperature, network, GPU, power, services, storage, timers, shares and
-  the ones added from the catalog): drag by the handle, resize at the bottom-right corner, remove
-  with ×. The metric widgets (CPU, RAM, temperature, network, GPU, power) can be made as small as
-  two columns and square: the ring and the text get more compact in narrow widgets, and the history
-  chart fills whatever height the widget has.
-- **Tiles** inside the services: move and resize within their group, for example Jellyfin
-  as a 2×2 tile. The group of a tile is set by the `quadeck.group` label or the override.
-  **Dragging a tile onto another group** moves it there: the target group is outlined while you
-  drag, and only the group is saved (for a detected service as its override, for your own link in
-  the link itself; name, URL and icon stay as they are). **Reset to automatic** in the tile's
-  dialog brings a detected service back to its detected group. New groups are still made by typing
-  a name into the group field of the dialog.
+| On | |
+|---|---|
+| an app | open, edit, size (normal, wide, large), move to another group, to a new one or by itself onto the desktop, hide |
+| the name of a group | rename, show as folder, dissolve, hide |
+| a widget | settings, move and resize, remove |
+| the wallpaper | add a widget or a link, wallpaper, icon size, close gaps, customize |
+
+Shift + right click still opens the browser's own menu.
+
+**Customize** in the top bar (or `E`, or *Edit the overview* in the command palette) is for moving
+things. Nothing shifts when it starts; every widget and app gets a small ×, and a bar above the dock
+has **Widget**, **Link**, **View** (wallpaper, icon size, hidden apps, close gaps, reset) and
+**Done**.
+
+- **Groups** are as wide as their apps need, so small ones lie side by side. Drag a group by its
+  name; its width can be changed, its height follows its apps. A click on the name renames it.
+- **Folders**: a group can be shown as one icon that opens. It stays the same group.
+- **Apps** move within their group, onto another group (it lights up), or out of it onto the
+  wallpaper, where they lie by themselves. One such app dropped onto another makes a new group.
+  Only the group is saved (for a detected service as its override, for your own link in the link
+  itself). **Reset to automatic** in the app's dialog brings a detected service back to the group
+  from its `quadeck.group` label.
+- **Widgets** are dragged anywhere on them (on touch screens by their grip, so a finger still scrolls) and resized at the bottom-right corner. The metric
+  widgets (CPU, RAM, temperature, network, GPU, power) can be as small as two columns and square;
+  the history chart fills whatever height they have.
 
 The layout is stored per screen width (desktop from 960 px content width with 12 columns, tablet
-with 6, phone with 1) in SQLite. Metric widgets start at a fixed height; the others size their
-height to their content until you resize them yourself. The services always grow with their
-tiles – only their width can be changed – so the page has one scrollbar instead of a second one
-inside the card. **Reset to auto layout** restores the
-default positions and the icon size and brings removed built-in widgets back; widgets added from the catalog stay,
-with their content.
+with 6, phone with 4) in SQLite. Metric widgets start at a fixed height; the others size their
+height to their content until you resize them yourself. **Reset to auto layout** restores the default
+positions and the icon size, opens folders and brings hidden groups and removed built-in widgets
+back; widgets added from the catalog stay, with their content. Layouts of earlier versions carry
+over: the groups start where the apps card was.
 
 ### Adding widgets
 
 <img src="screenshot-widgets.png" alt="The widget catalog: categories, search, every widget with what it shows, which are already on the overview, and Add buttons" width="900">
 
-**Add widget** (in the edit bar and below the widgets) opens the catalog: every widget with what it
-shows, by category (system, storage, containers and services, network, other) and with a search.
+**Add widget** (*Customize › Widget*, or a right click on the wallpaper) opens the gallery beside the
+desktop, on phones at the bottom: every widget with what it shows, by category (system, storage, containers and services, network, other) and with a search.
 Built-in widgets that are already on the overview are marked; a removed one comes back from here.
 Widgets marked **MULTIPLE** can be added more than once, each with its own settings (⚙ in edit
-mode). A new widget lands below the others on every screen width; position and size are kept per
+mode). **+** puts a widget below the others; on a computer it can also be dragged to where it should
+go. Position and size are kept per
 width.
 
 | Widget | Shows | |

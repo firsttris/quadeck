@@ -7,8 +7,8 @@ import { TERMINAL_COMMANDS, type TerminalCommand } from '~/shared/job-diagnosis'
 import { ctrlKey, IDLE_MINUTES, type IdleMinutes, KEYS, type TerminalInfo, type TerminalSettings } from '~/shared/terminal'
 import { useActions } from './Actions'
 import { BusyButton, useBusy } from './Busy'
+import { Glyph } from './Glyph'
 import { Modal } from './Modal'
-import { PageHeader } from './PageHeader'
 import { useToast } from './Toast'
 import { useGuardedApi } from './Unlock'
 
@@ -99,17 +99,11 @@ export function TerminalPage({ container, type }: { container?: string; type?: T
 
   return (
     <>
-      <PageHeader title={m.terminal_title()} subtitle={m.terminal_subtitle()}>
-        {state.settings.enabled && (
-          <button type="button" className="btn sm" onClick={() => setEditing(true)}>
-            {m.terminal_settings()}
-          </button>
-        )}
-      </PageHeader>
+      <h1 className="sr-only">{m.terminal_title()}</h1>
       {!state.settings.enabled ? (
         <SettingsCard settings={state.settings} readonly={readonly} onSaved={setState} />
       ) : (
-        <section className={`flex min-h-0 flex-col ${full ? 'fixed inset-0 z-50 bg-bg p-3' : ''}`} aria-label={m.terminal_title()}>
+        <section className={`flex min-h-0 flex-col ${full ? 'fixed inset-0 z-50 bg-bg p-3' : 'grow'}`} aria-label={m.terminal_title()}>
           <div role="tablist" aria-label={m.terminal_sessions()} className="flex flex-wrap items-end gap-1 border-b border-line">
             {tabs.map((t) => (
               <div
@@ -147,10 +141,15 @@ export function TerminalPage({ container, type }: { container?: string; type?: T
               <button type="button" className="btn sm" aria-pressed={full} onClick={() => setFull(!full)}>
                 {full ? m.terminal_exitFull() : m.terminal_full()}
               </button>
+              {!full && (
+                <button type="button" className="btn sm" onClick={() => setEditing(true)} aria-label={m.terminal_settings()} title={m.terminal_settings()}>
+                  <Glyph name="settings" size={14} />
+                </button>
+              )}
             </div>
           </div>
           {tabs.length === 0 ? (
-            <div className="flex flex-col items-start gap-3 rounded-b-[10px] border border-t-0 border-edge p-6">
+            <div className="flex grow flex-col items-center justify-center gap-3 rounded-b-[10px] border border-t-0 border-edge bg-well p-6">
               <p className="m-0 text-[13px] text-muted">{m.terminal_empty()}</p>
               {!readonly && (
                 <BusyButton className="btn primary" busy={opening.is('empty')} busyLabel={m.common_opening()} disabled={!!opening.busy} onClick={() => void open({ kind: 'shell' }, 'empty')}>
@@ -320,9 +319,9 @@ function TerminalView({ info, visible, font, full, type }: { info: TerminalInfo;
   }
 
   return (
-    <div className={visible ? 'flex min-h-0 flex-col' : 'hidden'} data-testid="terminal-view">
-      <div className="relative rounded-b-[10px] border border-t-0 border-edge bg-well p-2">
-        <div ref={box} className={full ? 'h-[calc(100vh-150px)]' : 'h-[60vh] min-h-[320px]'} role="group" aria-label={m.terminal_screen({ label: info.label })} />
+    <div className={visible ? 'flex min-h-0 grow flex-col' : 'hidden'} data-testid="terminal-view">
+      <div className="relative flex min-h-0 grow flex-col rounded-b-[10px] border border-t-0 border-edge bg-well p-2">
+        <div ref={box} className={`h-0 grow overflow-hidden ${full ? '' : 'min-h-[280px]'}`} role="group" aria-label={m.terminal_screen({ label: info.label })} />
         {status === 'lost' && (
           <div className="absolute inset-x-0 bottom-3 flex justify-center">
             <button type="button" className="btn sm primary" onClick={() => void connect()}>

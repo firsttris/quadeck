@@ -3,7 +3,6 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { SettingsTabs } from '~/components/AreaTabs'
 import { LangSelect } from '~/components/AuthCard'
 import { Glyph } from '~/components/Glyph'
-import { PageHeader } from '~/components/PageHeader'
 import { PasskeysDialog } from '~/components/Passkeys'
 import { Plugins } from '~/components/Plugins'
 import { ThemeSelect } from '~/components/ThemeSelect'
@@ -25,7 +24,7 @@ function SettingsPage() {
   const { tab } = Route.useSearch()
   return (
     <>
-      <PageHeader title={m.settings_title()} subtitle={m.settings_subtitle()} />
+      <h1 className="sr-only">{m.settings_title()}</h1>
       <SettingsTabs current={tab ?? 'appearance'} />
       {tab === 'plugins' ? <Plugins /> : tab === 'account' ? <Account /> : <Appearance />}
     </>

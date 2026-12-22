@@ -346,9 +346,9 @@ export function FileExplorer({ path, right, onNavigate, onTwoPanes }: { path?: s
   )
 
   return (
-    <div className={two ? 'flex flex-col gap-[18px]' : 'grid grid-cols-1 gap-[18px] lg:grid-cols-[240px_minmax(0,1fr)]'}>
+    <div className={two ? 'flex grow flex-col' : 'grid grow grid-cols-1 gap-[18px] lg:grid-cols-[240px_minmax(0,1fr)]'}>
       {!two && (
-        <section className="panel flex flex-col self-start" aria-label={m.files_explorer_roots()}>
+        <section className="panel flex flex-col self-start max-lg:hidden" aria-label={m.files_explorer_roots()}>
           <h2 className="h2 px-[18px] pt-4 pb-2">{m.files_explorer_roots()}</h2>
           {roots?.length === 0 && <p className="m-0 border-t border-line px-[18px] py-3 text-[13px] text-muted">{m.files_explorer_noRoots()}</p>}
           {roots?.map((r) => (
@@ -368,14 +368,26 @@ export function FileExplorer({ path, right, onNavigate, onTwoPanes }: { path?: s
         </section>
       )}
 
-      <section className="panel flex min-w-0 flex-col" aria-label={m.files_explorer_folderContent()} onKeyDown={onKey}>
+      <section className={`panel flex min-w-0 flex-col ${two ? 'grow' : ''}`} aria-label={m.files_explorer_folderContent()} onKeyDown={onKey}>
         <div className="flex flex-wrap items-center gap-2 px-[18px] pt-4 pb-2">
           {two ? (
             <span className="grow text-[13px] text-subtle">
               {pane.selected.size ? m.files_two_selection({ n: pane.selected.size, side: side === 'left' ? m.files_two_leftShort() : m.files_two_rightShort() }) : m.files_two_intro()}
             </span>
           ) : (
-            <Crumbs pane={pane} onNavigate={(to) => go(to)} className="grow" />
+            <div className="flex min-w-0 grow items-center gap-2">
+              {/* narrow screens: the areas as a list to pick from, not as a panel above the files */}
+              {(roots?.length ?? 0) > 1 && (
+                <select className="field !w-auto !py-1 text-[12px] lg:hidden" aria-label={m.files_two_area()} value={pane.root} onChange={(e) => go(e.target.value)}>
+                  {roots?.map((r) => (
+                    <option key={r.path} value={r.path}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <Crumbs pane={pane} onNavigate={(to) => go(to)} className="grow" picker={(roots?.length ?? 0) > 1} />
+            </div>
           )}
           <label className="flex items-center gap-1.5 text-[12px] text-muted">
             <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} /> {m.files_explorer_hidden()}
@@ -397,32 +409,39 @@ export function FileExplorer({ path, right, onNavigate, onTwoPanes }: { path?: s
             <button type="button" className="btn sm" disabled={pane.cur === pane.root} onClick={() => go(parentOf(pane.cur))} aria-label={m.files_explorer_up()}>
               ↑
             </button>
-            <button type="button" className="btn sm" onClick={() => setDialog({ kind: 'mkdir' })}>
+            <button type="button" className={`btn sm ${pane.selected.size ? 'max-sm:hidden' : ''}`} onClick={() => setDialog({ kind: 'mkdir' })}>
               <Glyph name="plus" size={13} /> {m.files_explorer_newFolder()}
             </button>
-            <button type="button" className="btn sm" onClick={() => setDialog({ kind: 'mkfile' })} title={m.files_explorer_newFileKey()}>
+            <button type="button" className={`btn sm ${pane.selected.size ? 'max-sm:hidden' : ''}`} onClick={() => setDialog({ kind: 'mkfile' })} title={m.files_explorer_newFileKey()}>
               <Glyph name="file" size={13} /> {m.files_explorer_newFile()}
             </button>
-            <span className="mx-1 h-5 w-px bg-line" />
-            <button type="button" className="btn sm" disabled={!pane.selected.size} onClick={() => setClip({ mode: 'copy', paths: pane.selPaths })}>
-              {m.common_copy()}
-            </button>
-            <button type="button" className="btn sm" disabled={!pane.selected.size} onClick={() => setClip({ mode: 'cut', paths: pane.selPaths })}>
-              {m.files_explorer_cut()}
-            </button>
-            <BusyButton className="btn sm" busy={pasting.is('paste')} busyLabel={m.common_starting()} disabled={!clip || busyJobs} onClick={startPaste}>
-              {m.files_explorer_paste()}
-              {clip ? ` (${clip.paths.length})` : ''}
-            </BusyButton>
-            <button type="button" className="btn sm" disabled={pane.selected.size !== 1} onClick={renameSelected}>
-              {m.files_explorer_rename()}
-            </button>
-            <button type="button" className="btn sm" disabled={!pane.selected.size || busyJobs} onClick={() => setArchive({ kind: 'pack', dir: pane.cur, paths: pane.selPaths })}>
-              {m.files_pack_button()}
-            </button>
-            <button type="button" className="btn sm danger" disabled={!pane.selected.size || busyJobs} onClick={() => setDialog({ kind: 'delete' })}>
-              <Glyph name="trash" size={13} /> {m.common_delete()}
-            </button>
+            {clip && (
+              <BusyButton className="btn sm" busy={pasting.is('paste')} busyLabel={m.common_starting()} disabled={busyJobs} onClick={startPaste}>
+                {m.files_explorer_paste()}
+                {` (${clip.paths.length})`}
+              </BusyButton>
+            )}
+            {/* what can be done with the selection, once there is one */}
+            {pane.selected.size > 0 && (
+              <>
+                <span className="mx-1 h-5 w-px bg-line max-sm:hidden" />
+                <button type="button" className="btn sm" onClick={() => setClip({ mode: 'copy', paths: pane.selPaths })}>
+                  {m.common_copy()}
+                </button>
+                <button type="button" className="btn sm" onClick={() => setClip({ mode: 'cut', paths: pane.selPaths })}>
+                  {m.files_explorer_cut()}
+                </button>
+                <button type="button" className="btn sm" disabled={pane.selected.size !== 1} onClick={renameSelected}>
+                  {m.files_explorer_rename()}
+                </button>
+                <button type="button" className="btn sm" disabled={busyJobs} onClick={() => setArchive({ kind: 'pack', dir: pane.cur, paths: pane.selPaths })}>
+                  {m.files_pack_button()}
+                </button>
+                <button type="button" className="btn sm danger" disabled={busyJobs} onClick={() => setDialog({ kind: 'delete' })}>
+                  <Glyph name="trash" size={13} /> {m.common_delete()}
+                </button>
+              </>
+            )}
             {clip && (
               <span className="ml-auto truncate text-[12px] text-muted" data-testid="clipboard">
                 {clip.mode === 'copy' ? m.common_copied() : m.files_explorer_cutDone()}: {clip.paths.map(baseName).join(', ')}{' '}
@@ -478,7 +497,7 @@ export function FileExplorer({ path, right, onNavigate, onTwoPanes }: { path?: s
             onUnpack={(path) => unpack('left', path)}
           />
         )}
-        <div className={`border-t border-line px-[18px] py-2 text-[12px] text-muted ${two ? 'hidden sm:block' : ''}`}>
+        <div className={`mt-auto border-t border-line px-[18px] py-2 text-[12px] text-muted ${two ? 'hidden sm:block' : ''}`}>
           {!two && m.files_explorer_count({ n: pane.entries.length })}
           {!two && (pane.selected.size ? m.files_explorer_selected({ n: pane.selected.size }) : '')}
           {!two && (pane.listing?.truncated ? m.files_explorer_truncated() : '')}
@@ -557,10 +576,11 @@ export function FileExplorer({ path, right, onNavigate, onTwoPanes }: { path?: s
   )
 }
 
-function Crumbs({ pane, onNavigate, className = '' }: { pane: Pane; onNavigate: (p: string) => void; className?: string }) {
+/** `picker`: narrow screens have the areas as a list next to it, which already names the root. */
+function Crumbs({ pane, onNavigate, className = '', picker }: { pane: Pane; onNavigate: (p: string) => void; className?: string; picker?: boolean }) {
   return (
     <nav aria-label={m.common_path()} className={`flex min-w-0 flex-wrap items-center gap-1 font-mono text-[13px] ${className}`}>
-      <button type="button" className="hover:underline" onClick={() => onNavigate(pane.root)}>
+      <button type="button" className={`hover:underline ${picker ? 'max-lg:sr-only' : ''}`} onClick={() => onNavigate(pane.root)}>
         {pane.root || '…'}
       </button>
       {pane.crumbs.map((c, i) => (

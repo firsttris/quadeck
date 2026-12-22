@@ -10,8 +10,8 @@ export function AppWindow({ app, section, children }: { app: App; section: AppSe
   return (
     <div className="window">
       <div className="window-head">
-        <AppIcon id={app.id} className="size-9 shrink-0 rounded-[10px]" />
-        <span className="font-cond text-[20px] font-semibold">{app.label()}</span>
+        <AppIcon id={app.id} className="size-8 shrink-0 rounded-[9px]" />
+        <span className={`font-cond text-[19px] font-semibold ${app.sections.length > 1 ? 'max-md:sr-only' : ''}`}>{app.label()}</span>
         {app.sections.length > 1 && (
           <nav aria-label={app.label()} className="window-sections">
             {app.sections.map((s) => (

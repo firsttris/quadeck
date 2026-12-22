@@ -7,13 +7,14 @@ import { Glyph } from './Glyph'
 import { Dot, healthTone } from './Status'
 
 /** Icon and image per icon size. The icon is the tile: no box around it until hover. */
-const SIZES: Record<IconSize, { box: string; px: number; glyph: number }> = {
+const SIZES: Record<IconSize | 'mini', { box: string; px: number; glyph: number }> = {
+  mini: { box: 'size-full rounded-[28%]', px: 16, glyph: 13 },
   sm: { box: 'size-12 rounded-[13px]', px: 28, glyph: 23 },
   md: { box: 'size-16 rounded-[17px]', px: 40, glyph: 30 },
   lg: { box: 'size-20 rounded-[21px]', px: 50, glyph: 38 },
 }
 
-export function ServiceIcon({ s, size = 'md' }: { s: Service; size?: IconSize }) {
+export function ServiceIcon({ s, size = 'md' }: { s: Service; size?: IconSize | 'mini' }) {
   const src = s.icon.kind === 'dash' ? `/api/icons/${s.icon.slug}` : s.icon.kind === 'favicon' ? `/api/favicon/${encodeURIComponent(s.icon.key)}` : undefined
   // Remembers which source failed, so a newly picked icon is tried again (a plain flag kept the
   // fallback glyph until reload once the automatic favicon had failed).
@@ -52,9 +53,10 @@ const healthText = (s: Service) =>
 /**
  * An app: its icon and the name below; the address shows on hover and keyboard focus. A problem
  * shows as a dot on the icon with its reason; a healthy app has no dot. In edit mode the tile is
- * not a link, so dragging it never opens the app.
+ * not a link, so dragging it never opens the app, and has a × (`onRemove`: hide it, or delete a
+ * link). `handle`: the whole tile moves its block (an app on its own).
  */
-export function ServiceTile({ s, size = 'md', onDelete, onEdit, editing }: { s: Service; size?: IconSize; onDelete?: () => void; onEdit?: () => void; editing?: boolean }) {
+export function ServiceTile({ s, size = 'md', onRemove, onEdit, editing, handle }: { s: Service; size?: IconSize; onRemove?: () => void; onEdit?: () => void; editing?: boolean; handle?: boolean }) {
   const problem = s.health === 'warn' || s.health === 'bad'
   const body = (
     <>
@@ -69,14 +71,16 @@ export function ServiceTile({ s, size = 'md', onDelete, onEdit, editing }: { s: 
         )}
       </span>
       <span className="on-wallpaper max-w-full truncate text-[13px] font-medium">{s.name}</span>
-      <span className="on-wallpaper -mt-1 max-w-full truncate text-[11px] opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">{s.host}</span>
+      <span className="on-wallpaper pointer-events-none absolute inset-x-1 -bottom-1.5 truncate text-center text-[11px] opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+        {s.host}
+      </span>
     </>
   )
   return (
-    <div className="group relative h-full">
+    <div className="group relative h-full" data-app={s.key}>
       {editing ? (
         <div
-          className="apptile h-full cursor-grab select-none"
+          className={`apptile h-full cursor-grab ${handle ? 'card-handle' : ''}`}
           data-testid="service-tile"
           role="button"
           tabIndex={0}
@@ -96,14 +100,14 @@ export function ServiceTile({ s, size = 'md', onDelete, onEdit, editing }: { s: 
           {body}
         </a>
       )}
-      {onDelete && (
+      {editing && onRemove && (
         <button
           type="button"
-          onClick={onDelete}
-          aria-label={m.overview_tile_removeLink({ name: s.name })}
-          className="no-drag absolute top-1 right-1 hidden size-7 items-center justify-center rounded-md border border-rim bg-surface text-muted group-focus-within:flex group-hover:flex hover:text-bad-fg"
+          onClick={onRemove}
+          aria-label={s.manualId !== undefined ? m.overview_tile_removeLink({ name: s.name }) : m.overview_tile_hide({ name: s.name })}
+          className="editx no-drag absolute top-0 right-0"
         >
-          <Glyph name="trash" size={14} />
+          <Glyph name="close" size={12} strokeWidth={2.4} />
         </button>
       )}
     </div>

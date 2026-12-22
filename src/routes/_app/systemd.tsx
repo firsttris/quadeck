@@ -1,7 +1,7 @@
-import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { useActions } from '~/components/Actions'
-import { PageHeader } from '~/components/PageHeader'
+import { PageCrumbs } from '~/components/PageCrumbs'
 import { Diagnostics, TextView } from '~/components/QuadletEditor'
 import { useToast } from '~/components/Toast'
 import { UnitForm } from '~/components/UnitConfig'
@@ -80,12 +80,9 @@ function NewUnit() {
 
   return (
     <>
-      <PageHeader sub title={m.systemd_create_title()} subtitle={m.systemd_create_subtitle({ dir: UNIT_DIR })}>
-        <Link to="/units" className="btn sm">
-          {m.systemd_unit_backToUnits()}
-        </Link>
-      </PageHeader>
+      <PageCrumbs to="/units" parent={m.units_title()} current={m.systemd_create_title()} heading />
       <section className="panel flex flex-col gap-4 p-[18px]" aria-label={m.systemd_create_title()}>
+        <p className="m-0 text-[13px] text-muted">{m.systemd_create_subtitle({ dir: UNIT_DIR })}</p>
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-[12px] font-medium text-muted">
             {m.systemd_create_name()}

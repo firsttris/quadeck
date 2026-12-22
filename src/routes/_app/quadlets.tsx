@@ -1,10 +1,10 @@
-import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 import { useActions } from '~/components/Actions'
 import { BusyButton } from '~/components/Busy'
 import { Glyph } from '~/components/Glyph'
 import { Modal } from '~/components/Modal'
-import { PageHeader } from '~/components/PageHeader'
+import { PageCrumbs } from '~/components/PageCrumbs'
 import { QuadletEditor } from '~/components/QuadletEditor'
 import { Dot, unitTone } from '~/components/Status'
 import { useToast } from '~/components/Toast'
@@ -33,14 +33,7 @@ export const Route = createFileRoute('/_app/quadlets')({
 function QuadletsPage() {
   return (
     <>
-      <nav aria-label={m.service_crumbs()} className="-mb-2 flex items-center gap-1.5 text-[13px] text-muted">
-        <Link to="/units" activeOptions={{ exact: true }} className="text-subtle hover:text-fg">
-          {m.units_title()}
-        </Link>
-        <span aria-hidden="true">›</span>
-        <span className="text-fg">{m.units_quadletFiles()}</span>
-      </nav>
-      <PageHeader sub title={m.units_quadletFiles()} subtitle={m.quadlets_page_subtitle()} />
+      <PageCrumbs to="/units" parent={m.units_title()} current={m.units_quadletFiles()} heading />
       <Files />
     </>
   )
@@ -177,7 +170,7 @@ function Files() {
           }}
         />
       ) : (
-        <section className="panel flex items-center justify-center p-10 text-[13px] text-muted">{m.quadlets_list_pick()}</section>
+        <section className="panel flex items-center justify-center p-10 text-[13px] text-muted max-lg:hidden">{m.quadlets_list_pick()}</section>
       )}
 
       <NewDialog

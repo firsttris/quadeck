@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { m } from '~/paraglide/messages'
 import { HttpError } from '~/server/auth'
 import { config } from '~/server/config'
-import { checkPorts, devicesView, editDevice, forgetDevice, setDeviceSettings, wake } from '~/server/devices'
+import { checkPorts, devicesView, editDevice, forgetDevice, lastScan, setDeviceSettings, wake } from '~/server/devices'
 import { assertWritable } from '~/server/guard'
 import { authed, readJson } from '~/server/http'
 import { hub } from '~/server/hub'
@@ -16,7 +16,11 @@ let scannedAt = 0
 export const Route = createFileRoute('/api/network/devices')({
   server: {
     handlers: {
-      GET: authed(async () => Response.json(devicesView())),
+      GET: authed(async () => {
+        // Right after the first start nothing was read yet: look now instead of claiming there is no network.
+        if (!lastScan()) await hub().collectDevices()
+        return Response.json(devicesView())
+      }),
       POST: authed(async ({ request }) => {
         const b = await readJson<{
           action?: unknown

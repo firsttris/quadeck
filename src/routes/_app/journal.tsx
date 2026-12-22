@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { JournalBrowser, type SystemFilters } from '~/components/JournalBrowser'
 import { LiveJournal, PRIOS, type Prio } from '~/components/LiveJournal'
-import { PageHeader } from '~/components/PageHeader'
 import { PageTabs } from '~/components/PageTabs'
 import { m } from '~/paraglide/messages'
 import { JOURNAL_SCOPES, JOURNAL_SINCE, type JournalScope } from '~/shared/journal'
@@ -39,7 +38,7 @@ function Journal() {
   const setFilters = useCallback((f: SystemFilters) => void navigate({ search: { view: 'system', ...f, boot: f.boot && /^-?\d+$/.test(f.boot) ? Number(f.boot) : f.boot } }), [navigate])
   return (
     <>
-      <PageHeader title="Journal" subtitle={system ? m.journal_sys_subtitle() : m.journal_subtitle({ unit: search.unit ?? '', hasUnit: String(!!search.unit) })} />
+      <h1 className="sr-only">Journal</h1>
       <PageTabs
         label={m.journal_tabs()}
         current={system ? 'system' : 'live'}
