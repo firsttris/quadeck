@@ -160,6 +160,12 @@ export function JournalBrowser({ filters, onChange }: { filters: SystemFilters; 
   }, [params])
 
   const set = (patch: Partial<SystemFilters>) => onChange(patch)
+  // the fields too: what was only just typed is not in the filters yet
+  const reset = () => {
+    setText('')
+    setSource('')
+    onChange(null)
+  }
   const applySource = (raw: string) => {
     const v = raw.trim()
     if (!v) return set({ src: undefined })
@@ -274,7 +280,7 @@ export function JournalBrowser({ filters, onChange }: { filters: SystemFilters; 
           <span className="grow" />
           <div className="flex gap-2">
             {active && (
-              <button type="button" className="btn sm" onClick={() => onChange(null)}>
+              <button type="button" className="btn sm" onClick={reset}>
                 {m.journal_sys_reset()}
               </button>
             )}
@@ -335,7 +341,7 @@ export function JournalBrowser({ filters, onChange }: { filters: SystemFilters; 
           <div className="flex flex-col items-start gap-2 px-4 py-6 text-[13px] text-muted">
             <span>{m.journal_sys_empty()}</span>
             {active && (
-              <button type="button" className="btn sm" onClick={() => onChange(null)}>
+              <button type="button" className="btn sm" onClick={reset}>
                 {m.journal_sys_reset()}
               </button>
             )}
