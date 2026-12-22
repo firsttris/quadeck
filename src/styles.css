@@ -60,6 +60,16 @@
 }
 
 @layer components {
+  /* what the keyboard reaches is scrolled clear of the top bar, the window's header and the dock;
+     on phones the sections are a second row in that header */
+  html {
+    scroll-padding: 124px 0 104px;
+  }
+  @media (max-width: 767px) {
+    html {
+      scroll-padding-top: 176px;
+    }
+  }
   body {
     margin: 0;
     color: var(--color-fg);
