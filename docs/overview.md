@@ -63,7 +63,7 @@ connection, the search (**Ctrl+K**), a running job and the unlock.
 
 | Page | Group | Content |
 |---|---|---|
-| **Start** | | what needs attention, apps, gauges with history and widgets, also from [plugins](plugins.md) |
+| **Start** | | apps, gauges with history and widgets, also from [plugins](plugins.md) |
 | **Services** | Operations | every service: containers from Quadlets, system services, scheduled jobs; a page per service with overview, configuration, log and usage |
 | **Podman** | Operations | images and volumes, secrets, auto-update and Podman's configuration |
 | **Journal** | Operations | *Live*: `journalctl` following, per unit and priority; *Search the system*: the whole journal by time, boot, kernel or logins, unit or program and full text |

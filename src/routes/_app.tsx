@@ -9,6 +9,7 @@ import { ToastProvider } from '~/components/Toast'
 import { UnlockChip, UnlockProvider } from '~/components/Unlock'
 import { pickMsg } from '~/i18n'
 import { setCsrfToken } from '~/lib/api'
+import { toggleEditMode, useEditMode } from '~/lib/edit-mode'
 import { duration } from '~/lib/format'
 import { LiveProvider, useLiveState } from '~/lib/live'
 import { getInitialSnapshot } from '~/lib/server-fns'
@@ -147,12 +148,34 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
       <span className="grow" />
       <button type="button" className="searchbtn" onClick={onSearch} aria-keyshortcuts="Control+K" aria-label={m.shell_bar_search()}>
         <Glyph name="search" size={15} strokeWidth={2} />
-        <span className="grow text-left max-md:hidden">{m.shell_bar_searchFull()}</span>
-        <kbd className="max-md:hidden">{m.shell_bar_searchKey()}</kbd>
+        <span className="min-w-0 grow truncate text-left max-md:hidden">{m.shell_bar_searchFull()}</span>
+        <kbd className="shrink-0 whitespace-nowrap max-md:hidden">{m.shell_bar_searchKey()}</kbd>
       </button>
       <JobChip />
+      <EditButton />
       <UnlockChip />
     </header>
+  )
+}
+
+/** Start page only: customize the layout. Phones show just the icon. */
+function EditButton() {
+  const start = useRouterState({ select: (s) => s.location.pathname === '/' })
+  const editing = useEditMode()
+  if (!start) return null
+  const label = editing ? m.overview_edit_done() : m.overview_edit_edit()
+  return (
+    <button
+      type="button"
+      className={`btn sm max-md:!size-9 max-md:!p-0 max-md:justify-center ${editing ? 'primary' : ''}`}
+      onClick={toggleEditMode}
+      aria-pressed={editing}
+      aria-label={label}
+      title={m.overview_edit_toggleTitle()}
+    >
+      <Glyph name={editing ? 'check' : 'edit'} size={14} strokeWidth={2} />
+      <span className="max-md:hidden">{label}</span>
+    </button>
   )
 }
 
