@@ -74,7 +74,7 @@ export function ServiceTile({ s, size = 'md', onRemove, onEdit, editing, handle 
         )}
       </span>
       <span
-        className="on-wallpaper max-w-full truncate text-[13px] font-medium"
+        className="on-wallpaper max-w-full truncate text-[12px] font-medium"
         onPointerEnter={(e) => {
           const el = e.currentTarget
           if (el.scrollWidth > el.clientWidth) el.title = s.name

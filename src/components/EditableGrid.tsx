@@ -21,7 +21,8 @@ export interface DefaultItem {
 }
 
 export interface GridSpec {
-  breakpoints: Record<string, number>
+  /** From which width on, or what a width and the column of the grid around this one (0: none) lead to. */
+  breakpoints: Record<string, number> | ((width: number, column: number) => string)
   cols: Record<string, number>
   rowHeight: number
   margin: [number, number]
@@ -58,16 +59,22 @@ const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffe
  */
 function useWidth() {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
+  const [size, setSize] = useState({ width: 0, column: 0 })
   useBeforePaint(() => {
     const el = containerRef.current!
-    const read = () => el.offsetWidth && setWidth(el.offsetWidth)
+    const read = () => {
+      const width = el.offsetWidth
+      if (!width) return
+      const around = el.parentElement?.closest<HTMLElement>('[data-cols]')
+      const column = around ? (around.offsetWidth + Number(around.dataset.gap)) / Number(around.dataset.cols) : 0
+      setSize((s) => (s.width === width && s.column === column ? s : { width, column }))
+    }
     read()
     const observer = new ResizeObserver(read)
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
-  return { width, containerRef }
+  return { ...size, containerRef }
 }
 
 const rowsFor = (px: number, rowHeight: number, gap: number) => Math.max(1, Math.ceil((px + gap) / (rowHeight + gap)))
@@ -100,7 +107,8 @@ export function mergeLayout(
   })
 }
 
-function currentBreakpoint(breakpoints: Record<string, number>, width: number) {
+function currentBreakpoint(breakpoints: GridSpec['breakpoints'], width: number, column: number) {
+  if (typeof breakpoints === 'function') return breakpoints(width, column)
   return Object.entries(breakpoints)
     .sort((a, b) => b[1] - a[1])
     .find(([, min]) => width >= min)![0]
@@ -138,6 +146,8 @@ export interface EditableGridProps {
   itemData?: (id: string) => Record<`data-${string}`, string> | undefined
   /** Measure content for automatic heights (cards); tiles have fixed sizes. */
   measureItems?: boolean
+  /** Height an item with autoHeight will have at a width: known at once while it is resized, before it can be measured. */
+  heightAt?: (id: string, width: number, column: number) => number | undefined
   /** Extra controls per item in edit mode (drag handle, hide button). */
   renderChrome?: (id: string) => ReactNode
   /** While an item is dragged (pointer event), e.g. to find a drop target outside this grid. */
@@ -166,11 +176,12 @@ export function EditableGrid({
   itemClassName,
   itemData,
   measureItems = true,
+  heightAt,
   renderChrome,
   onItemDrag,
   onItemDrop,
 }: EditableGridProps) {
-  const { width, containerRef } = useWidth()
+  const { width, column, containerRef } = useWidth()
   const mounted = width > 0
   // Nothing glides into place while the page is being built, only what is moved later.
   const [still, setStill] = useState(true)
@@ -219,7 +230,7 @@ export function EditableGrid({
     return out
   }, [ids, saved, measured, spec])
 
-  const bp = mounted ? currentBreakpoint(spec.breakpoints, width) : ssrBreakpoint
+  const bp = mounted ? currentBreakpoint(spec.breakpoints, width, column) : ssrBreakpoint
 
   // The library's responsive grid switches its breakpoint a render later than its children change, which
   // never settles when a breakpoint has items of its own. So it only gets the one that is shown.
@@ -256,6 +267,21 @@ export function EditableGrid({
     resized.current.clear()
   }
 
+  // An item as tall as its content goes from column to column while it is resized, and its height goes
+  // along (styles.css, .resizing): the library alone would keep the old one until the pointer is up.
+  const followHeight = (_l: Layout, _old: LayoutItem | null, item: LayoutItem | null, placeholder: LayoutItem | null, _e: Event, handle?: HTMLElement | null) => {
+    const node = handle?.closest<HTMLElement>('.react-grid-item')
+    if (!item || !node) return
+    const step = (width + spec.margin[0]) / spec.cols[bp]!
+    const px = Math.round(step * item.w - spec.margin[0])
+    const height = heightAt?.(item.i, px, step)
+    if (height === undefined) return
+    const h = rowsFor(height, spec.rowHeight, spec.margin[1])
+    for (const it of [item, placeholder]) if (it) Object.assign(it, { h, minH: h, maxH: h })
+    node.style.setProperty('--resize-w', `${px}px`)
+    node.style.setProperty('--resize-h', `${h * (spec.rowHeight + spec.margin[1]) - spec.margin[1]}px`)
+  }
+
   const fixed = new Set((layouts[bp] ?? []).filter((l) => !l.auto).map((l) => l.i))
   const here = new Set(layouts[bp]!.map((l) => l.i))
   const children = items
@@ -279,18 +305,20 @@ export function EditableGrid({
   if (!mounted) {
     // Server render / first paint: same geometry as a CSS grid (stacked on phones).
     const lay = layouts[ssrBreakpoint] ?? []
-    const style: Record<string, string | number> = { '--cols': spec.cols[ssrBreakpoint]!, '--row': `${spec.rowHeight}px`, '--gap': `${spec.margin[1]}px` }
+    const style: Record<string, string | number> = { '--cols': spec.cols[ssrBreakpoint]!, '--row': `${spec.rowHeight}px`, '--gap': `${spec.margin[1]}px`, '--gap-x': `${spec.margin[0]}px` }
     for (const b of ssrWide) style[`--cols-${b}`] = spec.cols[b]!
     // the place on every wide screen; styles.css picks the one that fits
     const cells = (id: string) => {
       const at = (b: string) => layouts[b]!.find((x) => x.i === id)!
       const cell = (l: LayoutItem) => ({ column: `${l.x + 1} / span ${l.w}`, row: `${l.y + 1} / span ${l.h}` })
       const own = cell(at(ssrBreakpoint))
-      const css: Record<string, string> = { '--column': own.column, '--place': own.row }
+      const { x, y, w } = at(ssrBreakpoint)
+      const css: Record<string, string | number> = { '--column': own.column, '--place': own.row, '--w': w, '--order': y * 100 + x }
       for (const b of ssrWide) {
         const { column, row } = cell(at(b))
         css[`--column-${b}`] = column
         css[`--place-${b}`] = row
+        css[`--w-${b}`] = at(b).w
       }
       return css as CSSProperties
     }
@@ -309,7 +337,14 @@ export function EditableGrid({
   }
 
   return (
-    <div ref={containerRef} className={`${className ?? ''} ${still && !editing ? 'still' : ''}`} data-breakpoint={bp} style={frozen ? { height: frozen.height } : undefined}>
+    <div
+      ref={containerRef}
+      className={`${className ?? ''} ${still && !editing ? 'still' : ''}`}
+      data-breakpoint={bp}
+      data-cols={spec.cols[bp]}
+      data-gap={spec.margin[0]}
+      style={frozen ? { height: frozen.height } : undefined}
+    >
       <GridLayout
         width={width}
         layout={layouts[bp]!}
@@ -325,6 +360,8 @@ export function EditableGrid({
           if (!overlaps && onItemDrop) setFrozen({ rows: Math.max(1, ...l.map((x) => x.y + x.h)), height: containerRef.current?.offsetHeight ?? 0 })
         }}
         resizeConfig={{ enabled: editing, handles: ['se'] }}
+        onResizeStart={followHeight}
+        onResize={followHeight}
         onResizeStop={(l: Layout, _old: LayoutItem | null, item: LayoutItem | null) => {
           // A resized item keeps its height from now on (no longer automatic).
           if (item) resized.current.add(item.i)

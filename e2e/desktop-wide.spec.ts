@@ -262,3 +262,77 @@ test('with a scrollbar that takes up room: the bars and the sections stay in pla
     await browser.close()
   }
 })
+
+test('a group that is pulled narrower or wider always holds its apps, and what is below makes room at once', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await login(page)
+  await page.getByRole('banner').getByRole('button', { name: 'Anpassen' }).click()
+  const pane = page.locator('.grid-item.pane').filter({ has: page.getByRole('heading', { name: 'Media & Downloads' }) })
+  await page.waitForTimeout(500)
+  /** What sticks out of the group, or lies on it. */
+  const wrong = () =>
+    pane.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const out: string[] = []
+      for (const app of el.querySelectorAll<HTMLElement>('[data-app]')) {
+        const a = app.getBoundingClientRect()
+        if (a.bottom > r.bottom + 1 || a.right > r.right + 1) out.push(`${app.dataset.app} sticks out`)
+      }
+      for (const other of el.parentElement!.children) {
+        const o = other.getBoundingClientRect()
+        if (other !== el && other.matches('.grid-item') && o.left < r.right - 1 && o.right > r.left + 1 && o.top < r.bottom - 1 && o.bottom > r.top + 1)
+          out.push(`${(other as HTMLElement).dataset.testid} overlaps`)
+      }
+      return out
+    })
+  const height = async () => (await pane.boundingBox())!.height
+  const start = await height()
+  const edge = (await pane.locator(':scope > .react-resizable-handle-se').boundingBox())!
+  const [x, y] = [edge.x + edge.width / 2, edge.y + edge.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  let tallest = 0
+  for (const dx of [-60, -110, -150, -200, -240, -180, -90, 0]) {
+    await page.mouse.move(x + dx, y, { steps: 4 })
+    await page.waitForTimeout(400) // others have glided aside
+    expect.soft(await wrong(), `pulled by ${dx}`).toEqual([])
+    tallest = Math.max(tallest, await height())
+  }
+  expect(tallest).toBeGreaterThan(start + 80) // it had more rows in between
+  expect(Math.abs((await height()) - start)).toBeLessThan(20)
+  await page.mouse.up()
+  await resetLayout(page)
+})
+
+for (const width of [390, 820, 1280, 1920, 2560])
+  test(`apps are about equally far apart in every group, with room to its edge (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 })
+    await login(page)
+    await page.waitForTimeout(500)
+    const steps = async () => {
+      const groups = await page.getByTestId('tile-group').evaluateAll((all) =>
+        all.map((g) => {
+          const pane = g.getBoundingClientRect()
+          const icons = [...g.querySelectorAll('[data-app]')].map((a) => a.getBoundingClientRect())
+          const row = icons.filter((r) => r.top === icons[0]!.top).map((r) => r.x + r.width / 2)
+          return { left: icons[0]!.x - pane.x, width: icons[0]!.width, step: row[1] ? row[1] - row[0]! : undefined }
+        }),
+      )
+      return { left: groups.map((g) => g.left), widths: groups.map((g) => g.width), steps: groups.flatMap((g) => g.step ?? []) }
+    }
+    const s = await steps()
+    for (const list of Object.values(s)) expect(Math.max(...list) - Math.min(...list), JSON.stringify(s)).toBeLessThanOrEqual(12)
+    // names keep their distance, and so does the × of the last app
+    await page.getByRole('banner').getByRole('button', { name: 'Anpassen' }).click()
+    const tight = await page.getByTestId('tile-group').evaluateAll((all) =>
+      all.flatMap((g) => {
+        const pane = g.getBoundingClientRect()
+        return [...g.querySelectorAll<HTMLElement>('[data-app] .truncate, [data-app] button')].flatMap((el) => {
+          const r = el.getBoundingClientRect()
+          const room = Math.min(r.left - pane.left, pane.right - r.right)
+          return room < (el.tagName === 'BUTTON' ? 3 : 8) ? `${el.textContent || el.ariaLabel}: ${room}` : []
+        })
+      }),
+    )
+    expect(tight).toEqual([])
+  })

@@ -53,8 +53,9 @@ stopped or its health check fails, yellow when the container runs but its addres
 answer. A healthy app has no dot. A right click (on a phone: hold it) opens its menu: open, edit,
 move, hide.
 
-The tiles keep about the same width on every screen: a wider group gets more columns (up to 18),
-not wider tiles. The icon size also sets that width, so *Small* makes a denser grid. Each number
+A group has as many columns as it covers on the desktop, so apps are equally far apart in every
+group and beside them: a wider group gets more apps side by side, not more space between them, and
+one pulled down to two columns holds exactly two. Its height follows while you pull. Each number
 of columns keeps its own arrangement; one you have not arranged yet starts with the order of the
 widest one you did. A tile you drag trades places: the others move aside, to the left or right.
 Moving one to an empty spot can leave a hole, because tiles only move up by themselves:

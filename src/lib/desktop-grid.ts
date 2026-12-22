@@ -63,7 +63,7 @@ export function groupDefaults(groups: ServiceGroup[], folders: string[], bp: Pag
   const placed = placeGroups(groups, folders, appsArea(bp))
   return groups.map((g, n) => {
     const { i, x, y, w } = placed[n]!
-    return blockKind(g, folders) === 'icon' ? { i, x, y, w, h: iconRows(bp), minH: iconRows(bp), fixedSize: true } : { i, x, y, w, minW: 2, minH: 3, autoHeight: true }
+    return blockKind(g, folders) === 'icon' ? { i, x, y, w, h: iconRows(bp), minH: iconRows(bp), fixedSize: true } : { i, x, y, w, minW: 1, minH: 3, autoHeight: true }
   })
 }
 
