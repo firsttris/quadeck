@@ -806,7 +806,11 @@ test.describe
     test('right click: a group becomes a folder and back, gets another name, is hidden and comes back', async ({ page }) => {
       await login(page)
       const heading = (name: string) => page.getByTestId('tile-group').getByRole('heading', { name, exact: true })
-      const pick = (name: string) => page.getByRole('menu').getByText(name, { exact: true }).click()
+      const pick = (name: string) =>
+        page
+          .getByRole('menuitem', { name, exact: true })
+          .or(page.getByRole('menuitemcheckbox', { name, exact: true }))
+          .click()
       await heading('System').click({ button: 'right' })
       await pick('Als Ordner anzeigen')
       const folder = page.getByRole('button', { name: 'Ordner System, 1 Apps' })

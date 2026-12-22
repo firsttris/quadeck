@@ -48,6 +48,7 @@ for (const [device, viewport] of [
 test('a message shows above the dock, not on it', async ({ page }) => {
   await login(page)
   await page.getByRole('button', { name: 'Anpassen', exact: true }).click()
+  await page.getByRole('button', { name: 'Ansicht', exact: true }).click()
   await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
   const message = page.getByText('Auto-Layout wiederhergestellt')
   await expect(message).toBeVisible()

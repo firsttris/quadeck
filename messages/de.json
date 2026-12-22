@@ -765,7 +765,7 @@
   "quadlets_list_newChip": "neu",
   "quadlets_list_notLoaded": "{unit}: nicht geladen",
   "quadlets_list_autostart": "Autostart",
-  "quadlets_list_pick": "Datei links auswählen.",
+  "quadlets_list_pick": "Datei auswählen.",
   "quadlets_newDialog_title": "Neue Quadlet-Datei",
   "quadlets_newDialog_template": "Vorlage",
   "quadlets_newDialog_name": "Name",

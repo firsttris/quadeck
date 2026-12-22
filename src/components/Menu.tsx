@@ -108,7 +108,11 @@ export function MenuPanel({
               it.onSelect()
             }}
           >
-            {it.checked !== undefined && <span className="w-3.5 text-accent">{it.checked ? '✓' : ''}</span>}
+            {it.checked !== undefined && (
+              <span aria-hidden="true" className="w-3.5 text-accent">
+                {it.checked ? '✓' : ''}
+              </span>
+            )}
             {it.label}
           </button>
         </div>
