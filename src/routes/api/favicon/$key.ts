@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { faviconFor } from '~/server/favicon'
+import { faviconFor, faviconHeaders } from '~/server/favicon'
 import { authed } from '~/server/http'
 import { hubReady } from '~/server/hub'
 
@@ -17,9 +17,7 @@ export const Route = createFileRoute('/api/favicon/$key')({
         if (!svc) return new Response('not found', { status: 404 })
         const f = await faviconFor(svc.key, svc.url)
         if (!f) return new Response('not found', { status: 404 })
-        return new Response(new Blob([f.data as Uint8Array<ArrayBuffer>]), {
-          headers: { 'content-type': f.type, 'cache-control': 'private, max-age=86400', 'content-security-policy': "default-src 'none'", 'x-content-type-options': 'nosniff' },
-        })
+        return new Response(new Blob([f.data as Uint8Array<ArrayBuffer>]), { headers: faviconHeaders(f.type) })
       }),
     },
   },

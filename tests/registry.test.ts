@@ -112,6 +112,38 @@ describe('mergeServices', () => {
     expect(flat(mergeServices(base({ candidates: cand, containers: [ct('app', { labels: { 'quadeck.hidden': 'true' } })] })))).toEqual([])
   })
 
+  it('a favicon the server could not fetch (or has not yet) becomes the glyph, so the browser does not ask for it', () => {
+    const cand = [{ host: 'own.x', url: 'https://own.x', upstreams: ['own:80'], provider: 'caddy' }]
+    const containers = [ct('own')]
+    const asked: string[] = []
+    const icon = (has?: boolean) =>
+      flat(
+        mergeServices(
+          base({
+            candidates: cand,
+            containers,
+            overrides: [{ serviceKey: 'ct:own', url: 'https://moved.x', hidden: false, pinned: false }],
+            ...(has === undefined
+              ? {}
+              : {
+                  hasFavicon: (key: string, url: string) => {
+                    asked.push(`${key} ${url}`)
+                    return has
+                  },
+                }),
+          }),
+        ),
+      )[0]!
+    expect(icon(false)).toMatchObject({ icon: { kind: 'glyph', glyph: 'box' }, iconFallback: 'box' })
+    // asked with the URL the tile ends up with (after the override)
+    expect(asked).toEqual(['ct:own https://moved.x/'])
+    expect(icon(true).icon).toEqual({ kind: 'favicon', key: 'ct:own' })
+    expect(icon().icon).toEqual({ kind: 'favicon', key: 'ct:own' })
+    // a chosen icon is never replaced
+    const chosen = flat(mergeServices(base({ candidates: cand, containers: [ct('own', { labels: { 'quadeck.icon': 'glyph:bolt' } })], hasFavicon: () => false })))[0]!
+    expect(chosen.icon).toEqual({ kind: 'glyph', glyph: 'bolt' })
+  })
+
   it('container state beats HTTP health; HTTP health is used otherwise', () => {
     const cand = [
       { host: 'a.x', url: 'https://a.x', upstreams: ['a:1'], provider: 'caddy' },

@@ -57,6 +57,11 @@ export interface MergeInput {
    * unit is still there is not in here – it stays, shown as stopped.
    */
   goneContainers?: Set<string>
+  /**
+   * Whether the server has the favicon of a service (key, final URL). Without it the tile shows its
+   * glyph, so the browser never asks for an icon that is not there. Left out: always the favicon.
+   */
+  hasFavicon?: (key: string, url: string) => boolean
 }
 
 const LOCAL_NAMES = ['localhost', '127.0.0.1', '::1', '0.0.0.0', 'host.containers.internal', 'host.docker.internal', 'host-gateway']
@@ -318,6 +323,7 @@ export function mergeServices(input: MergeInput): ServiceGroup[] {
       if (o.icon) s.icon = resolveIcon(o.icon, [], input.iconIndex, s.key)
       s.pinned = o.pinned
     }
+    if (s.icon.kind === 'favicon' && input.hasFavicon && !input.hasFavicon(s.key, s.url)) s.icon = { kind: 'glyph', glyph: s.iconFallback }
     final.push(s)
   }
 
