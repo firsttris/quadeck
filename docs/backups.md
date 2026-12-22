@@ -1,6 +1,6 @@
 # Backups
 
-The **Backups** page (in the menu under Storage) backs up the server with
+The **Backups** page (in the dock) backs up the server with
 [restic](https://restic.net): encrypted, deduplicated, on a schedule, with snapshots you can browse
 and restore from the page. Without restic the page offers to install it.
 

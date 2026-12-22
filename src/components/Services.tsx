@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AddLinkDialog } from '~/components/AddLinkDialog'
 import { type DefaultItem, EditableGrid, type GridSpec, mergeLayout, recentlyDragged } from '~/components/EditableGrid'
 import { Glyph } from '~/components/Glyph'
@@ -13,10 +13,10 @@ import { m } from '~/paraglide/messages'
 import { type GridItem, ICON_SIZES, type IconSize } from '~/shared/layout'
 import type { HiddenService, Service, ServiceGroup } from '~/shared/types'
 
-// ---------- tile grid (level 2, inside the Services card) ----------
+// ---------- tile grid (level 2, inside the apps) ----------
 
 /** Larger icons make the tiles taller, so name and host keep their room. */
-const TILE_ROW: Record<IconSize, number> = { sm: 106, md: 118, lg: 130 }
+const TILE_ROW: Record<IconSize, number> = { sm: 110, md: 130, lg: 148 }
 const TILE_MARGIN: [number, number] = [8, 8]
 
 /**
@@ -63,16 +63,9 @@ function groupAt(e: Event): string | undefined {
   return undefined
 }
 
-/** Whether a service matches the search on the services page (name, host, URL, group). */
-export function matchesService(s: Service, query: string): boolean {
-  const q = query.trim().toLowerCase()
-  if (!q) return true
-  return [s.name, s.host, s.url, s.group, groupLabel(s.group)].some((v) => v.toLowerCase().includes(q))
-}
-
 /**
- * The services and links with their tile grid per group: the services widget on the overview and
- * the services page. Both share the tile layout, the icon size and the dialogs.
+ * The apps on the start page: services and links with their tile grid per group. How to arrange them
+ * and add a link shows in edit mode, and while there is no app yet.
  */
 export function Services({
   groups,
@@ -81,9 +74,6 @@ export function Services({
   onSave,
   iconSize,
   onIconSize,
-  heading = true,
-  query = '',
-  extra,
 }: {
   groups: ServiceGroup[]
   editing: boolean
@@ -91,12 +81,6 @@ export function Services({
   onSave: (bp: string, items: GridItem[]) => void
   iconSize: IconSize
   onIconSize: (size: IconSize) => void
-  /** The card heading; the services page has its own page title. */
-  heading?: boolean
-  /** Search (services page): matching tiles in one flat list instead of the editable groups. */
-  query?: string
-  /** More buttons in the header row, e.g. the link to the services page. */
-  extra?: ReactNode
 }) {
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<Service | null>(null)
@@ -128,7 +112,6 @@ export function Services({
   }
   // Look the service up live, so the dialog follows SSE updates.
   const edited = editingKey ? (groups.flatMap((g) => g.items).find((s) => s.key === editingKey) ?? null) : null
-  const searching = !editing && !!query.trim()
   // Every arranged breakpoint, every group: the tiles move left and up into the holes, in reading order.
   const closeAllGaps = () => {
     for (const bp of Object.keys(TILE_COLS)) {
@@ -140,63 +123,50 @@ export function Services({
     }
     say(m.overview_services_gapsClosed())
   }
-  const found = searching ? groups.flatMap((g) => g.items).filter((s) => matchesService(s, query)) : []
   return (
-    <section className="flex flex-col gap-[14px] p-[18px]" aria-label={m.overview_cards_services()}>
-      <div className="flex flex-wrap items-center gap-3 in-[.editing]:pr-16">
-        {heading && <h2 className="h2">{m.overview_cards_services()}</h2>}
-        {/* in edit mode: how tiles change group, next to the icon size */}
-        <span className="grow text-[12px] text-muted">{editing ? groups.length > 1 && m.overview_services_dragHint() : m.overview_services_detected()}</span>
-        {editing && (
-          <div className="no-drag flex items-center gap-1.5" role="radiogroup" aria-label={m.overview_services_iconSize()}>
-            <span className="text-[12px] text-muted">{m.overview_services_iconSize()}</span>
-            {ICON_SIZES.map((z) => (
-              <button key={z} type="button" role="radio" aria-checked={iconSize === z} className={`seg ${iconSize === z ? 'on' : ''}`} onClick={() => onIconSize(z)}>
-                {pickMsg({ sm: m.overview_services_iconSmall, md: m.overview_services_iconMedium, lg: m.overview_services_iconLarge }, z)}
-              </button>
-            ))}
-          </div>
-        )}
-        {editing && Object.values(saved).some((items) => items.length > 0) && (
-          <button type="button" className="btn sm no-drag" onClick={closeAllGaps}>
-            {m.overview_services_closeGaps()}
-          </button>
-        )}
-        <button type="button" className="btn sm no-drag" onClick={() => setAdding(true)}>
-          <Glyph name="plus" size={14} strokeWidth={2} />
-          {m.overview_services_addLink()}
-        </button>
-        {extra}
-      </div>
-      {groups.length === 0 && <p className="m-0 text-[13px] text-muted">{m.overview_services_empty()}</p>}
-      {searching && found.length === 0 && groups.length > 0 && <p className="m-0 text-[13px] text-muted">{m.services_page_noMatch({ query: query.trim() })}</p>}
-      {searching && found.length > 0 && (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3" data-testid="service-results">
-          {found.map((s) => (
-            <div key={s.key} style={{ height: TILE_ROW[iconSize] }}>
-              <ServiceTile s={s} size={iconSize} />
+    <section className="flex flex-col gap-[14px] p-1.5" aria-label={m.overview_cards_services()}>
+      {(editing || groups.length === 0) && (
+        <div className="glass flex flex-wrap items-center gap-3 rounded-[12px] py-1.5 pl-3 in-[.editing]:pr-20">
+          <span className="grow text-[12px] text-muted">{groups.length > 1 && m.overview_services_dragHint()}</span>
+          {editing && (
+            <div className="no-drag flex items-center gap-1.5" role="radiogroup" aria-label={m.overview_services_iconSize()}>
+              <span className="text-[12px] text-muted">{m.overview_services_iconSize()}</span>
+              {ICON_SIZES.map((z) => (
+                <button key={z} type="button" role="radio" aria-checked={iconSize === z} className={`seg ${iconSize === z ? 'on' : ''}`} onClick={() => onIconSize(z)}>
+                  {pickMsg({ sm: m.overview_services_iconSmall, md: m.overview_services_iconMedium, lg: m.overview_services_iconLarge }, z)}
+                </button>
+              ))}
             </div>
-          ))}
+          )}
+          {editing && Object.values(saved).some((items) => items.length > 0) && (
+            <button type="button" className="btn sm no-drag" onClick={closeAllGaps}>
+              {m.overview_services_closeGaps()}
+            </button>
+          )}
+          <button type="button" className="btn sm no-drag" onClick={() => setAdding(true)}>
+            <Glyph name="plus" size={14} strokeWidth={2} />
+            {m.overview_services_addLink()}
+          </button>
         </div>
       )}
-      {!searching &&
-        groups.map((g) => (
-          <TileGroup
-            key={g.name}
-            group={g}
-            iconSize={iconSize}
-            editing={editing}
-            saved={saved}
-            onSave={onSave}
-            onDelete={setRemoving}
-            onEdit={(s) => {
-              if (!recentlyDragged()) setEditingKey(s.key)
-            }}
-            dropTarget={dropTarget === g.name}
-            onItemDrag={groups.length > 1 ? dragOver : undefined}
-            onItemDrop={groups.length > 1 ? drop : undefined}
-          />
-        ))}
+      {groups.length === 0 && <p className="m-0 text-[13px] text-muted">{m.overview_services_empty()}</p>}
+      {groups.map((g) => (
+        <TileGroup
+          key={g.name}
+          group={g}
+          iconSize={iconSize}
+          editing={editing}
+          saved={saved}
+          onSave={onSave}
+          onDelete={setRemoving}
+          onEdit={(s) => {
+            if (!recentlyDragged()) setEditingKey(s.key)
+          }}
+          dropTarget={dropTarget === g.name}
+          onItemDrag={groups.length > 1 ? dragOver : undefined}
+          onItemDrop={groups.length > 1 ? drop : undefined}
+        />
+      ))}
       <AddLinkDialog open={adding} onClose={() => setAdding(false)} groups={groupNames} />
       <ServiceDialog service={edited} groups={groupNames} onClose={() => setEditingKey(null)} />
       <ConfirmDialog
@@ -269,9 +239,7 @@ function TileGroup({
       role="group"
     >
       <div className="flex items-center gap-2" title={group.note}>
-        <span className="text-[13px] font-semibold text-subtle">{groupLabel(group.name)}</span>
-        <span className="font-mono text-[11px] text-muted">{group.items.length}</span>
-        <span className="h-px grow bg-line" aria-hidden="true" />
+        <h2 className="on-wallpaper m-0 text-[13px] font-semibold">{groupLabel(group.name)}</h2>
       </div>
       <EditableGrid
         spec={spec}

@@ -1,10 +1,10 @@
 # Start page and apps
 
-**Start** is the first page: the apps, gauges for the host, storage, the next timers and your shares, plus whatever you add from the
+**Start** is the first page, the desktop: the apps right on the wallpaper, gauges for the host, storage, the next timers and your shares, plus whatever you add from the
 [widget catalog](#adding-widgets). Everything on it is discovered; the layout, the widgets, the
 tiles and the links are the only things you edit.
 
-<img src="screenshot-dashboard.png" alt="Overview with gauges, service tiles and the Updates and Backups widgets" width="900">
+<img src="screenshot-dashboard.png" alt="Start page: the apps on the wallpaper, gauges and the Updates and Backups widgets, the dock" width="900">
 
 ## How services are discovered
 
@@ -124,8 +124,7 @@ sensor the card says so instead of showing zero.
 
 ## Failed units
 
-The red number next to **Services** in the navigation counts the units in the `failed` state (on
-phones a red dot on the menu button). The services page lists them with the reason systemd recorded:
+The red number on **Services** in the dock counts the units in the `failed` state. The services page lists them with the reason systemd recorded:
 OOM kill with the memory limit that was hit, exit code, signal, timeout, start limit. To see problems
 on the start page as well, add the **Notifications** widget.
 
@@ -148,8 +147,8 @@ red dot means the last run of the triggered service failed. **All** opens the ti
 
 ## Layout editing
 
-The overview starts with a finished layout. It has no title of its own (the navigation and the host
-card already say where you are), so the widgets start at the top. **Customize** in the top bar
+The start page starts with a finished layout. The apps lie directly on the
+wallpaper, without a frame; the widgets are cards on it. **Customize** in the top bar
 (or `E`, or *Edit the overview* in the command palette) edits it on two levels:
 
 - **Widgets** (CPU, RAM, temperature, network, GPU, power, services, storage, timers, shares and
@@ -157,7 +156,7 @@ card already say where you are), so the widgets start at the top. **Customize** 
   with ×. The metric widgets (CPU, RAM, temperature, network, GPU, power) can be made as small as
   two columns and square: the ring and the text get more compact in narrow widgets, and the history
   chart fills whatever height the widget has.
-- **Tiles** inside the services widget: move and resize within their group, for example Jellyfin
+- **Tiles** inside the services: move and resize within their group, for example Jellyfin
   as a 2×2 tile. The group of a tile is set by the `quadeck.group` label or the override.
   **Dragging a tile onto another group** moves it there: the target group is outlined while you
   drag, and only the group is saved (for a detected service as its override, for your own link in
@@ -167,8 +166,8 @@ card already say where you are), so the widgets start at the top. **Customize** 
 
 The layout is stored per screen width (desktop from 960 px content width with 12 columns, tablet
 with 6, phone with 1) in SQLite. Metric widgets start at a fixed height; the others size their
-height to their content until you resize them yourself. The services widget always grows with its
-tiles – only its width can be changed – so the page has one scrollbar instead of a second one
+height to their content until you resize them yourself. The services always grow with their
+tiles – only their width can be changed – so the page has one scrollbar instead of a second one
 inside the card. **Reset to auto layout** restores the
 default positions and the icon size and brings removed built-in widgets back; widgets added from the catalog stay,
 with their content.

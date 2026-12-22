@@ -340,7 +340,7 @@ function JobHint({ job, lines, diagnosis: d, onClose }: { job: JobState; lines: 
   )
 }
 
-/** Sidebar hint while a job runs. */
+/** In the top bar while a job runs. */
 /** In the top bar while a job runs: its title, a click shows the output. */
 export function JobChip() {
   const { running, starting, show } = useJobs()

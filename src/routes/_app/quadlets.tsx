@@ -40,7 +40,7 @@ function QuadletsPage() {
         <span aria-hidden="true">›</span>
         <span className="text-fg">{m.units_quadletFiles()}</span>
       </nav>
-      <PageHeader title={m.units_quadletFiles()} subtitle={m.quadlets_page_subtitle()} />
+      <PageHeader sub title={m.units_quadletFiles()} subtitle={m.quadlets_page_subtitle()} />
       <Files />
     </>
   )

@@ -24,7 +24,7 @@ test.describe
   .serial('Quadlets', () => {
     test('edit in the form, same file in the text view, save with diff and restart, history', async ({ page }) => {
       await login(page)
-      await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste' }).click()
+      await page.getByRole('navigation', { name: 'Dock' }).getByRole('link', { name: 'Dienste' }).click()
       // every Quadlet file, also those without a unit yet
       await page.getByRole('link', { name: 'Quadlet-Dateien' }).click()
       await expect(page).toHaveURL(/\/quadlets/)

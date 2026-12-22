@@ -51,7 +51,7 @@ for (const unit of ['immich-ml.service', 'backup-offsite.service']) {
   await p.getByRole('dialog').getByRole('button', { name: 'Restart' }).click()
   await wait(1500)
 }
-// Locked again, so the sidebar shows the normal state.
+// Locked again, so the top bar shows the normal state.
 await p
   .getByRole('button', { name: 'Lock' })
   .click()
@@ -137,11 +137,15 @@ await p
   .click()
   .catch(() => console.log('no form button'))
 await shot('unit-editor')
-// The color themes: the overview in each, side by side (Quadeck last, so the browser keeps the default).
+// The color themes: the start page in each, side by side (Quadeck last, so the browser keeps the default),
+// on the wallpaper that follows the theme.
 const THEMES = { quadeck: 'Quadeck', nord: 'Nord', ocean: 'Ocean', amethyst: 'Amethyst', copper: 'Copper' }
 const tiles = []
 for (const t of [...Object.keys(THEMES).slice(1), 'quadeck']) {
-  await p.evaluate((t) => localStorage.setItem('quadeck-theme', t), t)
+  await p.evaluate((t) => {
+    localStorage.setItem('quadeck-theme', t)
+    localStorage.setItem('quadeck-wallpaper', 'calm')
+  }, t)
   await p.goto(`${base}/`)
   await wait(3000)
   await p.screenshot({ path: `${OUT}/.theme-${t}.png` })

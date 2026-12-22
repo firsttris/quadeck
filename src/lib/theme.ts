@@ -1,8 +1,8 @@
-// Color theme: the accent color and the tint of the dark surfaces, per browser (localStorage),
-// set on <html data-theme> before the first paint. The status colors (ok, warning, error) stay
-// the same in every theme. The palettes are in styles.css; the default has no attribute rules.
+// Color theme: the accent color and the tint of the dark surfaces, per browser. The status colors
+// (ok, warning, error) stay the same in every theme. The palettes are in styles.css; the default has
+// no attribute rules.
 
-import { useSyncExternalStore } from 'react'
+import { browserChoice } from './browser-choice'
 
 export const THEMES = ['quadeck', 'nord', 'ocean', 'amethyst', 'copper'] as const
 export type Theme = (typeof THEMES)[number]
@@ -19,45 +19,10 @@ export const THEME_SWATCH: Record<Theme, { accent: string; bg: string }> = {
 /** --color-bg of the default theme: the browser bar and the installed app's splash (public/manifest.webmanifest uses the same). */
 export const APP_BACKGROUND = '#0b0f14'
 
-const KEY = 'quadeck-theme'
+const choice = browserChoice({ key: 'quadeck-theme', attribute: 'theme', values: THEMES, fallback: 'quadeck' })
 
-export const isTheme = (v: unknown): v is Theme => typeof v === 'string' && (THEMES as readonly string[]).includes(v)
-export const resolveTheme = (stored: string | null): Theme => (isTheme(stored) ? stored : 'quadeck')
-
-/** Runs in <head> so the page never flashes in the default colors. Keep in sync with resolveTheme. */
-export const THEME_INIT_SCRIPT = `(function(){var q;try{q=localStorage.getItem('${KEY}')}catch(e){}document.documentElement.dataset.theme=${JSON.stringify(THEMES)}.indexOf(q)>=0?q:'quadeck'})()`
-
-const read = (): string | null => {
-  try {
-    return localStorage.getItem(KEY)
-  } catch {
-    return null
-  }
-}
-
-const listeners = new Set<() => void>()
-let current: Theme | null = null
-
-const snapshot = (): Theme => (current ??= resolveTheme(read()))
-
-export function setTheme(theme: Theme) {
-  try {
-    localStorage.setItem(KEY, theme)
-  } catch {
-    // only a convenience
-  }
-  current = theme
-  document.documentElement.dataset.theme = theme
-  for (const l of listeners) l()
-}
-
-export function useTheme(): Theme {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l)
-      return () => listeners.delete(l)
-    },
-    snapshot,
-    () => 'quadeck',
-  )
-}
+export const isTheme = choice.is
+export const resolveTheme = choice.resolve
+export const THEME_INIT_SCRIPT = choice.initScript
+export const setTheme = choice.set
+export const useTheme = choice.use

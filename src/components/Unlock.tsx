@@ -145,7 +145,6 @@ function UnlockDialog({ open, state, onDone, onCancel }: { open: boolean; state:
   )
 }
 
-/** Sidebar chip: locked / unlocked with countdown. */
 /** In the top bar: locked (a click asks for the password) or unlocked with the time left (a click locks again). */
 export function UnlockChip() {
   const u = useUnlock()

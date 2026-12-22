@@ -44,8 +44,6 @@ export const GLYPHS: Record<string, string[]> = {
   disk: ['M4 5h16v14H4z', 'M4 14h16', 'M16.5 16.5h.01', 'M8 9h8'],
   file: ['M6 3h8l4 4v14H6z', 'M14 3v4h4'],
   folder: ['M3 6h6l2 2h10v11H3z', 'M3 10h18'],
-  menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
-  sidebar: ['M3 4h18v16H3z', 'M9 4v16'],
   layers: ['M12 3l9 5-9 5-9-5z', 'M3 13l9 5 9-5', 'M3 17l9 5 9-5'],
   cpu: ['M6 6h12v12H6z', 'M9 2v4', 'M15 2v4', 'M9 18v4', 'M15 18v4', 'M2 9h4', 'M2 15h4', 'M18 9h4', 'M18 15h4'],
   upload: ['M12 16V4', 'M7 9l5-5 5 5', 'M4 20h16'],

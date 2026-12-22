@@ -28,7 +28,7 @@ and reverse proxy in one place. One binary on the host, on the distribution you 
 </div>
 
 <div class="showcase-shot showcase-shot--hero" markdown>
-![Quadeck start page: CPU, RAM, temperature and network with history, the apps discovered from Caddy and Quadlets, the Updates and Backups widgets](screenshot-dashboard.png){ width="1440" height="900" }
+![Quadeck start page: the apps discovered from Caddy and Quadlets on the wallpaper, gauges for CPU, RAM, temperature and network with history, the Updates and Backups widgets, the dock with Quadeck's own apps](screenshot-dashboard.png){ width="1440" height="900" }
 </div>
 
 <div class="showcase-feature" markdown>

@@ -22,7 +22,8 @@ test.describe
   .serial('Benutzer', () => {
     test('list, details with keys and history, lock-out guard', async ({ page }) => {
       await login(page)
-      await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Zugang' }).click()
+      await page.getByRole('navigation', { name: 'Dock' }).getByRole('link', { name: 'Einstellungen' }).click()
+      await page.getByRole('navigation', { name: 'Einstellungen' }).getByRole('link', { name: 'Zugang' }).click()
       await expect(page.getByTestId('account')).toHaveCount(3)
       await expect(page.getByTestId('account').filter({ hasText: 'root' })).toContainText('gesperrt')
       const tristan = page.getByTestId('account').filter({ hasText: 'tristan' })

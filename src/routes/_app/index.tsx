@@ -21,6 +21,7 @@ import { ConfirmDialog } from '~/components/Modal'
 import { HiddenServices, Services, useEditKey } from '~/components/Services'
 import { Dot } from '~/components/Status'
 import { useToast } from '~/components/Toast'
+import { WallpaperSelect } from '~/components/WallpaperSelect'
 import { type CatalogEntry, type CatalogKind, type Configurable, NoteDialog, NoteWidget, WidgetCatalog, WidgetSettingsDialog, widgetName } from '~/components/Widgets'
 import { api } from '~/lib/api'
 import { setEditMode, toggleEditMode, useEditMode } from '~/lib/edit-mode'
@@ -53,12 +54,13 @@ const GAUGE = { h: 5, minW: 2, minH: 4 }
 /** Default card layout per breakpoint (h omitted = height follows the content). */
 const CARD_DEFAULTS: Record<string, Record<CardId, Omit<DefaultItem, 'i'>>> = {
   lg: {
-    cpu: { x: 0, y: 0, w: 3, ...GAUGE },
-    ram: { x: 3, y: 0, w: 3, ...GAUGE },
-    temp: { x: 6, y: 0, w: 3, ...GAUGE },
-    net: { x: 9, y: 0, w: 3, ...GAUGE },
-    services: { x: 0, y: 8, w: 8, minW: 3, minH: 3, autoHeight: true },
-    gpu: { x: 8, y: 8, w: 4, ...GAUGE },
+    // the apps on the left, the widgets in a column on the right
+    services: { x: 0, y: 0, w: 8, minW: 3, minH: 3, autoHeight: true },
+    cpu: { x: 8, y: 0, w: 2, ...GAUGE },
+    ram: { x: 10, y: 0, w: 2, ...GAUGE },
+    temp: { x: 8, y: 5, w: 2, ...GAUGE },
+    net: { x: 10, y: 5, w: 2, ...GAUGE },
+    gpu: { x: 8, y: 40, w: 4, ...GAUGE },
     power: { x: 8, y: 50, w: 4, ...GAUGE },
     storage: { x: 8, y: 100, w: 4, minW: 2, minH: 3 },
     timers: { x: 8, y: 200, w: 4, minW: 2, minH: 3 },
@@ -93,7 +95,7 @@ const CARD_DEFAULTS: Record<string, Record<CardId, Omit<DefaultItem, 'i'>>> = {
 /** Where an added widget goes first: below everything, a third (desktop) or half (tablet) wide. */
 const below = { lg: { x: 0, y: 900, w: 4, minW: 2, minH: 3 }, md: { x: 0, y: 900, w: 3, minW: 2, minH: 3 }, xs: { x: 0, y: 900, w: 1, minH: 3 } }
 const INSTANCE_DEFAULTS: Record<InstanceKind, Record<string, Omit<DefaultItem, 'i'>>> = {
-  // the starter widgets of a fresh install sit next to the services, above storage
+  // the starter widgets of a fresh install sit next to the apps, above storage
   updates: { lg: { x: 8, y: 20, w: 4, minW: 2, minH: 3 }, md: { x: 0, y: 190, w: 3, minW: 2, minH: 3 }, xs: { x: 0, y: 50, w: 1, minH: 3 } },
   backups: { lg: { x: 8, y: 30, w: 4, minW: 2, minH: 3 }, md: { x: 3, y: 190, w: 3, minW: 2, minH: 3 }, xs: { x: 0, y: 60, w: 1, minH: 3 } },
   disk: below,
@@ -283,16 +285,17 @@ function Overview() {
 
   return (
     <>
-      {/* No visible title: the navigation and the top bar (which also has the edit button) already say
-          where this is, the widgets get the room. Failed services: the badge in the navigation. */}
+      {/* No visible title: this is the desktop. The edit button is in the top bar, failed services are
+          the badge in the dock. */}
       <h1 className="sr-only">{m.overview_title()}</h1>
       {editing && (
-        <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-accent/35 bg-accent/8 px-[14px] py-[10px] text-[13px] text-accent-soft" role="status">
+        <div className="glass flex flex-wrap items-center gap-3 rounded-[14px] px-[14px] py-[10px] text-[13px]" role="status">
           <span className="grow">{m.overview_edit_help()}</span>
           <button type="button" className="btn sm primary" onClick={() => setCatalog(true)}>
             <Glyph name="plus" size={13} strokeWidth={2} />
             {m.widgets_catalog_open()}
           </button>
+          <WallpaperSelect />
           <HiddenServices hidden={snapshot.hiddenServices} />
           <BusyButton className="btn sm" busy={!!resetting.busy} busyLabel={m.common_working()} onClick={() => void reset()}>
             {m.overview_edit_resetLayout()}
@@ -307,7 +310,8 @@ function Overview() {
         editing={editing}
         onSave={(bp, items) => save('page', bp, items)}
         handle=".card-handle"
-        itemClassName="card"
+        // the apps lie on the wallpaper itself, the widgets are cards on it
+        itemClassName={(id) => (id === 'services' ? 'apps' : 'card glass')}
         renderChrome={(id) => {
           const label = cardLabel(id)
           return (
@@ -334,11 +338,7 @@ function Overview() {
         }}
       />
       {editing && (
-        <button
-          type="button"
-          className="mt-4 grid min-h-[64px] w-full place-items-center rounded-[12px] border-[1.5px] border-dashed border-accent/35 text-[13px] text-accent"
-          onClick={() => setCatalog(true)}
-        >
+        <button type="button" className="glass grid min-h-[64px] w-full place-items-center rounded-[14px] text-[13px] text-accent" onClick={() => setCatalog(true)}>
           <span className="flex items-center gap-1.5">
             <Glyph name="plus" size={14} strokeWidth={2} />
             {m.widgets_catalog_open()}

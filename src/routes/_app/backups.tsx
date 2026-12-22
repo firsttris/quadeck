@@ -61,7 +61,7 @@ function BackupsPage() {
   if (search.snapshot && state?.plan)
     return (
       <>
-        <PageHeader title={m.backup_browse_title()} subtitle={m.backup_browse_subtitle()} />
+        <PageHeader sub title={m.backup_browse_title()} subtitle={m.backup_browse_subtitle()} />
         <BackupBrowser
           state={state}
           snapshot={search.snapshot}

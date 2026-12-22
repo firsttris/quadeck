@@ -1,7 +1,7 @@
 import { m } from '~/paraglide/messages'
 import { PageTabs } from './PageTabs'
 
-// Pages that belong together share one entry in the sidebar and one row of tabs: each keeps its own
+// Pages that belong together share one section of an app and one row of tabs: each keeps its own
 // address, so links and bookmarks keep working.
 
 export type SettingsTab = 'appearance' | 'notifications' | 'plugins' | 'account'

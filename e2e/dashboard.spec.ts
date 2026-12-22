@@ -45,9 +45,9 @@ test('first start: setup with token, then the dashboard is filled', async ({ pag
   // the top bar has the host
   await expect(page.getByRole('banner').getByRole('link', { name: /nas-01/ })).toBeVisible()
   await expect(page.getByRole('banner').getByRole('button', { name: 'Anpassen' })).toBeVisible()
-  // failed services are not on the page, only counted in the navigation
+  // failed services are not on the page, only counted in the dock
   await expect(page.locator('main').getByText('OOM-Kill')).toHaveCount(0)
-  await expect(page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste' }).locator('.nav-badge')).toHaveText(/^[1-9]/)
+  await expect(page.getByRole('navigation', { name: 'Dock' }).getByRole('link', { name: 'Dienste' }).locator('.dock-badge')).toHaveText(/^[1-9]/)
   // Services discovered from Caddy and matched to containers
   const tiles = page.getByTestId('service-tile')
   await expect(tiles.filter({ hasText: 'Jellyfin' })).toHaveAttribute('href', 'https://jellyfin.home.example')
@@ -178,7 +178,7 @@ test.describe
 
     test('container with Quadlet unit is stopped via systemd, container without unit via Podman', async ({ page }) => {
       await login(page)
-      await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste' }).click()
+      await page.getByRole('navigation', { name: 'Dock' }).getByRole('link', { name: 'Dienste' }).click()
       await page
         .getByRole('group', { name: 'Filter' })
         .getByRole('link', { name: /Container/ })
@@ -204,30 +204,74 @@ test.describe
       await expect(page.getByRole('dialog')).toBeHidden()
     })
 
-    test('phone: the top bar instead of the sidebar, grouped menu opens and closes on navigation', async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 })
+    test('phone: the dock with every app fits the screen, the window has its sections and closes to the start page', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 780 })
       await login(page)
-      const nav = page.getByRole('navigation', { name: 'Bereiche' })
-      await expect(nav).toBeHidden()
+      const dock = page.getByRole('navigation', { name: 'Dock' })
+      await expect(dock.getByRole('link')).toHaveCount(8)
+      for (const link of await dock.getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 })
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-      // phones have no sidebar: the host name stays in the top bar
       await expect(page.getByRole('banner').getByRole('link', { name: /nas-01/ })).toBeInViewport()
-      await page.getByRole('button', { name: 'Menü öffnen' }).click()
-      await expect(nav).toBeVisible()
-      await expect(nav.getByRole('group', { name: 'Speicher' })).toContainText('Festplatten')
-      await expect(nav.getByRole('group', { name: 'Speicher' })).toContainText('Dateien')
-      await nav.getByRole('link', { name: 'Dateien' }).click()
+      await dock.getByRole('link', { name: 'Dateien' }).click()
       await expect(page).toHaveURL(/\/files/)
-      await expect(nav).toBeHidden()
-      await expect(page.getByRole('heading', { name: 'Dateien', level: 1 })).toBeInViewport()
-      await page.getByRole('button', { name: 'Menü öffnen' }).click()
-      await page.keyboard.press('Escape')
-      await expect(nav).toBeHidden()
+      await expect(dock.getByRole('link', { name: 'Dateien' })).toHaveAttribute('aria-current', 'page')
+      await page.getByRole('navigation', { name: 'Dateien' }).getByRole('link', { name: 'Freigaben' }).click()
+      await expect(page).toHaveURL('/shares')
+      await expect(dock.getByRole('link', { name: 'Dateien' })).toHaveAttribute('aria-current', 'page') // still the same app
+      await page.getByRole('link', { name: 'Dateien schließen' }).click()
+      await expect(page).toHaveURL('/')
+    })
+
+    test('every page belongs to an app and one of its sections, none is out of reach', async ({ page }) => {
+      await login(page)
+      const pages: [path: string, app: string, section?: string][] = [
+        ['/files', 'Dateien', 'Dateien'],
+        ['/shares', 'Dateien', 'Freigaben'],
+        ['/units', 'Dienste', 'Dienste'],
+        ['/units/jellyfin', 'Dienste', 'Dienste'],
+        ['/quadlets', 'Dienste', 'Dienste'],
+        ['/podman', 'Dienste', 'Podman'],
+        ['/journal', 'Dienste', 'Journal'],
+        ['/disks', 'Festplatten'],
+        ['/backups', 'Backups'],
+        ['/system', 'Updates'],
+        ['/network', 'Netzwerk'],
+        ['/terminal', 'Terminal'],
+        ['/settings', 'Einstellungen', 'Allgemein'],
+        ['/notifications', 'Einstellungen', 'Allgemein'],
+        ['/users', 'Einstellungen', 'Zugang'],
+        ['/ssh', 'Einstellungen', 'Zugang'],
+        ['/hardware', 'Einstellungen', 'Hardware'],
+      ]
+      for (const [path, app, section] of pages) {
+        await page.goto(path)
+        await expect(page.getByRole('navigation', { name: 'Dock' }).locator('[aria-current=page]'), path).toContainText(app)
+        if (section) await expect(page.locator('.window-sections [aria-current=page]'), path).toHaveText(section)
+        await expect(page.getByRole('heading', { level: 1 }), path).toHaveCount(1)
+      }
+    })
+
+    test('wallpaper: chosen in the settings or while customizing, kept per browser', async ({ page }) => {
+      await login(page)
+      const html = page.locator('html')
+      await expect(html).toHaveAttribute('data-wallpaper', 'harbor')
+      await page.getByRole('button', { name: 'Anpassen', exact: true }).click()
+      await page.getByRole('radiogroup', { name: 'Hintergrund' }).getByRole('radio', { name: 'Berge' }).click()
+      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.goto('/settings')
+      await expect(html).toHaveAttribute('data-wallpaper', 'mountains')
+      expect(await page.locator('.wallpaper').evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('/wallpapers/mountains.svg')
+      expect((await page.request.get('/wallpapers/mountains.svg')).headers()['content-type']).toContain('image/svg+xml')
+      const group = page.getByRole('radiogroup', { name: 'Hintergrund' })
+      await expect(group.getByRole('radio', { name: 'Berge' })).toHaveAttribute('aria-checked', 'true') // hydrated
+      await group.getByRole('radio', { name: 'Hafen' }).click()
+      await expect(html).toHaveAttribute('data-wallpaper', 'harbor')
     })
 
     test('add and remove a manual link', async ({ page }) => {
       await login(page)
       await page.getByRole('img', { name: 'live verbunden' }).waitFor() // hydrated: a click before that opens nothing
+      await page.getByRole('button', { name: 'Anpassen', exact: true }).click()
       await page.getByRole('button', { name: 'Link hinzufügen' }).click()
       const dialog = page.getByRole('dialog', { name: 'Link hinzufügen' })
       await dialog.getByLabel('Name').fill('Router')
@@ -235,6 +279,7 @@ test.describe
       await dialog.getByLabel('Icon suchen').fill('openwrt') // the icon can be chosen right away, not only when editing
       await dialog.getByLabel('Erreichbarkeit alle 60 s prüfen').uncheck()
       await dialog.getByRole('button', { name: 'Hinzufügen' }).click()
+      await page.getByRole('button', { name: 'Fertig' }).click()
       const tile = page.getByTestId('service-tile').filter({ hasText: 'Router' })
       await expect(tile).toHaveAttribute('href', 'http://192.168.1.1/')
       await expect(tile.locator('[data-icon]')).toHaveAttribute('data-icon', 'openwrt') // offline the image itself falls back to a glyph
@@ -557,15 +602,17 @@ test.describe
       const browser = await playwright.chromium.launch({ executablePath: process.env.CHROMIUM_PATH, ignoreDefaultArgs: ['--hide-scrollbars'] })
       try {
         // at this width a scrollbar in the card costs the tiles a column
-        const page = await browser.newPage({ baseURL, locale: 'de-DE', viewport: { width: 1400, height: 1400 } })
+        const page = await browser.newPage({ baseURL, locale: 'de-DE', viewport: { width: 1144, height: 1400 } })
         await login(page)
         await page.getByRole('img', { name: 'live verbunden' }).waitFor()
         await page.getByRole('button', { name: 'Anpassen' }).click()
         const tile = page.getByTestId('grid-item-ct:qbittorrent')
-        await tile.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-        await page.waitForTimeout(300)
         const scroller = page.getByTestId('grid-item-services').locator('.grid-item-scroll')
         const room = () => scroller.evaluate((el) => [el.clientWidth, el.clientHeight])
+        // edit mode adds the row with the icon size: measured once the card has grown by it
+        await expect(page.getByRole('radiogroup', { name: 'Icon-Größe' })).toBeVisible()
+        await expect.poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+        await tile.evaluate((el) => el.scrollIntoView({ block: 'center' }))
         const before = await room()
         const a = (await tile.boundingBox())!
         const [x, y] = [a.x + a.width / 2, a.y + a.height / 2]
@@ -598,6 +645,9 @@ test.describe
       // the corner handle like on every other card; the height is pinned, so pulling it down changes nothing
       const corner = card.locator(':scope > .react-resizable-handle-se')
       await expect(corner).toHaveCount(1)
+      // edit mode adds the row with the icon size: measured once the card has grown by it
+      await expect(card.getByRole('radiogroup', { name: 'Icon-Größe' })).toBeVisible()
+      await expect.poll(innerOverflow).toBeLessThanOrEqual(1)
       const before = await card.boundingBox()
       const h = (await corner.boundingBox())!
       await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
@@ -766,7 +816,7 @@ test.describe
       await page.goto('/settings')
       const html = page.locator('html')
       const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim())
-      const pageBg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+      const pageBg = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
       await expect(html).toHaveAttribute('data-theme', 'quadeck') // default
       expect(await accent()).toBe('#7cc4b8')
       const before = await pageBg()
@@ -777,9 +827,9 @@ test.describe
       await expect(html).toHaveAttribute('data-theme', 'amethyst')
       expect(await accent()).toBe('#b4a0ff')
       expect(await pageBg()).not.toBe(before) // the surfaces change too, not only the accent
-      // the icon of the current page in the navigation uses the new accent (after its color transition)
-      const active = page.getByRole('complementary').locator('.navbtn.on svg').first()
-      await expect(active).toHaveCSS('color', 'rgb(180, 160, 255)')
+      // the mark of the open app in the dock uses the new accent
+      const mark = () => page.evaluate(() => getComputedStyle(document.querySelector('.dock-app[aria-current=page]')!, '::after').backgroundColor)
+      expect(await mark()).toBe('rgb(180, 160, 255)')
       await page.reload()
       await expect(html).toHaveAttribute('data-theme', 'amethyst') // set before the first paint
       // hydrated (the server renders the default swatch as checked): only now Ctrl+K has a listener
@@ -823,7 +873,7 @@ test.describe
 
     test('services: filters, one page per service, its log', async ({ page }) => {
       await login(page)
-      await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste' }).click()
+      await page.getByRole('navigation', { name: 'Dock' }).getByRole('link', { name: 'Dienste' }).click()
       await expect(page.getByTestId('unit-row')).toHaveCount(17) // all: timers and sockets that start a listed service are part of its row
       await page
         .getByRole('group', { name: 'Filter' })

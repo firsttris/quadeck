@@ -165,7 +165,7 @@ export function LiveJournal({ unit, prio = 'all', onUnit, onPrio }: { unit?: str
       </div>
       <div
         ref={box}
-        className="panel max-h-[calc(100vh-220px)] min-h-[300px] overflow-auto py-2"
+        className="panel max-h-[calc(100vh-340px)] min-h-[300px] overflow-auto py-2"
         onScroll={(e) => {
           const el = e.currentTarget
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40

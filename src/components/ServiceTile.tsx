@@ -8,9 +8,9 @@ import { Dot, healthTone } from './Status'
 
 /** Icon and image per icon size. The icon is the tile: no box around it until hover. */
 const SIZES: Record<IconSize, { box: string; px: number; glyph: number }> = {
-  sm: { box: 'size-10 rounded-[11px]', px: 24, glyph: 20 },
-  md: { box: 'size-[52px] rounded-[14px]', px: 32, glyph: 26 },
-  lg: { box: 'size-16 rounded-[17px]', px: 40, glyph: 32 },
+  sm: { box: 'size-12 rounded-[13px]', px: 28, glyph: 23 },
+  md: { box: 'size-16 rounded-[17px]', px: 40, glyph: 30 },
+  lg: { box: 'size-20 rounded-[21px]', px: 50, glyph: 38 },
 }
 
 export function ServiceIcon({ s, size = 'md' }: { s: Service; size?: IconSize }) {
@@ -20,7 +20,8 @@ export function ServiceIcon({ s, size = 'md' }: { s: Service; size?: IconSize })
   const [failedSrc, setFailedSrc] = useState<string>()
   const failed = !!src && failedSrc === src
   const z = SIZES[size]
-  const style = { color: s.color, background: `${s.color}26`, boxShadow: `inset 0 0 0 1px ${s.color}38` }
+  // a dark tile with a hint of the app's color: any icon stays visible on any wallpaper
+  const style = { color: s.color, background: `linear-gradient(${s.color}2e, ${s.color}14), var(--color-panel)`, boxShadow: `inset 0 0 0 1px ${s.color}45, 0 6px 16px rgb(0 0 0 / 0.35)` }
   return (
     <span className={`flex shrink-0 items-center justify-center ${z.box}`} style={style} data-icon={s.icon.kind === 'dash' ? s.icon.slug : undefined} data-size={size}>
       {src && !failed ? (
@@ -48,9 +49,9 @@ const healthText = (s: Service) =>
   `${pickMsg({ ok: m.overview_tile_health_ok, warn: m.overview_tile_health_warn, bad: m.overview_tile_health_bad, unknown: m.overview_tile_health_unknown }, s.health)}${s.healthNote ? ` – ${s.healthNote}` : ''}`
 
 /**
- * An app: its icon, the name below, the address small. A problem shows as a dot on the icon with
- * its reason; a healthy app has no dot. In edit mode the tile is not a link, so dragging it never
- * opens the app.
+ * An app: its icon and the name below; the address shows on hover and keyboard focus. A problem
+ * shows as a dot on the icon with its reason; a healthy app has no dot. In edit mode the tile is
+ * not a link, so dragging it never opens the app.
  */
 export function ServiceTile({ s, size = 'md', onDelete, onEdit, editing }: { s: Service; size?: IconSize; onDelete?: () => void; onEdit?: () => void; editing?: boolean }) {
   const problem = s.health === 'warn' || s.health === 'bad'
@@ -59,15 +60,15 @@ export function ServiceTile({ s, size = 'md', onDelete, onEdit, editing }: { s: 
       <span className="relative">
         <ServiceIcon s={s} size={size} />
         {problem ? (
-          <span className="absolute -right-1 -bottom-1 rounded-full border-2 border-panel" title={healthText(s)}>
+          <span className="absolute -right-1 -bottom-1 flex rounded-full border-2 border-panel" title={healthText(s)}>
             <Dot tone={healthTone(s.health)} label={healthText(s)} />
           </span>
         ) : (
           <span className="sr-only">{healthText(s)}</span>
         )}
       </span>
-      <span className="max-w-full truncate text-[13px] font-medium text-fg">{s.name}</span>
-      <span className="-mt-1 max-w-full truncate text-[11px] text-muted">{s.host}</span>
+      <span className="on-wallpaper max-w-full truncate text-[13px] font-medium">{s.name}</span>
+      <span className="on-wallpaper -mt-1 max-w-full truncate text-[11px] opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">{s.host}</span>
     </>
   )
   return (
