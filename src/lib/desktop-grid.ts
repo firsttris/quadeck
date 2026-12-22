@@ -61,10 +61,20 @@ export const ownAppDefaults = (bp: PageBreakpoint): DefaultItem[] => (bp === 'ph
 /** A phone layout saved before these apps were on the start page gets their row below its last group. */
 function withOwnApps(items: GridItem[], groups: ServiceGroup[], folders: string[]): GridItem[] {
   if (!items.length || items.some((it) => PHONE_HOME.some((app) => it.i === ownAppId(app.id)))) return items
-  const y = Math.max(0, ...items.filter((it) => isGroupId(it.i)).map((it) => it.y + 1))
+  // places of groups that are gone or hidden are still stored, but nothing lies there
+  const shown = new Set(groups.map((g) => groupId(g.name)))
+  const y = Math.max(0, ...items.filter((it) => shown.has(it.i)).map((it) => it.y + 1))
   const open = new Set(groups.filter((g) => blockKind(g, folders) === 'group').map((g) => groupId(g.name)))
   // like in the default layout: a last group with nothing beside it takes the whole width, else the row would slide up there
-  const wide = items.find((it) => it.y === y - 1 && open.has(it.i) && nothingBeside(it, items))
+  const wide = items.find(
+    (it) =>
+      it.y === y - 1 &&
+      open.has(it.i) &&
+      nothingBeside(
+        it,
+        items.filter((o) => !isGroupId(o.i) || shown.has(o.i)),
+      ),
+  )
   return [...items.map((it) => (it === wide ? { ...it, x: 0, w: PAGE_GRID.cols.phone } : it.y >= y ? { ...it, y: it.y + ICON_ROWS } : it)), ...ownApps(y)]
 }
 
