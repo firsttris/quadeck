@@ -281,6 +281,7 @@ test.describe
         test.slow() // 16 pages
         await page.setViewportSize(size)
         await page.emulateMedia({ reducedMotion: 'reduce' }) // no growing window while measuring
+        const top = device === 'desktop' ? 17 : 0 // from 1280 px on: the window's gap to the top bar and its border
         await login(page)
         for (const path of [
           '/files',
@@ -302,18 +303,19 @@ test.describe
         ]) {
           await page.goto(path)
           // header, first row (tabs, way back or the content itself) and the content below the row
+          const content = 173 + top
           const measure = () =>
-            page.evaluate(() => {
+            page.evaluate((content) => {
               const top = (el?: Element | null) => (el ? Math.round(el.getBoundingClientRect().top) : undefined)
               const bar = document.querySelector('.window .pagebar')
               return {
                 head: top(document.querySelector('.window-head')),
                 row: top(document.querySelector('.window .page > :not(h1)')),
-                content: bar ? top(bar.nextElementSibling) : 173,
+                content: bar ? top(bar.nextElementSibling) : content,
                 wider: document.documentElement.scrollWidth > innerWidth,
               }
-            })
-          await expect.poll(measure, { message: path }).toEqual({ head: 52, row: 116, content: 173, wider: false })
+            }, content)
+          await expect.poll(measure, { message: path }).toEqual({ head: 52 + top, row: 116 + top, content, wider: false })
         }
       })
 
