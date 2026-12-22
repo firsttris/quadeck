@@ -291,7 +291,7 @@ function Overview() {
       ...PAGE_GRID,
       defaults: (bp) => [
         ...groupDefaults(groups, layout.folders, bp as PageBreakpoint),
-        ...ownAppDefaults(bp as PageBreakpoint),
+        ...ownAppDefaults(groups, layout.folders, bp as PageBreakpoint),
         ...visible.map((id) => ({ i: id, ...CARD_DEFAULTS[bp]![id] })),
         ...layout.widgets.map((w) => ({ i: w.id, ...INSTANCE_DEFAULTS[w.kind][bp]! })),
       ],

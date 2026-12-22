@@ -54,37 +54,53 @@ export function groupDefaults(groups: ServiceGroup[], folders: string[], bp: Pag
   })
 }
 
-/** Quadeck's own apps that are not in the dock of phones: one row of icons below the groups. */
-const ownApps = (y: number) => PHONE_HOME.map((app, x) => ({ i: ownAppId(app.id), x, y, w: 1, h: ICON_ROWS }))
-export const ownAppDefaults = (bp: PageBreakpoint): DefaultItem[] => (bp === 'phone' ? ownApps(49).map((it) => ({ ...it, minW: 1, minH: ICON_ROWS, maxW: 4 })) : [])
+const COLS = PAGE_GRID.cols.phone
 
-/** A phone layout saved before these apps were on the start page gets their row below its last group. */
+/**
+ * Quadeck's own apps that are not in the dock of phones: icons that follow the last block. Next to
+ * folders and single apps they go on in that row, like on a phone's home screen; else they are one
+ * row of their own at `next`.
+ */
+function ownApps(blocks: GridItem[], isIcon: (id: string) => boolean, others: GridItem[], next: number): GridItem[] {
+  const row = Math.max(0, ...blocks.map((it) => it.y))
+  const last = blocks.filter((it) => it.y === row).sort((a, b) => b.x - a.x)[0]
+  const from = last && isIcon(last.i) && nothingBeside(last, [...blocks, ...others], last.x + last.w) ? last.x + last.w : COLS
+  return PHONE_HOME.map((app, n) => ({ i: ownAppId(app.id), x: (from + n) % COLS, y: from + n < COLS ? row : next, w: 1, h: ICON_ROWS }))
+}
+const icons = (groups: ServiceGroup[], folders: string[]) => {
+  const ids = new Set(groups.filter((g) => blockKind(g, folders) === 'icon').map((g) => groupId(g.name)))
+  return (id: string) => ids.has(id)
+}
+
+export function ownAppDefaults(groups: ServiceGroup[], folders: string[], bp: PageBreakpoint): DefaultItem[] {
+  if (bp !== 'phone') return []
+  const blocks = placeGroups(groups, folders, APPS_AREA.phone)
+  // 49: below the groups, above the widgets
+  return ownApps(blocks, icons(groups, folders), [], 49).map((it) => ({ ...it, minW: 1, minH: ICON_ROWS, maxW: 4 }))
+}
+
+/** A phone layout saved before these apps were on the start page gets them after its last group. */
 function withOwnApps(items: GridItem[], groups: ServiceGroup[], folders: string[]): GridItem[] {
   if (!items.length || items.some((it) => PHONE_HOME.some((app) => it.i === ownAppId(app.id)))) return items
   // places of groups that are gone or hidden are still stored, but nothing lies there
   const shown = new Set(groups.map((g) => groupId(g.name)))
-  const y = Math.max(0, ...items.filter((it) => shown.has(it.i)).map((it) => it.y + 1))
-  const open = new Set(groups.filter((g) => blockKind(g, folders) === 'group').map((g) => groupId(g.name)))
-  // like in the default layout: a last group with nothing beside it takes the whole width, else the row would slide up there
-  const wide = items.find(
-    (it) =>
-      it.y === y - 1 &&
-      open.has(it.i) &&
-      nothingBeside(
-        it,
-        items.filter((o) => !isGroupId(o.i) || shown.has(o.i)),
-      ),
-  )
-  return [...items.map((it) => (it === wide ? { ...it, x: 0, w: PAGE_GRID.cols.phone } : it.y >= y ? { ...it, y: it.y + ICON_ROWS } : it)), ...ownApps(y)]
+  const blocks = items.filter((it) => shown.has(it.i))
+  const others = items.filter((it) => !isGroupId(it.i))
+  const isIcon = icons(groups, folders)
+  const y = Math.max(0, ...blocks.map((it) => it.y + 1))
+  // like in the default layout: a last group with nothing beside it takes the whole width, else they would slide up there
+  const wide = blocks.find((it) => it.y === y - 1 && !isIcon(it.i) && nothingBeside(it, [...blocks, ...others]))
+  const own = ownApps(blocks, isIcon, others, y)
+  return [...items.map((it) => (it === wide ? { ...it, x: 0, w: COLS } : it.y >= y ? { ...it, y: it.y + ICON_ROWS } : it)), ...own]
 }
 
-/** Whether the columns a block leaves free are empty next to it: what comes above it there also lies above the block itself. */
-function nothingBeside(block: GridItem, items: GridItem[]): boolean {
+/** Whether the columns a block leaves free (from `start` on) are empty next to it: what comes above it there also lies above the block itself. */
+function nothingBeside(block: GridItem, items: GridItem[], start = 0): boolean {
   const over = (it: GridItem, col: number) => it.x <= col && col < it.x + it.w
   const above = (col: number) => items.filter((it) => it !== block && it.y <= block.y && over(it, col)).sort((a, b) => b.y - a.y)[0]
-  const cols = Array.from({ length: PAGE_GRID.cols.phone }, (_, col) => col)
+  const cols = Array.from({ length: COLS }, (_, col) => col)
   const own = cols.filter((col) => over(block, col)).map(above)
-  return cols.filter((col) => !over(block, col)).every((col) => !above(col) || own.includes(above(col)))
+  return cols.filter((col) => col >= start && !over(block, col)).every((col) => !above(col) || own.includes(above(col)))
 }
 
 /**

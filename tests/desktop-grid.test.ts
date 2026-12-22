@@ -91,9 +91,9 @@ describe("Quadeck's own apps on phones", () => {
 
   it('every app is in the dock or on the start page, only on phones', () => {
     expect([...APPS.filter(inPhoneDock), ...PHONE_HOME].map((a) => a.id).sort()).toEqual(APPS.map((a) => a.id).sort())
-    expect(ownAppDefaults('phone').map((d) => [d.i, d.x])).toEqual(ids.map((i, x) => [i, x]))
-    expect(ownAppDefaults('md')).toEqual([])
-    expect(ownAppDefaults('lg')).toEqual([])
+    expect(ownAppDefaults(groups, [], 'phone').map((d) => [d.i, d.x])).toEqual(ids.map((i, x) => [i, x]))
+    expect(ownAppDefaults(groups, [], 'md')).toEqual([])
+    expect(ownAppDefaults(groups, [], 'lg')).toEqual([])
   })
 
   it('a saved phone layout without them gets their row below its last group, the widgets move down', () => {
@@ -116,10 +116,43 @@ describe("Quadeck's own apps on phones", () => {
 
   /** Row of each block as a phone shows it, everything pulled up as far as it goes. */
   const rows = (gs: ServiceGroup[], folders: string[], phone: GridItem[]) => {
-    const defaults = [...groupDefaults(gs, folders, 'phone'), ...ownAppDefaults('phone'), { i: 'cpu', x: 0, y: 100, w: 4, h: 5 }]
+    const defaults = [...groupDefaults(gs, folders, 'phone'), ...ownAppDefaults(gs, folders, 'phone'), { i: 'cpu', x: 0, y: 100, w: 4, h: 5 }]
     const shown = shownLayout(mergeLayout(defaults, savedPage({ phone }, gs, folders).phone, {}, PAGE_GRID), PAGE_GRID.cols.phone)
     return (id: string) => shown.find((it) => it.i === id)!.y
   }
+
+  it('after folders and single apps they go on in the same row, in their order', () => {
+    const [updates, network, terminal, settings] = ids as [string, string, string, string]
+    const apps = [group('Media', 5), group('Home', 2)]
+    const alone = group(aloneGroup('ct:x'), 1)
+    const media = { i: 'group:Media', x: 0, y: 0, w: 4, h: 0 }
+    const cpu = { i: 'cpu', x: 0, y: 14, w: 4, h: 5 }
+    for (const phone of [[], [media, { i: 'group:Home', x: 0, y: 8, w: 1, h: 4 }, cpu]]) {
+      const y = rows(apps, ['group:Home'], phone)
+      expect([updates, network, terminal].map(y)).toEqual([0, 0, 0].map(() => y('group:Home')))
+      expect(y(settings)).toBeGreaterThan(y('group:Home'))
+      expect(y('cpu')).toBeGreaterThan(y(settings))
+    }
+    const y = rows([...apps, alone], ['group:Home'], [])
+    expect([updates, network].map(y)).toEqual([0, 0].map(() => y('group:Home')))
+    expect(y(terminal)).toBe(y(settings))
+    expect(y(terminal)).toBeGreaterThan(y(updates))
+  })
+
+  it('a widget beside the last folder stays there, they start a row of their own', () => {
+    const y = rows(
+      [group('Media', 5), group('Home', 2)],
+      ['group:Home'],
+      [
+        { i: 'group:Media', x: 0, y: 0, w: 4, h: 0 },
+        { i: 'group:Home', x: 0, y: 8, w: 1, h: 4 },
+        { i: 'cpu', x: 1, y: 8, w: 3, h: 4 },
+      ],
+    )
+    expect(y('cpu')).toBe(y('group:Home'))
+    expect(ids.map(y)).toEqual(ids.map(() => y(ids[0]!)))
+    expect(y(ids[0]!)).toBeGreaterThan(y('cpu'))
+  })
 
   it('a saved layout that ends with a small group: they still are one row below it', () => {
     const y = rows(
