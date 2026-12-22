@@ -266,6 +266,10 @@ for a screen in the hallway or a second, unprivileged instance.
 
 ## Uninstall
 
+If you use the [backups](backups.md), first make sure that you have the repository password somewhere
+else: the commands below delete it, and nobody can read the backups without it. The backups
+themselves stay where they are.
+
 ```bash
 systemctl disable --now quadeck quadeck-helper
 rm /etc/systemd/system/quadeck.service /etc/systemd/system/quadeck-helper.service
@@ -278,7 +282,8 @@ userdel quadeck && groupdel quadeck
 Quadeck leaves behind what you created with it: timers and units in `/etc/systemd/system`,
 overrides in `*.d/` directories, drop-ins `50-quadeck.conf` for timer schedules,
 `/etc/ssh/sshd_config.d/01-quadeck.conf`, `/etc/exports.d/quadeck.exports`, your Quadlet
-files, mount entries in `/etc/fstab`, boot entries it created and the edits to your Caddyfile. They keep working without Quadeck; delete what you no longer want.
+files, mount entries in `/etc/fstab`, boot entries it created and the edits to your Caddyfile. They keep working without Quadeck, except for the backup timer
+(`quadeck-backup.timer`), which runs the deleted program. Delete what you no longer want.
 
 ## Troubleshooting
 
