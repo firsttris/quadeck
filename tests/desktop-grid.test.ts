@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { mergeLayout } from '~/components/EditableGrid'
 import { APPS, inPhoneDock, ownAppId, PHONE_HOME } from '~/lib/apps'
 import { groupDefaults, ownAppDefaults, PAGE_GRID, placeGroups, savedPage } from '~/lib/desktop-grid'
+import { shownLayout } from '~/lib/tile-grid'
 import { aloneGroup, GROUP_MAX, isAlone, visibleGroup } from '~/shared/groups'
+import type { GridItem } from '~/shared/layout'
 import type { ServiceGroup } from '~/shared/types'
 
 const group = (name: string, n: number) => ({ name, items: Array.from({ length: n }, (_, i) => ({ key: `${name}${i}` })) }) as unknown as ServiceGroup
@@ -109,6 +112,27 @@ describe("Quadeck's own apps on phones", () => {
     // moved ones stay where they are
     expect(savedPage({ phone: out }, groups, []).phone).toEqual(out)
     expect(savedPage({}, groups, []).phone).toEqual([]) // nothing saved: the defaults
+  })
+
+  /** Row of each block as a phone shows it, everything pulled up as far as it goes. */
+  const rows = (gs: ServiceGroup[], folders: string[], phone: GridItem[]) => {
+    const defaults = [...groupDefaults(gs, folders, 'phone'), ...ownAppDefaults('phone'), { i: 'cpu', x: 0, y: 100, w: 4, h: 5 }]
+    const shown = shownLayout(mergeLayout(defaults, savedPage({ phone }, gs, folders).phone, {}, PAGE_GRID), PAGE_GRID.cols.phone)
+    return (id: string) => shown.find((it) => it.i === id)!.y
+  }
+
+  it('a saved layout that ends with a small group: they still are one row below it', () => {
+    const y = rows(
+      [group('Media', 5), group('Home', 2)],
+      [],
+      [
+        { i: 'group:Media', x: 0, y: 0, w: 4, h: 0 },
+        { i: 'group:Home', x: 0, y: 8, w: 2, h: 0 },
+        { i: 'cpu', x: 0, y: 14, w: 4, h: 5 },
+      ],
+    )
+    expect(ids.map(y)).toEqual(ids.map(() => y(ids[0]!)))
+    expect(y(ids[0]!)).toBeGreaterThan(y('group:Home'))
   })
 })
 
