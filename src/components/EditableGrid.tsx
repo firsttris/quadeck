@@ -247,7 +247,8 @@ export function EditableGrid({
         rowHeight={spec.rowHeight}
         margin={spec.margin}
         containerPadding={[0, 0]}
-        dragConfig={{ enabled: editing, handle, cancel: '.no-drag', threshold: 4 }}
+        // allowMobileScroll: a touch still ends in a click; what can be dragged has touch-action: none instead
+        dragConfig={{ enabled: editing, allowMobileScroll: true, handle, cancel: '.no-drag', threshold: 4 }}
         maxRows={frozen?.rows}
         compactor={over ? OVERLAP : COMPACT}
         onLayoutChange={(l: Layout) => {

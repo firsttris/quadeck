@@ -864,6 +864,10 @@
     -webkit-touch-callout: none;
     user-select: none;
   }
+  /* What a finger drags does not scroll the page along. */
+  .desktop .editing :is(.card-handle, .apptile) {
+    touch-action: none;
+  }
   /* Where a dragged app would land. */
   .droptarget {
     background: color-mix(in srgb, var(--color-accent) 22%, transparent);
