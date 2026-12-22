@@ -158,6 +158,34 @@ test.describe('phone', () => {
     await expect(page.getByRole('dialog', { name: 'Widget hinzufügen' })).toBeVisible()
   })
 
+  test("Quadeck's own apps: hold for the menu, move while customizing, the place is kept", async ({ page, context }) => {
+    await login(page)
+    const touch = await finger(context, page)
+    const terminal = page.getByTestId('grid-item-app:terminal')
+    const middle = async () => {
+      const b = (await terminal.boundingBox())!
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+    }
+    await terminal.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await page.waitForTimeout(400)
+    await touch.down(await middle())
+    await expect(page.getByRole('menuitem', { name: 'Öffnen' })).toBeVisible()
+    await touch.up()
+    await page.getByRole('menuitem', { name: 'Verschieben und Größe ändern' }).click()
+    await expect(page.getByRole('button', { name: 'Fertig' })).toBeVisible()
+    await page.waitForTimeout(400)
+    const from = await middle()
+    const saved = page.waitForResponse('**/api/layout')
+    await touch.down(from)
+    await touch.move(from, { x: 60, y: from.y + 5 })
+    await touch.up()
+    expect((await saved).status()).toBe(200)
+    await expect(page).toHaveURL('/') // moved, not opened
+    await page.reload()
+    await expect.poll(async () => (await middle()).x).toBeLessThan(120)
+    for (const id of ['system', 'network', 'settings']) await expect(page.getByTestId(`grid-item-app:${id}`)).toBeVisible()
+  })
+
   test('customizing: a tap on the name of a group renames it', async ({ page }) => {
     await login(page)
     await page.getByRole('button', { name: 'Anpassen' }).tap()

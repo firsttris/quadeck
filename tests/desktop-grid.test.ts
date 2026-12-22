@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { groupDefaults, PAGE_GRID, placeGroups, savedPage } from '~/lib/desktop-grid'
+import { APPS, inPhoneDock, ownAppId, PHONE_HOME } from '~/lib/apps'
+import { groupDefaults, ownAppDefaults, PAGE_GRID, placeGroups, savedPage } from '~/lib/desktop-grid'
 import { aloneGroup, GROUP_MAX, isAlone, visibleGroup } from '~/shared/groups'
 import type { ServiceGroup } from '~/shared/types'
 
@@ -57,14 +58,43 @@ describe('layouts saved before the groups were blocks', () => {
   })
 
   it('the single column of phones becomes four, the order stays; a new phone layout wins', () => {
-    expect(savedPage(saved, groups, []).phone).toEqual([{ i: 'cpu', x: 0, y: 7, w: 4, h: 5 }])
-    const own = [{ i: 'cpu', x: 2, y: 0, w: 2, h: 5 }]
+    expect(savedPage(saved, groups, []).phone!.find((it) => it.i === 'cpu')).toMatchObject({ x: 0, w: 4, h: 5 })
+    const own = [{ i: 'cpu', x: 2, y: 0, w: 2, h: 5 }, ...PHONE_HOME.map((a, x) => ({ i: ownAppId(a.id), x, y: 9, w: 1, h: 4 }))]
     expect(savedPage({ ...saved, phone: own }, groups, []).phone).toEqual(own)
   })
 
   it('once groups were arranged, the old card no longer counts', () => {
     const mine = { i: 'group:Media', x: 9, y: 0, w: 3, h: 0 }
     expect(savedPage({ lg: [...saved.lg, mine] }, groups, []).lg).toEqual([saved.lg[1], mine])
+  })
+})
+
+describe("Quadeck's own apps on phones", () => {
+  const ids = PHONE_HOME.map((a) => ownAppId(a.id))
+
+  it('every app is in the dock or on the start page, only on phones', () => {
+    expect([...APPS.filter(inPhoneDock), ...PHONE_HOME].map((a) => a.id).sort()).toEqual(APPS.map((a) => a.id).sort())
+    expect(ownAppDefaults('phone').map((d) => [d.i, d.x])).toEqual(ids.map((i, x) => [i, x]))
+    expect(ownAppDefaults('md')).toEqual([])
+    expect(ownAppDefaults('lg')).toEqual([])
+  })
+
+  it('a saved phone layout without them gets their row below its last group, the widgets move down', () => {
+    const phone = [
+      { i: 'group:Media', x: 0, y: 0, w: 4, h: 0 },
+      { i: 'group:Home', x: 0, y: 8, w: 2, h: 0 },
+      { i: 'cpu', x: 0, y: 14, w: 4, h: 5 },
+    ]
+    const out = savedPage({ phone }, groups, []).phone!
+    const y = (i: string) => out.find((it) => it.i === i)!.y
+    expect(y('group:Home')).toBe(8)
+    for (const id of ids) {
+      expect(y(id)).toBeGreaterThan(8)
+      expect(y(id) + 4).toBeLessThanOrEqual(y('cpu'))
+    }
+    // moved ones stay where they are
+    expect(savedPage({ phone: out }, groups, []).phone).toEqual(out)
+    expect(savedPage({}, groups, []).phone).toEqual([]) // nothing saved: the defaults
   })
 })
 

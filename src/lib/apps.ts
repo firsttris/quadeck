@@ -66,6 +66,14 @@ export const APP_GROUPS: App[][] = [
 
 export const APPS = APP_GROUPS.flat()
 
+/** Phones have room for four apps in the dock: those whose number says that something needs attention, and the files. */
+const PHONE_DOCK: AppId[] = ['files', 'units', 'disks', 'backups']
+export const inPhoneDock = (app: App) => PHONE_DOCK.includes(app.id)
+/** On phones the others lie on the start page, below the apps of the server. */
+export const PHONE_HOME = APPS.filter((app) => !inPhoneDock(app))
+/** Id of such an app's block in the page layout. */
+export const ownAppId = (id: AppId) => `app:${id}`
+
 const under = (path: string, page: string) => path === page || path.startsWith(`${page}/`)
 
 /** The app and its section a page belongs to; undefined on the start page. */

@@ -53,8 +53,9 @@ header has the app's sections, and the × leads back to the start page, like the
 top left. Pages keep their own addresses, so bookmarks and the browser's back button work as usual.
 
 The bar above every page shows the host and its connection (a click opens *Hardware*), the search
-(**Ctrl+K**), a running job, the unlock and the time. On a phone the dock shows all apps in one row
-and the bar keeps the icons.
+(**Ctrl+K**), a running job, the unlock and the time. On a phone the bar keeps the icons and the
+dock has four apps: Files, Services, Disks and Backups. The others (Updates, Network, Terminal,
+Settings) are icons on the start page, below your own apps, and can be moved like these.
 
 **On the home screen.** Quadeck can be added to a phone's or tablet's home screen and then opens
 like an app, with its own icon and without the browser's bars: on Android in Chrome's menu

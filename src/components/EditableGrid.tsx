@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { getCompactor, type Layout, type LayoutItem, Responsive, useContainerWidth } from 'react-grid-layout'
+import { GridLayout, getCompactor, type Layout, type LayoutItem, useContainerWidth } from 'react-grid-layout'
 import type { GridItem } from '~/shared/layout'
 
 /** Default position for one item; h undefined = automatic height (measured from the content). */
@@ -22,7 +22,7 @@ export interface GridSpec {
   cols: Record<string, number>
   rowHeight: number
   margin: [number, number]
-  /** Default layout for a breakpoint, for the items currently shown (in order). */
+  /** Default layout for a breakpoint, for the items currently shown (in order). An item without a default is not shown there. */
   defaults: (bp: string, cols: number) => DefaultItem[]
 }
 
@@ -173,6 +173,13 @@ export function EditableGrid({
 
   const bp = mounted ? currentBreakpoint(spec.breakpoints, width) : ssrBreakpoint
 
+  // The library's responsive grid switches its breakpoint a render later than its children change, which
+  // never settles when a breakpoint has items of its own. So it only gets the one that is shown.
+  const gridConfig = useMemo(
+    () => ({ cols: spec.cols[bp]!, rowHeight: spec.rowHeight, margin: spec.margin, containerPadding: [0, 0] as [number, number], maxRows: frozen?.rows ?? Number.POSITIVE_INFINITY }),
+    [spec, bp, frozen],
+  )
+
   const shown = useRef<Layout | null>(null)
   if (gridRef)
     gridRef.current = {
@@ -202,21 +209,24 @@ export function EditableGrid({
   }
 
   const fixed = new Set((layouts[bp] ?? []).filter((l) => !l.auto).map((l) => l.i))
-  const children = items.map((it) => (
-    <div key={it.i} className={`grid-item ${itemClassName?.(it.i) ?? ''} ${editing ? 'editing' : ''}`} data-testid={`grid-item-${it.i}`} {...itemData?.(it.i)}>
-      {editing && renderChrome?.(it.i)}
-      {/* the key keeps the content (and what it has loaded) when the controls of edit mode come and go */}
-      {measureItems ? (
-        <div key="content" className="grid-item-scroll">
-          <div ref={measure(it.i)} className={fixed.has(it.i) ? 'h-full' : undefined}>
-            {it.node}
+  const here = new Set(layouts[bp]!.map((l) => l.i))
+  const children = items
+    .filter((it) => here.has(it.i))
+    .map((it) => (
+      <div key={it.i} className={`grid-item ${itemClassName?.(it.i) ?? ''} ${editing ? 'editing' : ''}`} data-testid={`grid-item-${it.i}`} {...itemData?.(it.i)}>
+        {editing && renderChrome?.(it.i)}
+        {/* the key keeps the content (and what it has loaded) when the controls of edit mode come and go */}
+        {measureItems ? (
+          <div key="content" className="grid-item-scroll">
+            <div ref={measure(it.i)} className={fixed.has(it.i) ? 'h-full' : undefined}>
+              {it.node}
+            </div>
           </div>
-        </div>
-      ) : (
-        it.node
-      )}
-    </div>
-  ))
+        ) : (
+          it.node
+        )}
+      </div>
+    ))
 
   if (!mounted) {
     // Server render / first paint: same geometry as a CSS grid (stacked on phones).
@@ -227,8 +237,9 @@ export function EditableGrid({
       <div ref={containerRef} className={`ssr-grid ${className ?? ''}`} style={style}>
         {items.map((it) => {
           const l = lay.find((x) => x.i === it.i)
+          if (!l) return null
           return (
-            <div key={it.i} className={`grid-item ${itemClassName?.(it.i) ?? ''}`} style={l ? { gridColumn: `${l.x + 1} / span ${l.w}`, gridRow: `${l.y + 1} / span ${l.h}` } : undefined}>
+            <div key={it.i} className={`grid-item ${itemClassName?.(it.i) ?? ''}`} style={{ gridColumn: `${l.x + 1} / span ${l.w}`, gridRow: `${l.y + 1} / span ${l.h}` }}>
               {it.node}
             </div>
           )
@@ -239,17 +250,12 @@ export function EditableGrid({
 
   return (
     <div ref={containerRef} className={className} data-breakpoint={bp} style={frozen ? { height: frozen.height } : undefined}>
-      <Responsive
+      <GridLayout
         width={width}
-        breakpoints={spec.breakpoints}
-        cols={spec.cols}
-        layouts={layouts}
-        rowHeight={spec.rowHeight}
-        margin={spec.margin}
-        containerPadding={[0, 0]}
+        layout={layouts[bp]!}
+        gridConfig={gridConfig}
         // allowMobileScroll: a touch still ends in a click; what can be dragged has touch-action: none instead
         dragConfig={{ enabled: editing, allowMobileScroll: true, handle, cancel: '.no-drag', threshold: 4 }}
-        maxRows={frozen?.rows}
         compactor={over ? OVERLAP : COMPACT}
         onLayoutChange={(l: Layout) => {
           shown.current = l
@@ -275,7 +281,7 @@ export function EditableGrid({
         }}
       >
         {children}
-      </Responsive>
+      </GridLayout>
     </div>
   )
 }

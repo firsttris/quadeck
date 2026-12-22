@@ -5,6 +5,7 @@ import type { DefaultItem } from '~/components/EditableGrid'
 import { groupId, isAlone, isGroupId } from '~/shared/groups'
 import type { GridItem } from '~/shared/layout'
 import type { ServiceGroup } from '~/shared/types'
+import { ownAppId, PHONE_HOME } from './apps'
 import { packTiles } from './tile-grid'
 
 /** Phones have four columns: single apps and folders side by side, everything else across. */
@@ -50,6 +51,17 @@ export function groupDefaults(groups: ServiceGroup[], folders: string[], bp: Pag
   })
 }
 
+/** Quadeck's own apps that are not in the dock of phones: one row of icons below the groups. */
+const ownApps = (y: number) => PHONE_HOME.map((app, x) => ({ i: ownAppId(app.id), x, y, w: 1, h: ICON_ROWS }))
+export const ownAppDefaults = (bp: PageBreakpoint): DefaultItem[] => (bp === 'phone' ? ownApps(49).map((it) => ({ ...it, minW: 1, minH: ICON_ROWS, maxW: 4 })) : [])
+
+/** A phone layout saved before these apps were on the start page gets their row below its last group. */
+function withOwnApps(items: GridItem[]): GridItem[] {
+  if (!items.length || items.some((it) => PHONE_HOME.some((app) => it.i === ownAppId(app.id)))) return items
+  const y = Math.max(0, ...items.filter((it) => isGroupId(it.i)).map((it) => it.y + 1))
+  return [...items.map((it) => (it.y >= y ? { ...it, y: it.y + ICON_ROWS } : it)), ...ownApps(y)]
+}
+
 /**
  * Saved positions as this version uses them. Before, all apps were one card ("services"): the groups
  * then start inside its area, so the widgets around it stay where they were. Phones had one column
@@ -62,7 +74,8 @@ export function savedPage(saved: Record<string, GridItem[]>, groups: ServiceGrou
     const items = own.length || bp !== 'phone' ? own : (saved.xs ?? []).map((it) => ({ ...it, x: 0, w: PAGE_GRID.cols.phone }))
     const card = items.find((it) => it.i === 'services')
     const rest = items.filter((it) => it.i !== 'services')
-    out[bp] = card && !rest.some((it) => isGroupId(it.i)) ? [...placeGroups(groups, folders, card).map((it) => ({ ...it, h: 0 })), ...rest] : rest
+    const page = card && !rest.some((it) => isGroupId(it.i)) ? [...placeGroups(groups, folders, card).map((it) => ({ ...it, h: 0 })), ...rest] : rest
+    out[bp] = bp === 'phone' ? withOwnApps(page) : page
   }
   return out
 }
