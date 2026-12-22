@@ -157,7 +157,11 @@ export function WidgetCatalog({ open, entries, onClose, onAdd }: { open: boolean
   }, [open])
   if (!open) return null
   const q = query.trim().toLowerCase()
-  const shown = entries.filter((e) => (cat === 'all' || WIDGETS[e.kind].category === cat) && (!q || `${widgetName(e.kind)} ${widgetDesc(e.kind)}`.toLowerCase().includes(q)))
+  const off = (e: CatalogEntry) => !!e.unavailable || (!WIDGETS[e.kind].multi && e.count > 0)
+  // what can be added comes first
+  const shown = entries
+    .filter((e) => (cat === 'all' || WIDGETS[e.kind].category === cat) && (!q || `${widgetName(e.kind)} ${widgetDesc(e.kind)}`.toLowerCase().includes(q)))
+    .sort((a, b) => Number(off(a)) - Number(off(b)))
   const cats: (WidgetCategory | 'all')[] = ['all', 'system', 'storage', 'services', 'network', 'other']
   return (
     <aside role="dialog" aria-label={m.widgets_catalog_title()} className="gallery glass">
@@ -179,14 +183,13 @@ export function WidgetCatalog({ open, entries, onClose, onAdd }: { open: boolean
         {shown.map((e) => {
           const meta = WIDGETS[e.kind]
           const taken = !meta.multi && e.count > 0
-          const off = taken || !!e.unavailable
           const note = e.unavailable ?? (taken ? m.widgets_catalog_onDashboard() : e.count ? m.widgets_catalog_onDashboardN({ n: e.count }) : '')
           return (
             <li
               key={e.kind}
-              className={`flex items-center gap-3 rounded-[13px] border border-white/10 bg-black/20 p-2.5 ${off ? 'opacity-60' : 'cursor-grab'}`}
+              className={`flex items-center gap-3 rounded-[13px] border border-white/10 bg-black/20 p-2.5 ${off(e) ? 'opacity-60' : 'cursor-grab'}`}
               data-testid="catalog-entry"
-              draggable={!off && e.kind !== 'services'}
+              draggable={!off(e) && e.kind !== 'services'}
               onDragStart={(ev) => {
                 ev.dataTransfer.setData(WIDGET_DRAG, e.kind)
                 ev.dataTransfer.effectAllowed = 'copy'
@@ -204,8 +207,8 @@ export function WidgetCatalog({ open, entries, onClose, onAdd }: { open: boolean
                 {note && <span className={`text-[11.5px] ${e.count ? 'text-accent' : 'text-muted'}`}>{note}</span>}
               </div>
               <BusyButton
-                className={`btn sm shrink-0 !px-2 ${off ? '' : 'primary'}`}
-                disabled={off || !!adding}
+                className={`btn sm shrink-0 !px-2 ${off(e) ? '' : 'primary'}`}
+                disabled={off(e) || !!adding}
                 busy={adding === e.kind}
                 busyLabel=""
                 aria-label={m.widgets_catalog_addNamed({ name: widgetName(e.kind) })}

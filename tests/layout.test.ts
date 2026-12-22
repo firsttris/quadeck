@@ -132,10 +132,13 @@ describe('groups on the desktop', () => {
       { i: 'group:B', ...item, x: 7 },
     ])
     layout.setCardFlags('group:A', { folder: true })
+    layout.saveLayout('page', 'md', [{ i: 'group:A', ...item }])
     layout.renameGroup('A', 'C')
     expect(layout.getLayout().folders).toEqual(['group:C'])
     expect(layout.getLayout().layouts.page.lg).toContainEqual({ i: 'group:C', ...item })
+    expect(layout.getLayout().layouts.page.md).toEqual([{ i: 'group:C', ...item }])
     layout.renameGroup('C', 'B')
+    expect(layout.getLayout().layouts.page.md).toEqual([{ i: 'group:B', ...item }])
     expect(layout.getLayout().layouts.page.lg).toEqual([{ i: 'group:B', ...item, x: 7 }])
     layout.resetLayout()
   })

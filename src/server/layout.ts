@@ -164,14 +164,17 @@ export function setCardFlags(id: string, flags: CardFlags) {
   db().insert(schema.widgets).values({ id, type: 'card', config }).onConflictDoUpdate({ target: schema.widgets.id, set: { config } }).run()
 }
 
-/** A group got another name: its place, and whether it is a folder, go with it, unless the new name is already taken. */
+/** A group got another name: its place, and whether it is a folder, go with it, except on screen widths where the new name has a place already. */
 export function renameGroup(from: string, to: string) {
   const [a, b] = [groupId(from), groupId(to)]
   if (!ID.test(a) || !ID.test(b) || a === b) return
   db().transaction((tx) => {
-    const taken = tx.select().from(schema.layouts).where(eq(schema.layouts.widgetId, b)).all()
-    if (taken.length) tx.delete(schema.layouts).where(eq(schema.layouts.widgetId, a)).run()
-    else tx.update(schema.layouts).set({ widgetId: b }).where(eq(schema.layouts.widgetId, a)).run()
+    const placed = tx.select().from(schema.layouts).where(eq(schema.layouts.widgetId, b)).all()
+    for (const { breakpoint } of placed)
+      tx.delete(schema.layouts)
+        .where(and(eq(schema.layouts.widgetId, a), eq(schema.layouts.breakpoint, breakpoint)))
+        .run()
+    tx.update(schema.layouts).set({ widgetId: b }).where(eq(schema.layouts.widgetId, a)).run()
     const flags = tx.select().from(schema.widgets).where(eq(schema.widgets.id, b)).get()
     if (flags) tx.delete(schema.widgets).where(eq(schema.widgets.id, a)).run()
     else tx.update(schema.widgets).set({ id: b }).where(eq(schema.widgets.id, a)).run()

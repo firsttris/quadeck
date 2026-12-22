@@ -318,6 +318,14 @@ function Overview() {
         folders: l.folders.map(id),
         layouts: { ...l.layouts, page: Object.fromEntries(Object.entries(l.layouts.page).map(([bp, items]) => [bp, items.map((it) => ({ ...it, i: id(it.i) }))])) },
       }))
+      // the default order is alphabetical: without a stored place the group would jump to another one
+      const g = grid.current
+      if (g)
+        save(
+          'page',
+          g.breakpoint,
+          g.items().map((it) => ({ ...it, i: id(it.i) })),
+        )
     },
   })
   const single = (id: string) => groups.find((g) => groupId(g.name) === id && isAlone(g))?.items[0]?.key
