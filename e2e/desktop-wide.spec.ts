@@ -61,6 +61,49 @@ test('a large screen is used up to both edges, and an app stays where it was put
   await resetLayout(page)
 })
 
+test('the first server render of a large screen: the apps of a group lie side by side, not on top of each other', async ({ page, browser, baseURL }) => {
+  await login(page)
+  const plain = await browser.newPage({ baseURL, locale: 'de-DE', javaScriptEnabled: false, storageState: await page.context().storageState(), viewport: { width: 2560, height: 1300 } })
+  try {
+    await plain.goto('/')
+    const group = plain.locator('[data-tile-group="Media & Downloads"]')
+    await expect(group.locator('[data-app]').first()).toBeVisible()
+    const pane = (await group.boundingBox())!
+    const boxes = await Promise.all((await group.locator('[data-app]').all()).map(async (el) => (await el.boundingBox())!))
+    expect(boxes.length).toBeGreaterThan(1)
+    expect(new Set(boxes.map((b) => `${Math.round(b.x)} ${Math.round(b.y)}`)).size).toBe(boxes.length)
+    expect(boxes[0]!.x - pane.x).toBeLessThan(30) // from the left edge of the group on
+  } finally {
+    await plain.close()
+  }
+})
+
+test('a removed widget does not decide where the others lie on a larger screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 2000 })
+  await login(page)
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  const timers = page.getByTestId('grid-item-timers')
+  const grid = (await page.locator('.desktop > [data-breakpoint]').boundingBox())!
+  await page.waitForTimeout(500)
+  const b = (await timers.boundingBox())!
+  await page.mouse.move(b.x + 60, b.y + 40)
+  await page.mouse.down()
+  await page.mouse.move(b.x + 40, b.y + 50, { steps: 4 })
+  await page.mouse.move(grid.x + 60, 1500, { steps: 20 })
+  await page.mouse.up()
+  await expect.poll(async () => Math.round((await timers.boundingBox())!.x - grid.x)).toBe(0)
+  await timers.getByRole('button', { name: /entfernen/ }).click()
+  await expect(timers).toHaveCount(0)
+
+  await page.setViewportSize({ width: 2560, height: 1300 })
+  const wide = page.locator('.desktop > [data-breakpoint="xxl"]')
+  await expect(wide).toBeVisible()
+  await page.waitForTimeout(500)
+  const right = (r: { x: number; width: number }) => r.x + r.width
+  expect(Math.abs(right((await page.getByTestId('grid-item-ram').boundingBox())!) - right((await wide.boundingBox())!))).toBeLessThan(5)
+  await resetLayout(page)
+})
+
 test('an app moved to the right trades places with its neighbour instead of sending it down', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await login(page)
