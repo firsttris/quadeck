@@ -14,6 +14,33 @@ const bar = (page: Page) => page.getByRole('navigation', { name: 'Desktops' })
 const desk = (page: Page, name: string) => bar(page).getByRole('button', { name, exact: true })
 const customize = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Anpassen' }).click()
 
+/** Calls to the API for what a test prepares and tidies up; the token is in what the page was rendered with. */
+async function client(page: Page) {
+  const token = /csrf:"([^"]+)"/.exec(await (await page.request.get('/')).text())![1]!
+  return async (method: string, path: string, data?: unknown) => {
+    const res = await page.request.fetch(path, { method, data, headers: { 'x-csrf-token': token } })
+    expect(res.ok(), `${method} ${path}`).toBe(true)
+    return res.json()
+  }
+}
+type Client = Awaited<ReturnType<typeof client>>
+
+/** What a test has made is gone after it, also when it fails. */
+const undo: (() => Promise<unknown>)[] = []
+test.afterEach(async () => {
+  for (const fn of undo.splice(0)) await fn()
+})
+async function addDesk(api: Client, name: string): Promise<string> {
+  const { id } = await api('POST', '/api/layout/desks', { name })
+  undo.push(() => api('DELETE', `/api/layout/desks?id=${id}`))
+  return id
+}
+const removeLink = (api: Client, id: number) => undo.push(() => api('DELETE', `/api/links/${id}`))
+async function addLink(api: Client, name: string, group: string) {
+  const { link } = await api('POST', '/api/links', { name, group, url: 'http://192.168.1.9', healthCheck: false })
+  removeLink(api, link.id)
+}
+
 async function dragTo(page: Page, from: { x: number; y: number }, name: string) {
   const b = (await desk(page, name).boundingBox())!
   await page.mouse.move(from.x, from.y)
@@ -105,6 +132,94 @@ test('a second desktop: made, filled by dragging and by menu, open again after a
   await expect(page.getByText('Auto-Layout wiederhergestellt')).toBeVisible()
 })
 
+test('a group that is renamed into one on another desktop leaves that one where it is', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await login(page)
+  const api = await client(page)
+  await addLink(api, 'Eins', 'Hier')
+  await addLink(api, 'Zwei', 'Drüben')
+  const other = await addDesk(api, 'Andere')
+  await api('POST', '/api/layout/desks', { move: ['group:Drüben'], to: other })
+  await page.reload()
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+  await expect(page.getByRole('heading', { name: 'Hier' })).toBeVisible()
+  await desk(page, 'Andere').click()
+  await page.getByRole('heading', { name: 'Drüben' }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Umbenennen …' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Gruppe umbenennen' })
+  await dialog.getByLabel('Name').fill('Hier')
+  await dialog.getByRole('button', { name: 'Speichern' }).click()
+  await expect(dialog).toBeHidden()
+  await desk(page, 'Start').click()
+  await expect(page.locator('[data-tile-group="Hier"]').getByTestId('service-tile')).toHaveCount(2)
+  await page.reload()
+  await expect(desk(page, 'Start')).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByRole('heading', { name: 'Hier' })).toBeVisible()
+})
+
+test('an app in a new group, added or edited, lies on the desktop that is open', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await login(page)
+  const api = await client(page)
+  await addDesk(api, 'Andere')
+  await page.reload()
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+  await desk(page, 'Andere').click()
+  await customize(page)
+  await page.getByRole('button', { name: 'Link hinzufügen' }).click()
+  const add = page.getByRole('dialog', { name: 'Link hinzufügen' })
+  await add.getByLabel('Name').fill('Drucker')
+  await add.getByLabel('URL').fill('http://192.168.1.9')
+  await add.getByLabel('Gruppe').fill('Geräte')
+  const made = page.waitForResponse((r) => r.url().endsWith('/api/links'))
+  await add.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
+  removeLink(api, (await (await made).json()).link.id)
+  await expect(page.getByRole('heading', { name: 'Geräte' })).toBeVisible()
+  await page.getByRole('banner').getByRole('button', { name: 'Fertig' }).click()
+  await page.getByRole('link', { name: /Drucker/ }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Bearbeiten …' }).click()
+  const edit = page.getByRole('dialog', { name: 'Link „Drucker“ bearbeiten' })
+  await edit.getByLabel('Gruppe').fill('Büro')
+  await edit.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.getByRole('heading', { name: 'Büro' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Büro' })).toBeVisible()
+})
+
+test('the message about a move does not cover the names of the desktops', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await login(page)
+  const api = await client(page)
+  await addDesk(api, 'Andere')
+  await page.reload()
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+  await page.getByRole('heading', { name: 'Smart Home' }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Andere', exact: true }).click()
+  const note = (await page.getByRole('status').filter({ hasText: 'Liegt jetzt auf „Andere“' }).boundingBox())!
+  const names = (await bar(page).boundingBox())!
+  expect(note.y + note.height).toBeLessThanOrEqual(names.y)
+})
+
+test('an app on its own that is let go on the name of its own desktop is not moved', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await login(page)
+  const api = await client(page)
+  undo.push(() => api('DELETE', '/api/layout'))
+  await addLink(api, 'Drucker', '~drucker')
+  await addDesk(api, 'Andere')
+  await page.reload()
+  await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+  await customize(page)
+  const moves: string[] = []
+  page.on('request', (r) => r.url().endsWith('/api/services/override') && moves.push(r.postData() ?? ''))
+  const app = page.getByTestId('single-app').filter({ hasText: 'Drucker' })
+  await app.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(500)
+  const a = (await app.boundingBox())!
+  await dragTo(page, { x: a.x + a.width / 2, y: a.y + 40 }, 'Start')
+  expect(moves).toEqual([])
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
@@ -134,5 +249,34 @@ test.describe('phone', () => {
     await desk(page, 'Zwei').tap()
     await page.getByRole('dialog', { name: 'Desktop umbenennen' }).getByRole('button', { name: 'Desktop löschen' }).tap()
     await expect(desk(page, 'Zwei')).toHaveCount(0)
+  })
+
+  test('zoomed in, a finger that moves the picture sideways stays on the desktop', async ({ page, context }) => {
+    await login(page)
+    const api = await client(page)
+    await addDesk(api, 'Zwei')
+    await page.reload()
+    await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+    const cdp = await context.newCDPSession(page)
+    await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 })
+    await expect.poll(() => page.evaluate(() => visualViewport!.scale)).toBe(2)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: 420 }] })
+    for (let n = 1; n <= 8; n++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 300 - 25 * n, y: 420 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await page.waitForTimeout(300)
+    await expect(desk(page, 'Start')).toHaveAttribute('aria-current', 'true')
+  })
+
+  test('with many desktops the name of the open one is on the screen', async ({ page }) => {
+    await login(page)
+    const api = await client(page)
+    for (const name of ['Medien', 'Smart Home', 'Netzwerk', 'Überwachung', 'Werkstatt']) await addDesk(api, name)
+    await page.reload()
+    await page.getByRole('img', { name: 'live verbunden' }).waitFor()
+    for (let n = 0; n < 5; n++) await page.keyboard.press('ArrowRight')
+    await expect(desk(page, 'Werkstatt')).toHaveAttribute('aria-current', 'true')
+    await expect(desk(page, 'Werkstatt')).toBeInViewport({ ratio: 1 })
+    await page.reload()
+    await expect(desk(page, 'Werkstatt')).toBeInViewport({ ratio: 1 })
   })
 })

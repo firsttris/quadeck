@@ -416,6 +416,36 @@ test.describe
       await expect(group.getByRole('radio')).toHaveCount(3)
     })
 
+    test('wallpaper: deleting my picture leaves another choice alone, and a browser that shows it gets one that exists', async ({ page, browser, baseURL }) => {
+      await login(page)
+      const upload = async () => {
+        const chooser = page.waitForEvent('filechooser')
+        await page.getByRole('button', { name: 'Eigenes Bild …' }).click()
+        const buffer = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+        await (await chooser).setFiles({ name: 'dot.png', mimeType: 'image/png', buffer })
+        await expect(page.locator('html')).toHaveAttribute('data-wallpaper', 'own')
+      }
+      await page.goto('/settings')
+      await hydrated(page)
+      await upload()
+      const other = await browser.newContext({ baseURL, locale: 'de-DE' })
+      const second = await other.newPage()
+      await login(second)
+      await second.goto('/settings')
+      await hydrated(second)
+      await second.getByRole('radio', { name: 'Eigenes Bild' }).click()
+
+      await page.getByRole('radio', { name: 'Ruhig' }).click()
+      await page.getByRole('button', { name: 'Eigenes Bild löschen' }).click()
+      await expect(page.getByRole('radio', { name: 'Eigenes Bild' })).toHaveCount(0)
+      await expect.soft(page.locator('html')).toHaveAttribute('data-wallpaper', 'calm')
+
+      await second.reload()
+      await expect.soft(second.locator('html')).toHaveAttribute('data-wallpaper', 'harbor')
+      await expect.soft(second.getByRole('radiogroup', { name: 'Hintergrund' }).getByRole('radio', { checked: true })).toHaveCount(1)
+      await other.close()
+    })
+
     test('add and remove a manual link', async ({ page }) => {
       await login(page)
       await page.getByRole('img', { name: 'live verbunden' }).waitFor() // hydrated: a click before that opens nothing

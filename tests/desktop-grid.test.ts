@@ -87,6 +87,28 @@ describe('layouts saved before the groups were blocks', () => {
   })
 })
 
+describe('one of several desktops', () => {
+  it("on a phone Quadeck's own apps are not made room for where they are not shown", () => {
+    const phone = [
+      { i: 'group:Media', x: 0, y: 0, w: 2, h: 0 },
+      { i: 'cpu', x: 0, y: 8, w: 4, h: 5 },
+    ]
+    expect(savedPage({ phone }, [groups[0]!], [], ['group:Media', 'cpu']).phone).toEqual(phone)
+  })
+
+  it('one block that comes from an arranged desktop does not undo what was arranged here on a smaller screen', () => {
+    const lg = [
+      { i: 'note-b', x: 0, y: 0, w: 4, h: 5 },
+      { i: 'note-a', x: 0, y: 5, w: 4, h: 5 },
+    ]
+    const cpu = { i: 'cpu', x: 2, y: 7, w: 2, h: 5 }
+    const shown = ['note-a', 'note-b', 'cpu']
+    const { xl } = savedPage({ lg, xl: [cpu] }, [], [], shown)
+    expect(xl!.filter((it) => it.i !== 'cpu')).toEqual(savedPage({ lg }, [], [], shown).xl)
+    expect(xl).toContainEqual(cpu)
+  })
+})
+
 describe("Quadeck's own apps on phones", () => {
   const ids = PHONE_HOME.map((a) => ownAppId(a.id))
 
