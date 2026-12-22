@@ -25,6 +25,17 @@ async function unlock(page: Page) {
   await expect(dialog).toBeHidden()
 }
 
+/** The part of the edit bar with wallpaper, icon size, hidden apps and the layout. */
+async function openView(page: Page) {
+  const button = page.getByRole('button', { name: 'Ansicht', exact: true })
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
+}
+
+async function resetLayout(page: Page) {
+  await openView(page)
+  await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
+}
+
 // Outside the serial block: a retry repeats that whole block, and the setup only works once per server.
 test('first start: setup with token, then the dashboard is filled', async ({ page }) => {
   await page.goto('/')
@@ -316,6 +327,7 @@ test.describe
       const html = page.locator('html')
       await expect(html).toHaveAttribute('data-wallpaper', 'harbor')
       await page.getByRole('button', { name: 'Anpassen', exact: true }).click()
+      await openView(page)
       await page.getByRole('radiogroup', { name: 'Hintergrund' }).getByRole('radio', { name: 'Berge' }).click()
       await page.getByRole('button', { name: 'Fertig' }).click()
       await page.goto('/settings')
@@ -345,8 +357,8 @@ test.describe
       await expect(tile.locator('[data-icon]')).toHaveAttribute('data-icon', 'openwrt') // offline the image itself falls back to a glyph
       await expect(page.getByTitle('manuell angelegt')).toBeVisible() // the group's origin, on hover
 
-      await tile.focus() // the remove button shows on hover and on keyboard focus
-      await page.getByRole('button', { name: 'Link Router entfernen' }).click()
+      await tile.click({ button: 'right' })
+      await page.getByRole('menuitem', { name: 'Link entfernen …' }).click()
       await page.getByRole('dialog').getByRole('button', { name: 'Entfernen' }).click()
       await expect(tile).toHaveCount(0)
     })
@@ -391,7 +403,7 @@ test.describe
       await catalog.getByRole('button', { name: 'Nächste Timer hinzufügen' }).click()
       await expect(catalog).toBeHidden()
       await expect(page.getByRole('region', { name: 'Nächste Timer' })).toBeVisible()
-      await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
+      await resetLayout(page)
       await expect(page.getByRole('status').filter({ hasText: 'Auto-Layout wiederhergestellt' })).toBeVisible()
       await expect
         .poll(async () => Math.abs((await page.getByTestId('grid-item-ct:jellyfin').boundingBox())!.width - (await page.getByTestId('grid-item-ct:immich-server').boundingBox())!.width))
@@ -569,6 +581,7 @@ test.describe
       await page.getByRole('dialog').getByLabel('Ausblenden').check()
       await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click()
       await expect(page.getByRole('button', { name: 'Kino bearbeiten' })).toHaveCount(0)
+      await openView(page)
       await page.getByRole('button', { name: 'Kino wieder anzeigen' }).click()
       await expect(page.getByRole('button', { name: 'Kino bearbeiten' })).toBeVisible()
 
@@ -610,13 +623,12 @@ test.describe
       await expect(groupOf('grid-item-ct:jellyfin')).toHaveAttribute('aria-label', from!)
 
       await page.getByRole('button', { name: 'Anpassen' }).click()
-      await expect(page.getByText('Kachel auf eine andere Gruppe ziehen')).toBeVisible()
       await drag()
-      await expect(page.getByRole('group', { name: to!, exact: true })).toHaveClass(/outline-dashed/) // drop target shown
+      await expect(page.getByRole('group', { name: to!, exact: true })).toHaveClass(/droptarget/) // drop target shown
       await page.mouse.up()
       await expect(page.getByRole('status').filter({ hasText: `Jellyfin nach ${to} verschoben` })).toBeVisible()
       await expect(groupOf('grid-item-ct:jellyfin')).toHaveAttribute('aria-label', to!)
-      await expect(page.getByTestId('tile-group').filter({ has: page.locator('.outline-dashed') })).toHaveCount(0)
+      await expect(page.locator('.droptarget')).toHaveCount(0)
 
       // Back to automatic: the detected group again (the click right after a drag is ignored on purpose).
       await expect(async () => {
@@ -653,76 +665,253 @@ test.describe
         await page.mouse.up()
         await page.waitForTimeout(500)
       }
-      await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
+      await resetLayout(page)
       await page.getByRole('button', { name: 'Fertig' }).click()
     })
 
-    test('edit mode: a tile dragged past the edge of the services card does not give the card scrollbars, the other tiles keep their columns', async ({ playwright, baseURL }) => {
+    test('edit mode: a tile dragged past the edge of its group stays visible and changes nothing about the group', async ({ playwright, baseURL }) => {
       // Real scrollbars take up width; Playwright hides them by default.
       const browser = await playwright.chromium.launch({ executablePath: process.env.CHROMIUM_PATH, ignoreDefaultArgs: ['--hide-scrollbars'] })
       try {
-        // at this width a scrollbar in the card costs the tiles a column
         const page = await browser.newPage({ baseURL, locale: 'de-DE', viewport: { width: 1144, height: 1400 } })
         await login(page)
-        await page.getByRole('img', { name: 'live verbunden' }).waitFor()
         await page.getByRole('button', { name: 'Anpassen' }).click()
         const tile = page.getByTestId('grid-item-ct:qbittorrent')
-        const scroller = page.getByTestId('grid-item-services').locator('.grid-item-scroll')
-        const room = () => scroller.evaluate((el) => [el.clientWidth, el.clientHeight])
-        // edit mode adds the row with the icon size: measured once the card has grown by it
-        await expect(page.getByRole('radiogroup', { name: 'Icon-Größe' })).toBeVisible()
-        await expect.poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
-        await tile.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+        const group = page.getByTestId('tile-group').filter({ has: tile })
+        const grid = group.locator('[data-breakpoint]')
+        const room = () => group.evaluate((el) => [el.clientWidth, el.clientHeight, el.querySelector<HTMLElement>('[data-breakpoint]')!.dataset.breakpoint])
+        await page.waitForTimeout(400) // blocks in place
         const before = await room()
         const a = (await tile.boundingBox())!
+        const g = (await grid.boundingBox())!
         const [x, y] = [a.x + a.width / 2, a.y + a.height / 2]
         await page.mouse.move(x, y)
         await page.mouse.down()
-        await page.mouse.move(x + 250, y, { steps: 10 })
+        await page.mouse.move(g.x + g.width / 2, g.y + g.height + 200, { steps: 10 }) // over the bare desktop below
         expect(await room()).toEqual(before)
+        // nothing clips it: it is what lies under the pointer
+        expect(await page.evaluate(([px, py]) => !!document.elementFromPoint(px!, py!)?.closest('[data-app="ct:qbittorrent"]'), [g.x + g.width / 2, g.y + g.height + 200])).toBe(true)
+        // back into its group, last column
+        await page.mouse.move(g.x + g.width - a.width / 2, a.y + a.height / 2, { steps: 10 })
         const saved = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/layout'))
         await page.mouse.up()
-        // saved for the six columns on screen, in the last one
         const { breakpoint, items } = (await saved).postDataJSON()
-        expect(breakpoint).toBe('sm')
-        expect(items).toContainEqual({ i: 'ct:qbittorrent', x: 5, y: 0, w: 1, h: 1 })
-        await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
+        expect(breakpoint).toBe(before[2])
+        expect(items.find((it: { i: string }) => it.i === 'ct:qbittorrent').x).toBe(3) // four columns
+        await resetLayout(page)
         await page.getByRole('button', { name: 'Fertig' }).click()
       } finally {
         await browser.close()
       }
     })
 
-    test('the services card is as tall as its tiles: one scrollbar for the page, only the width can be resized (corner or edge)', async ({ page }) => {
+    test('a group is as tall as its tiles: one scrollbar for the page, only the width can be resized (corner or edge)', async ({ page }) => {
       await login(page)
-      await page.getByRole('img', { name: 'live verbunden' }).waitFor()
-      const card = page.getByTestId('grid-item-services')
-      const innerOverflow = () => card.locator('.grid-item-scroll').evaluate((el) => el.scrollHeight - el.clientHeight)
+      const group = page.getByTestId('grid-item-group:Media & Downloads')
+      const innerOverflow = () => group.locator('.grid-item-scroll').evaluate((el) => el.scrollHeight - el.clientHeight)
+      const still = () => group.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished))).then(() => {}) // it glides to its size
       await expect.poll(innerOverflow).toBeLessThanOrEqual(1)
       await page.getByRole('button', { name: 'Anpassen' }).click()
-      // the card's own handles (the tiles inside have their own corner handles)
-      await expect(card.locator(':scope > .react-resizable-handle-e')).toHaveCount(1)
-      // the corner handle like on every other card; the height is pinned, so pulling it down changes nothing
-      const corner = card.locator(':scope > .react-resizable-handle-se')
+      // the group's own handles (the tiles inside have their own corner handles)
+      await expect(group.locator(':scope > .react-resizable-handle-e')).toHaveCount(1)
+      // the corner handle like on every widget; the height is pinned, so pulling it down changes nothing
+      const corner = group.locator(':scope > .react-resizable-handle-se')
       await expect(corner).toHaveCount(1)
-      // edit mode adds the row with the icon size: measured once the card has grown by it
-      await expect(card.getByRole('radiogroup', { name: 'Icon-Größe' })).toBeVisible()
-      await expect.poll(innerOverflow).toBeLessThanOrEqual(1)
-      await card.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished))) // it grows with an animation: compare its final height
-      const before = await card.boundingBox()
+      await still()
+      const before = (await group.boundingBox())!
       const h = (await corner.boundingBox())!
       await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
       await page.mouse.down()
       await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 + 150, { steps: 8 })
       await page.mouse.up()
-      await card.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
-      const after = (await card.boundingBox())!
-      expect(Math.abs(after.height - before!.height)).toBeLessThanOrEqual(1)
-      expect(Math.abs(after.width - before!.width)).toBeLessThanOrEqual(1)
-      // Bigger icons make taller tiles: the card grows along.
+      await still()
+      const after = (await group.boundingBox())!
+      expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1)
+      expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(1)
+      // Bigger icons make taller tiles: the group grows along.
+      await openView(page)
       await page.getByRole('radio', { name: 'Groß' }).click()
+      await expect.poll(async () => (await group.boundingBox())!.height).toBeGreaterThan(before.height)
       await expect.poll(innerOverflow).toBeLessThanOrEqual(1)
-      await page.getByRole('radio', { name: 'Mittel' }).click()
+      await resetLayout(page)
+      await page.getByRole('button', { name: 'Fertig' }).click()
+    })
+
+    test('customizing moves nothing: every group and widget keeps its place and size', async ({ page }) => {
+      await login(page)
+      await expect(page.getByTestId('backups-widget')).toContainText('Server-Backup') // loaded, has its final height
+      await page.waitForTimeout(500)
+      const places = () =>
+        page
+          .locator('.desktop > [data-breakpoint] > div > .grid-item')
+          .evaluateAll((els) => els.map((el) => [el.getAttribute('data-testid'), (el as HTMLElement).style.transform, (el as HTMLElement).offsetHeight].join(' ')))
+      const before = await places()
+      expect(before.length).toBeGreaterThan(8)
+      await page.getByRole('button', { name: 'Anpassen' }).click()
+      await expect(page.getByRole('region', { name: 'Startseite anpassen' })).toBeVisible()
+      await page.waitForTimeout(500)
+      expect(await places()).toEqual(before)
+      await page.getByRole('button', { name: 'Fertig' }).click()
+    })
+
+    test('an app is dragged onto the desktop, stays there, and goes back into a group', async ({ page }) => {
+      await login(page)
+      const app = page.locator('[data-app="ct:jellyfin"]')
+      const group = page.getByTestId('tile-group').filter({ has: page.getByRole('heading', { name: 'Media & Downloads' }) })
+      const single = page.getByTestId('single-app').filter({ has: app })
+      const dragTo = async (x: number, y: number) => {
+        await page.waitForTimeout(500) // blocks in place, and the click guard after the last drag is over
+        const a = (await app.boundingBox())!
+        await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+        await page.mouse.down()
+        await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 12, { steps: 4 })
+        await page.mouse.move(x, y, { steps: 20 })
+      }
+      await page.getByRole('button', { name: 'Anpassen' }).click()
+      await dragTo(520, 560)
+      await page.mouse.up()
+      await expect(single).toBeVisible()
+      await expect(group.locator('[data-app="ct:jellyfin"]')).toHaveCount(0)
+      await page.getByRole('button', { name: 'Fertig' }).click()
+      await page.reload()
+      await hydrated(page)
+      await expect(single.getByRole('link')).toHaveAttribute('href', 'https://jellyfin.home.example')
+      // its dialog neither shows nor loses the invisible group
+      await app.click({ button: 'right' })
+      await page.getByRole('menuitem', { name: 'Bearbeiten …' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Jellyfin bearbeiten' })
+      await expect(dialog.getByLabel('Gruppe', { exact: true })).toHaveValue('')
+      await dialog.getByLabel('Name').fill('Kino')
+      await dialog.getByRole('button', { name: 'Speichern' }).click()
+      await expect(single).toContainText('Kino')
+
+      await page.getByRole('button', { name: 'Anpassen' }).click()
+      const g = (await group.boundingBox())!
+      await dragTo(g.x + g.width / 2, g.y + g.height / 2)
+      await expect(group).toHaveClass(/droptarget/)
+      await page.mouse.up()
+      await expect(group.locator('[data-app="ct:jellyfin"]')).toBeVisible()
+      await expect(page.getByTestId('single-app')).toHaveCount(0)
+      await page.waitForTimeout(500)
+      await page.getByRole('button', { name: 'Kino bearbeiten' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Auf automatisch zurücksetzen' }).click()
+      await expect(group).toContainText('Jellyfin')
+      await resetLayout(page)
+      await page.getByRole('button', { name: 'Fertig' }).click()
+    })
+
+    test('right click: a group becomes a folder and back, gets another name, is hidden and comes back', async ({ page }) => {
+      await login(page)
+      const heading = (name: string) => page.getByTestId('tile-group').getByRole('heading', { name, exact: true })
+      const pick = (name: string) => page.getByRole('menu').getByText(name, { exact: true }).click()
+      await heading('System').click({ button: 'right' })
+      await pick('Als Ordner anzeigen')
+      const folder = page.getByRole('button', { name: 'Ordner System, 1 Apps' })
+      await expect(folder).toBeVisible()
+      await page.reload()
+      await hydrated(page)
+      await folder.click()
+      const open = page.getByRole('dialog', { name: 'System' })
+      await expect(open.getByRole('link', { name: /Vaultwarden/ })).toBeVisible()
+      // a menu works inside the open folder, Escape closes only the menu
+      await open.getByRole('link', { name: /Vaultwarden/ }).click({ button: 'right' })
+      await expect(page.getByRole('menuitem', { name: 'Bearbeiten …' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      await expect(open).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(open).toBeHidden()
+      await folder.click({ button: 'right' })
+      await pick('Als Ordner anzeigen')
+
+      const place = async (name: string) => (await page.getByTestId(`grid-item-group:${name}`).boundingBox())!.x
+      const x = await place('System')
+      await heading('System').click({ button: 'right' })
+      await pick('Umbenennen …')
+      await page.getByRole('dialog', { name: 'Gruppe umbenennen' }).getByLabel('Name').fill('Küche & Co')
+      await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click()
+      await expect(heading('Küche & Co')).toBeVisible()
+      await expect.poll(() => place('Küche & Co')).toBeCloseTo(x, 0)
+
+      await heading('Küche & Co').click({ button: 'right' })
+      await pick('Ausblenden')
+      await expect(heading('Küche & Co')).toHaveCount(0)
+      await page.getByRole('heading', { name: 'Smart Home' }).click({ button: 'right' })
+      await page.keyboard.press('Escape')
+      // the desktop itself has a menu too
+      await page.mouse.click(520, 650, { button: 'right' })
+      await pick('Widget hinzufügen')
+      await page.getByRole('dialog', { name: 'Widget hinzufügen' }).getByRole('button', { name: 'Apps hinzufügen' }).click()
+      await expect(heading('Küche & Co')).toBeVisible()
+
+      await heading('Küche & Co').click({ button: 'right' })
+      await pick('Gruppe auflösen')
+      await expect(page.getByTestId('single-app').filter({ hasText: 'Vaultwarden' })).toBeVisible()
+      await page.getByTestId('service-tile').filter({ hasText: 'Vaultwarden' }).click({ button: 'right' })
+      await pick('Bearbeiten …')
+      await page.getByRole('dialog').getByRole('button', { name: 'Auf automatisch zurücksetzen' }).click()
+      await expect(heading('System')).toBeVisible()
+      await page.getByRole('button', { name: 'Anpassen' }).click()
+      await resetLayout(page)
+      await page.getByRole('button', { name: 'Fertig' }).click()
+    })
+
+    test('a widget is dragged out of the gallery to where it should go', async ({ page }) => {
+      await login(page)
+      await page.getByRole('button', { name: 'Anpassen' }).click()
+      await page.getByRole('button', { name: 'Widget hinzufügen' }).click()
+      const gallery = page.getByRole('dialog', { name: 'Widget hinzufügen' })
+      const entry = gallery.getByTestId('catalog-entry').filter({ has: page.getByText('Speedtest', { exact: true }) })
+      await entry.dragTo(page.locator('.desktop'), { targetPosition: { x: 60, y: 450 } })
+      const widget = page.getByTestId('speed-widget')
+      await expect(widget).toBeVisible()
+      await expect.poll(async () => (await widget.boundingBox())!.x).toBeLessThan(100) // on the left, under the apps; a click would put it below the right column
+      await expect(gallery).toBeVisible() // ready for the next one
+      await page.keyboard.press('Escape')
+      await expect(gallery).toBeHidden()
+      await page.getByRole('button', { name: 'Speedtest entfernen' }).click()
+      await expect(widget).toHaveCount(0)
+      await resetLayout(page)
+      await page.getByRole('button', { name: 'Fertig' }).click()
+    })
+
+    test('phone: four apps side by side, a long press opens the menu and not the app', async ({ browser, baseURL }) => {
+      const context = await browser.newContext({ baseURL, locale: 'de-DE', viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true })
+      const page = await context.newPage()
+      await login(page)
+      const tiles = page.getByTestId('tile-group').first().getByTestId('service-tile')
+      await expect.poll(async () => new Set((await Promise.all([0, 1, 2, 3].map((n) => tiles.nth(n).boundingBox()))).map((b) => Math.round(b!.y))).size).toBe(1)
+      const b = (await tiles.first().boundingBox())!
+      const touch = await context.newCDPSession(page)
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + 30 }] })
+      await expect(page.getByRole('menuitem', { name: 'Bearbeiten …' })).toBeVisible()
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await page.waitForTimeout(300)
+      await expect(page.getByRole('menu')).toBeVisible() // lifting the finger neither closes it nor opens the app
+      expect(context.pages()).toHaveLength(1)
+      await context.close()
+    })
+
+    test('a layout of an older version: the groups start where the apps card was, the widgets stay', async ({ page }) => {
+      await login(page)
+      const save = (breakpoint: string, items: object[]) => page.request.post('/api/layout', { data: { scope: 'page', breakpoint, items }, headers: { origin: new URL(page.url()).origin } })
+      expect(
+        (
+          await save('lg', [
+            { i: 'services', x: 4, y: 0, w: 8, h: 0 },
+            { i: 'cpu', x: 0, y: 0, w: 4, h: 5 },
+          ])
+        ).ok(),
+      ).toBe(true)
+      await page.reload()
+      await hydrated(page)
+      const cpu = (await page.getByTestId('grid-item-cpu').boundingBox())!
+      const media = (await page.getByTestId('grid-item-group:Media & Downloads').boundingBox())!
+      expect(cpu.x).toBeLessThan(60)
+      expect(media.x).toBeGreaterThan(cpu.x + cpu.width)
+      expect(Math.abs(media.y - cpu.y)).toBeLessThan(2)
+      await page.getByRole('button', { name: 'Anpassen' }).click()
+      await resetLayout(page)
       await page.getByRole('button', { name: 'Fertig' }).click()
     })
 
@@ -792,6 +981,7 @@ test.describe
       await page.mouse.up()
       await expect.poll(packed).toBe(false)
 
+      await openView(page)
       await page.getByRole('button', { name: 'Lücken schließen' }).click()
       await expect.poll(packed).toBe(true)
       await page.getByRole('button', { name: 'Fertig' }).click()
@@ -800,7 +990,7 @@ test.describe
       await expect.poll(packed).toBe(true)
 
       await page.getByRole('button', { name: 'Anpassen' }).click()
-      await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
+      await resetLayout(page)
       await page.getByRole('button', { name: 'Fertig' }).click()
     })
 
@@ -809,11 +999,12 @@ test.describe
       await page.getByRole('img', { name: 'live verbunden' }).waitFor()
       const sizes = page.getByRole('radiogroup', { name: 'Icon-Größe' })
       await expect(sizes).toHaveCount(0) // not outside edit mode
-      const icons = page.getByRole('region', { name: 'Apps' }).locator('[data-size]')
+      const icons = page.getByTestId('service-tile').locator('[data-size]')
       const box = async () => (await page.getByTestId('service-tile').filter({ hasText: 'Jellyfin' }).locator('[data-size]').boundingBox())!.width
       const medium = await box()
 
       await page.getByRole('button', { name: 'Anpassen' }).click()
+      await openView(page)
       await expect(sizes.getByRole('radio', { name: 'Mittel' })).toHaveAttribute('aria-checked', 'true')
       await sizes.getByRole('radio', { name: 'Groß' }).click()
       await expect(sizes.getByRole('radio', { name: 'Groß' })).toHaveAttribute('aria-checked', 'true')
@@ -827,12 +1018,13 @@ test.describe
       const tile = page.getByTestId('service-tile').filter({ hasText: 'Jellyfin' })
       const host = (await tile.getByText('jellyfin.home.example').boundingBox())!
       const frame = (await tile.boundingBox())!
-      expect(host.y + host.height).toBeLessThanOrEqual(frame.y + frame.height)
+      expect(host.y + host.height).toBeLessThanOrEqual(frame.y + frame.height + 8) // it may reach into the gap to the next row (8 px)
 
       await page.getByRole('button', { name: 'Anpassen' }).click()
+      await openView(page)
       await sizes.getByRole('radio', { name: 'Klein' }).click()
       await expect.poll(box).toBeLessThan(medium)
-      await page.getByRole('button', { name: 'Auf Auto-Layout zurücksetzen' }).click()
+      await resetLayout(page)
       await expect(sizes.getByRole('radio', { name: 'Mittel' })).toHaveAttribute('aria-checked', 'true')
       await expect.poll(box).toBeCloseTo(medium, 0)
       await page.getByRole('button', { name: 'Fertig' }).click()

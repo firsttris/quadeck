@@ -440,7 +440,7 @@ function Overview() {
         itemClassName={(id) => {
           if (!isGroupId(id)) return 'card glass'
           const g = groups.find((x) => groupId(x.name) === id)
-          return g && blockKind(g, layout.folders) === 'group' ? 'block group' : 'block'
+          return g && blockKind(g, layout.folders) === 'group' ? 'block pane' : 'block'
         }}
         itemData={(id) => (isGroupId(id) ? undefined : { 'data-widget': id })}
         renderChrome={(id) => {
