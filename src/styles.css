@@ -1226,6 +1226,15 @@
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
   backdrop-filter: blur(14px);
 }
+/* A group of one column can be narrower than a large icon: the icon then gets smaller, up to 3px from the edge. */
+.tiles .apptile > :first-child {
+  max-width: calc(100% + 16px);
+}
+.tiles .apptile [data-size] {
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
 /* being resized: followHeight in EditableGrid */
 .grid-item.pane.resizing {
   width: var(--resize-w) !important;
