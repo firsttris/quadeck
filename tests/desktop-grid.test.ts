@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { groupDefaults, PAGE_GRID, placeGroups, savedPage } from '~/lib/desktop-grid'
+import { mergeLayout } from '~/components/EditableGrid'
+import { APPS, inPhoneDock, ownAppId, PHONE_HOME } from '~/lib/apps'
+import { groupDefaults, ownAppDefaults, PAGE_GRID, placeGroups, savedPage } from '~/lib/desktop-grid'
+import { shownLayout } from '~/lib/tile-grid'
 import { aloneGroup, GROUP_MAX, isAlone, visibleGroup } from '~/shared/groups'
+import type { GridItem } from '~/shared/layout'
 import type { ServiceGroup } from '~/shared/types'
 
 const group = (name: string, n: number) => ({ name, items: Array.from({ length: n }, (_, i) => ({ key: `${name}${i}` })) }) as unknown as ServiceGroup
@@ -30,6 +34,20 @@ describe('groups in the page grid', () => {
       }
   })
 
+  it('phones: small groups come in pairs, one without a neighbour is as wide as the screen', () => {
+    const at = (gs: ServiceGroup[]) => groupDefaults(gs, [], 'phone').map(({ x, w }) => [x, w])
+    expect(at([group('A', 1), group('B', 2)])).toEqual([
+      [0, 2],
+      [2, 2],
+    ])
+    expect(at([group('A', 1), group('B', 2), group('C', 1)])).toEqual([
+      [0, 2],
+      [2, 2],
+      [0, 4],
+    ])
+    expect(at([group('A', 1)])).toEqual([[0, 4]])
+  })
+
   it('a folder and a single app take one cell', () => {
     const alone = group(aloneGroup('ct:x'), 1)
     for (const d of groupDefaults([group('Media', 5), alone], ['group:Media'], 'phone')) expect(d.w).toBe(1)
@@ -57,14 +75,110 @@ describe('layouts saved before the groups were blocks', () => {
   })
 
   it('the single column of phones becomes four, the order stays; a new phone layout wins', () => {
-    expect(savedPage(saved, groups, []).phone).toEqual([{ i: 'cpu', x: 0, y: 7, w: 4, h: 5 }])
-    const own = [{ i: 'cpu', x: 2, y: 0, w: 2, h: 5 }]
+    expect(savedPage(saved, groups, []).phone!.find((it) => it.i === 'cpu')).toMatchObject({ x: 0, w: 4, h: 5 })
+    const own = [{ i: 'cpu', x: 2, y: 0, w: 2, h: 5 }, ...PHONE_HOME.map((a, x) => ({ i: ownAppId(a.id), x, y: 9, w: 1, h: 4 }))]
     expect(savedPage({ ...saved, phone: own }, groups, []).phone).toEqual(own)
   })
 
   it('once groups were arranged, the old card no longer counts', () => {
     const mine = { i: 'group:Media', x: 9, y: 0, w: 3, h: 0 }
     expect(savedPage({ lg: [...saved.lg, mine] }, groups, []).lg).toEqual([saved.lg[1], mine])
+  })
+})
+
+describe("Quadeck's own apps on phones", () => {
+  const ids = PHONE_HOME.map((a) => ownAppId(a.id))
+
+  it('every app is in the dock or on the start page, only on phones', () => {
+    expect([...APPS.filter(inPhoneDock), ...PHONE_HOME].map((a) => a.id).sort()).toEqual(APPS.map((a) => a.id).sort())
+    expect(ownAppDefaults(groups, [], 'phone').map((d) => [d.i, d.x])).toEqual(ids.map((i, x) => [i, x]))
+    expect(ownAppDefaults(groups, [], 'md')).toEqual([])
+    expect(ownAppDefaults(groups, [], 'lg')).toEqual([])
+  })
+
+  it('a saved phone layout without them gets their row below its last group, the widgets move down', () => {
+    const phone = [
+      { i: 'group:Media', x: 0, y: 0, w: 4, h: 0 },
+      { i: 'group:Home', x: 0, y: 8, w: 2, h: 0 },
+      { i: 'cpu', x: 0, y: 14, w: 4, h: 5 },
+    ]
+    const out = savedPage({ phone }, groups, []).phone!
+    const y = (i: string) => out.find((it) => it.i === i)!.y
+    expect(y('group:Home')).toBe(8)
+    for (const id of ids) {
+      expect(y(id)).toBeGreaterThan(8)
+      expect(y(id) + 4).toBeLessThanOrEqual(y('cpu'))
+    }
+    // moved ones stay where they are
+    expect(savedPage({ phone: out }, groups, []).phone).toEqual(out)
+    expect(savedPage({}, groups, []).phone).toEqual([]) // nothing saved: the defaults
+  })
+
+  /** Row of each block as a phone shows it, everything pulled up as far as it goes. */
+  const rows = (gs: ServiceGroup[], folders: string[], phone: GridItem[]) => {
+    const defaults = [...groupDefaults(gs, folders, 'phone'), ...ownAppDefaults(gs, folders, 'phone'), { i: 'cpu', x: 0, y: 100, w: 4, h: 5 }]
+    const shown = shownLayout(mergeLayout(defaults, savedPage({ phone }, gs, folders).phone, {}, PAGE_GRID), PAGE_GRID.cols.phone)
+    return (id: string) => shown.find((it) => it.i === id)!.y
+  }
+
+  it('after folders and single apps they go on in the same row, in their order', () => {
+    const [updates, network, terminal, settings] = ids as [string, string, string, string]
+    const apps = [group('Media', 5), group('Home', 2)]
+    const alone = group(aloneGroup('ct:x'), 1)
+    const media = { i: 'group:Media', x: 0, y: 0, w: 4, h: 0 }
+    const cpu = { i: 'cpu', x: 0, y: 14, w: 4, h: 5 }
+    for (const phone of [[], [media, { i: 'group:Home', x: 0, y: 8, w: 1, h: 4 }, cpu]]) {
+      const y = rows(apps, ['group:Home'], phone)
+      expect([updates, network, terminal].map(y)).toEqual([0, 0, 0].map(() => y('group:Home')))
+      expect(y(settings)).toBeGreaterThan(y('group:Home'))
+      expect(y('cpu')).toBeGreaterThan(y(settings))
+    }
+    const y = rows([...apps, alone], ['group:Home'], [])
+    expect([updates, network].map(y)).toEqual([0, 0].map(() => y('group:Home')))
+    expect(y(terminal)).toBe(y(settings))
+    expect(y(terminal)).toBeGreaterThan(y(updates))
+  })
+
+  it('a widget beside the last folder stays there, they start a row of their own', () => {
+    const y = rows(
+      [group('Media', 5), group('Home', 2)],
+      ['group:Home'],
+      [
+        { i: 'group:Media', x: 0, y: 0, w: 4, h: 0 },
+        { i: 'group:Home', x: 0, y: 8, w: 1, h: 4 },
+        { i: 'cpu', x: 1, y: 8, w: 3, h: 4 },
+      ],
+    )
+    expect(y('cpu')).toBe(y('group:Home'))
+    expect(ids.map(y)).toEqual(ids.map(() => y(ids[0]!)))
+    expect(y(ids[0]!)).toBeGreaterThan(y('cpu'))
+  })
+
+  it('a saved layout that ends with a small group: they still are one row below it', () => {
+    const y = rows(
+      [group('Media', 5), group('Home', 2)],
+      [],
+      [
+        { i: 'group:Media', x: 0, y: 0, w: 4, h: 0 },
+        { i: 'group:Home', x: 0, y: 8, w: 2, h: 0 },
+        { i: 'cpu', x: 0, y: 14, w: 4, h: 5 },
+      ],
+    )
+    expect(ids.map(y)).toEqual(ids.map(() => y(ids[0]!)))
+    expect(y(ids[0]!)).toBeGreaterThan(y('group:Home'))
+  })
+
+  it('the place of a group that is gone or hidden does not count as the last one', () => {
+    const y = rows(
+      [group('Media', 5)],
+      [],
+      [
+        { i: 'group:Media', x: 0, y: 0, w: 4, h: 0 },
+        { i: 'cpu', x: 0, y: 8, w: 4, h: 5 },
+        { i: 'group:Gone', x: 0, y: 13, w: 4, h: 0 },
+      ],
+    )
+    for (const id of ids) expect(y(id)).toBeLessThan(y('cpu'))
   })
 })
 

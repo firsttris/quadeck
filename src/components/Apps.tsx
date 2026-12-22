@@ -388,7 +388,7 @@ function FolderTile({ group, size, target, editing, onOpen }: { group: ServiceGr
     </button>
   )
 }
-const FOLDER_SIZE: Record<IconSize, string> = { sm: 'size-12 rounded-[13px]', md: 'size-16 rounded-[17px]', lg: 'size-20 rounded-[21px]' }
+export const FOLDER_SIZE: Record<IconSize, string> = { sm: 'size-12 rounded-[13px]', md: 'size-16 rounded-[17px]', lg: 'size-20 rounded-[21px]' }
 
 function TileGroup({
   group,

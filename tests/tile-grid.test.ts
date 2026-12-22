@@ -45,6 +45,11 @@ describe('tile breakpoints', () => {
     expect(360 - 32 - 20).toBeGreaterThanOrEqual(tileBreakpoints('md').four!)
   })
 
+  it('half of a phone fits two', () => {
+    // 360 px screen, page margin, half of it without the 16 px gap, group padding
+    expect((360 - 32 - 16) / 2 - 20).toBeGreaterThanOrEqual(tileBreakpoints('md').two!)
+  })
+
   it('smaller icons make a denser grid', () => {
     expect(TILE_WIDTH.sm).toBeLessThan(TILE_WIDTH.md)
     expect(TILE_WIDTH.md).toBeLessThan(TILE_WIDTH.lg)

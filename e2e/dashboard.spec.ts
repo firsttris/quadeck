@@ -215,11 +215,22 @@ test.describe
       await expect(page.getByRole('dialog')).toBeHidden()
     })
 
-    test('phone: the dock with every app fits the screen, the window has its sections and closes to the start page', async ({ page }) => {
+    test('phone: four apps in the dock, the others on the start page; the window has its sections and closes to the start page', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 780 })
       await login(page)
       const dock = page.getByRole('navigation', { name: 'Dock' })
-      await expect(dock.getByRole('link')).toHaveCount(8)
+      await expect(dock.getByRole('link')).toHaveText(['Dateien', /^Dienste/, /^Festplatten/, /^Backups/])
+      for (const [name, url] of [
+        ['Updates', /\/system/],
+        ['Netzwerk', /\/network/],
+        ['Terminal', /\/terminal/],
+        ['Einstellungen', /\/settings/],
+      ] as const) {
+        await page.getByRole('main').getByRole('link', { name, exact: true }).click()
+        await expect(page).toHaveURL(url)
+        await page.getByRole('link', { name: `${name} schließen` }).click()
+        await expect(page).toHaveURL('/')
+      }
       for (const link of await dock.getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 })
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
       await expect(page.getByRole('banner').getByRole('link', { name: /nas-01/ })).toBeInViewport()

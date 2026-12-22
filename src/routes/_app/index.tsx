@@ -21,12 +21,14 @@ import { EditBar, iconSizeLabel } from '~/components/EditBar'
 import { Glyph } from '~/components/Glyph'
 import { MetricCard, type MetricCardId, MetricDialog } from '~/components/MetricCards'
 import { ConfirmDialog } from '~/components/Modal'
+import { OwnApp } from '~/components/OwnApp'
 import { Dot } from '~/components/Status'
 import { useToast } from '~/components/Toast'
 import { wallpaperLabel } from '~/components/WallpaperSelect'
 import { type CatalogEntry, type CatalogKind, type Configurable, NoteDialog, NoteWidget, WIDGET_DRAG, WidgetCatalog, WidgetSettingsDialog, widgetName } from '~/components/Widgets'
 import { api } from '~/lib/api'
-import { blockKind, groupDefaults, ICON_ROWS, PAGE_GRID, type PageBreakpoint, savedPage } from '~/lib/desktop-grid'
+import { ownAppId, PHONE_HOME } from '~/lib/apps'
+import { blockKind, groupDefaults, ICON_ROWS, ownAppDefaults, PAGE_GRID, type PageBreakpoint, savedPage } from '~/lib/desktop-grid'
 import { setEditMode, toggleEditMode, useEditMode } from '~/lib/edit-mode'
 import { calendarLabel, diskSize, pct, relative } from '~/lib/format'
 import { useMetricHistory } from '~/lib/history'
@@ -114,6 +116,8 @@ const INSTANCE_DEFAULTS: Record<InstanceKind, Record<string, Omit<DefaultItem, '
   note: below,
   plugin: below,
 }
+
+const isOwnApp = (id: string) => PHONE_HOME.some((app) => ownAppId(app.id) === id)
 
 /** A folder or a single app has the size of an icon, an open group finds its own. */
 const folderSize = (icon: boolean) => (icon ? { w: 1, h: ICON_ROWS } : { w: 4, h: 0 })
@@ -206,7 +210,7 @@ function Overview() {
   const appsOff = layout.hidden.includes('services')
   const groups = appsOff ? [] : snapshot.services.filter((g) => !layout.hidden.includes(groupId(g.name)))
   const hiddenGroups = layout.hidden.filter(isGroupId)
-  const shownIds = [...groups.map((g) => groupId(g.name)), ...visible, ...layout.widgets.map((w) => w.id)]
+  const shownIds = [...groups.map((g) => groupId(g.name)), ...PHONE_HOME.map((app) => ownAppId(app.id)), ...visible, ...layout.widgets.map((w) => w.id)]
 
   // ---- catalog: add built-in cards again or new widgets ----
   const [catalog, setCatalog] = useState(false)
@@ -287,6 +291,7 @@ function Overview() {
       ...PAGE_GRID,
       defaults: (bp) => [
         ...groupDefaults(groups, layout.folders, bp as PageBreakpoint),
+        ...ownAppDefaults(groups, layout.folders, bp as PageBreakpoint),
         ...visible.map((id) => ({ i: id, ...CARD_DEFAULTS[bp]![id] })),
         ...layout.widgets.map((w) => ({ i: w.id, ...INSTANCE_DEFAULTS[w.kind][bp]! })),
       ],
@@ -349,6 +354,7 @@ function Overview() {
     power: metric('power'),
   }
   for (const g of groups) nodes[groupId(g.name)] = apps.block(g)
+  for (const app of PHONE_HOME) nodes[ownAppId(app.id)] = <OwnApp app={app} size={layout.iconSize} editing={editing} />
   for (const w of layout.widgets) {
     if (w.kind === 'note') nodes[w.id] = <NoteWidget widget={w} editing={editing} onEdit={() => setNoteEdit(w.id)} />
     else if (w.kind === 'updates') nodes[w.id] = <UpdatesWidget />
@@ -375,8 +381,17 @@ function Overview() {
 
   /** Right click and long press: an app, a group, a widget, or the desktop itself. */
   const contextOf = (el: Element): ContextTarget | undefined => {
-    const own = apps.menuOf(el)
-    if (own) return own
+    const service = apps.menuOf(el)
+    if (service) return service
+    const app = PHONE_HOME.find((x) => x.id === el.closest<HTMLElement>('[data-own-app]')?.dataset.ownApp)
+    if (app)
+      return {
+        label: app.label(),
+        items: [
+          { label: m.overview_menu_open(), onSelect: () => void navigate({ to: app.sections[0].to }) },
+          { label: m.overview_menu_arrange(), onSelect: () => setEditMode(true) },
+        ],
+      }
     if (el.closest('a, button, dialog, [role=dialog], .topbar, .dock, .editbar') && !el.closest('.card-handle')) return undefined
     const id = el.closest<HTMLElement>('[data-widget]')?.dataset.widget
     if (id)
@@ -454,13 +469,14 @@ function Overview() {
         }}
         // apps lie on the wallpaper, a group on a light pane, the widgets are cards
         itemClassName={(id) => {
+          if (isOwnApp(id)) return 'block'
           if (!isGroupId(id)) return 'card glass'
           const g = groups.find((x) => groupId(x.name) === id)
           return g && blockKind(g, layout.folders) === 'group' ? 'block pane' : 'block'
         }}
-        itemData={(id) => (isGroupId(id) ? undefined : { 'data-widget': id })}
+        itemData={(id) => (isGroupId(id) || isOwnApp(id) ? undefined : { 'data-widget': id })}
         renderChrome={(id) => {
-          if (isGroupId(id)) return null // the apps and the group's name are their own handles
+          if (isGroupId(id) || isOwnApp(id)) return null // the apps and the group's name are their own handles
           const label = cardLabel(id)
           return (
             <>
