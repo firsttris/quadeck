@@ -113,9 +113,11 @@ A release is a tag `vX.Y.Z`, as in the other projects
   tag.
 
 The release workflow runs typecheck and tests, builds
-`quadeck-linux-x64-baseline`, `-arm64`, `-x64-musl` and `-arm64-musl` with `bun build --compile`,
-writes `SHA256SUMS` and publishes everything together with `install.sh` as a GitHub release with
-generated notes, after checking that the tag matches `package.json`. `quadeck update` and `install.sh` pick the newest release from there.
+`quadeck-linux-x64-baseline`, `-arm64`, `-x64-musl` and `-arm64-musl` with
+`bun build --compile --trim` (without Bun's own command line, a good 40 % smaller), writes
+`SHA256SUMS` and publishes everything together with `install.sh` as a GitHub release with
+generated notes, after checking that the tag matches `package.json`. `quadeck update` and
+`install.sh` pick the newest release from there.
 
 ## Screenshots
 
