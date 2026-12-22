@@ -1,23 +1,32 @@
 <div align="center">
 
-<h1>Quadeck</h1>
+<h1>A desktop for your server</h1>
 
-<h3>A desktop for your server</h3>
+<img src="docs/screenshot-dashboard.png" alt="Quadeck start page: the apps discovered from Caddy and Quadlets on the wallpaper, gauges for CPU, RAM, temperature and network with history, the Updates and Backups widgets, the dock with Quadeck's own apps" width="900">
 
-Manage containers, updates, disks, backups and your network from the browser.<br>
+**Quadeck: manage containers, updates, disks, backups and your network from the browser.**
+
 Built on Podman Quadlets and systemd, on the Linux distribution you already run.
 
 [![CI](https://github.com/firsttris/quadeck/actions/workflows/ci.yml/badge.svg)](https://github.com/firsttris/quadeck/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/firsttris/quadeck?logo=github&label=release)](https://github.com/firsttris/quadeck/releases/latest)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Fquadeck-4f46e5?logo=zensical&logoColor=white)](https://firsttris.github.io/quadeck/)
+[![Platforms](https://img.shields.io/badge/platform-x64%20%7C%20arm64%20%7C%20musl-lightgrey)](https://github.com/firsttris/quadeck/releases/latest)
+[![Podman](https://img.shields.io/badge/Podman-Quadlets-892ca0?logo=podman&logoColor=white)](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html)
 
-[Tour in pictures](https://firsttris.github.io/quadeck/) •
+[Why?](#why-quadeck) •
 [Features](#features) •
 [Quick start](#quick-start) •
 [FAQ](#faq) •
-[Documentation](https://firsttris.github.io/quadeck/overview.html)
+[Documentation](https://firsttris.github.io/quadeck/overview.html) •
+[Development](#development)
 
-<img src="docs/screenshot-dashboard.png" alt="Quadeck start page: the apps discovered from Caddy and Quadlets on the wallpaper, gauges for CPU, RAM, temperature and network with history, the Updates and Backups widgets, the dock with Quadeck's own apps" width="900">
+🖼️ **[Tour in pictures](https://firsttris.github.io/quadeck/)**: services, Quadlet editor, updates, disks, backups and more, without installing anything
+
+🤖 **Let an agent set it up**: give Claude Code or another coding agent this repository and SSH access to your server, see [Quick start](#quick-start)
+
+<sub>Deutsch: Quadeck ist die Weboberfläche für Podman-Quadlets und systemd auf deinem Heimserver: Container, Updates, Festplatten, Backups, Freigaben und Netzwerk an einem Ort. Die Oberfläche und die Benachrichtigungen gibt es auf Deutsch und Englisch, die [Dokumentation](https://firsttris.github.io/quadeck/) auf Englisch.</sub>
 
 </div>
 
