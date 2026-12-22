@@ -817,6 +817,11 @@
   height: 100%;
   overflow: auto;
 }
+/* A tile dragged past the edge of its card: no scrollbars, they would take width from the tile grid
+   and change its columns in the middle of the drag. */
+.grid-item-scroll:has(.react-draggable-dragging) {
+  overflow: hidden;
+}
 .grid-item.card {
   background: linear-gradient(180deg, var(--color-panel), var(--color-panel-2));
   border: 1px solid var(--color-edge);
@@ -956,6 +961,13 @@ dialog.modal[open]::backdrop {
 }
 .grid-item.card {
   transition: border-color 0.15s;
+}
+/* Edit mode: cards glide out of the way of the dragged one (the rule above replaces the grid's own
+   transition); the dragged card itself follows the pointer without delay. */
+.grid-item.card.editing:not(.react-draggable-dragging) {
+  transition:
+    transform 0.2s ease,
+    border-color 0.15s;
 }
 @media (prefers-reduced-motion: reduce) {
   *:not(.spinner),
