@@ -36,6 +36,17 @@ test('a menu opened near the bottom of the screen shows all of its items', async
   expect(box.y + box.height).toBeLessThanOrEqual(900)
 })
 
+test('a widget dragged out of the gallery and let go over the gallery is not added', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'Anpassen' }).click()
+  await page.getByRole('button', { name: 'Widget hinzufügen' }).click()
+  const gallery = page.getByRole('dialog', { name: 'Widget hinzufügen' })
+  const entry = gallery.getByTestId('catalog-entry').filter({ has: page.getByText('Speedtest', { exact: true }) })
+  await entry.dragTo(gallery.getByRole('searchbox'))
+  await page.waitForTimeout(500) // time for a wrong one to show up
+  await expect(page.getByTestId('speed-widget')).toHaveCount(0)
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
