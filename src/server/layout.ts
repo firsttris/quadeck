@@ -11,7 +11,8 @@ import { deleteSetting, getSetting, setSetting } from './settings'
 
 const SCOPES: LayoutScope[] = ['page', 'tiles']
 const BREAKPOINT = /^[a-z]{1,8}$/
-const ID = /^(?:[\w:.@/#-]{1,200}|group:[^\p{Cc}]{1,40})$/u
+// groups named in a container label (quadeck.group) can be longer than those named here
+const ID = /^(?:[\w:.@/#-]{1,200}|group:[^\p{Cc}]{1,200})$/u
 
 /** The layouts table stores "<scope>|<breakpoint>" in its breakpoint column. */
 const key = (scope: LayoutScope, bp: string) => `${scope}|${bp}`
