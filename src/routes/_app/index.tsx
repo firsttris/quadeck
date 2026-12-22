@@ -404,7 +404,8 @@ function Overview() {
     <div
       className="desktop"
       onDragOver={(e) => {
-        if (e.dataTransfer.types.includes(WIDGET_DRAG)) e.preventDefault()
+        // let go over the gallery itself or the edit bar: nothing is added
+        if (e.dataTransfer.types.includes(WIDGET_DRAG) && !(e.target as Element).closest('.gallery, .editbar')) e.preventDefault()
       }}
       onDrop={(e) => {
         const kind = e.dataTransfer.getData(WIDGET_DRAG) as CatalogKind
