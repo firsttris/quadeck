@@ -37,15 +37,10 @@ const unlockIfAsked = async () => {
   }
 }
 // A healthy server for the pictures: restart the two failed demo units.
-await p.goto(`${base}/`)
-await wait(2000)
-for (const unit of ['immich-ml.service', 'backup-offsite.service']) {
-  const alarm = p.getByRole('region', { name: `Failed: ${unit}` })
-  if (!(await alarm.isVisible().catch(() => false))) {
-    console.log('no alarm', unit)
-    continue
-  }
-  await alarm.getByRole('button', { name: 'Restart' }).click()
+for (const unit of ['immich-ml', 'backup-offsite']) {
+  await p.goto(`${base}/units/${unit}`)
+  await wait(1200)
+  await p.getByRole('button', { name: `Restart ${unit}` }).click()
   await wait(600)
   await unlockIfAsked()
   await p.getByRole('dialog').getByRole('button', { name: 'Restart' }).click()
