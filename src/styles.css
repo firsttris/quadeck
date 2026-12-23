@@ -266,14 +266,14 @@
     object-fit: cover;
     transition: transform 0.2s;
   }
-  .picture:hover:not(:disabled) > img {
+  .picture:hover:not([aria-disabled]) > img {
     transform: scale(1.04);
   }
   .picture:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
-  .picture:disabled {
+  .picture[aria-disabled] {
     cursor: default;
   }
   .picture-busy {

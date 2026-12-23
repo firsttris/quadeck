@@ -47,6 +47,7 @@ function Search({ onClose, onSetting }: { onClose: () => void; onSetting: (on: b
   const [loading, setLoading] = useState(false)
   const [chosen, setChosen] = useState<string>()
   const running = useRef<AbortController>(undefined)
+  const moreButton = useRef<HTMLButtonElement>(undefined)
 
   /** Asks for a page; the answer to an earlier question no longer counts. */
   const look = useCallback(async (source: PictureSource, q: string, before?: Shown) => {
@@ -74,11 +75,19 @@ function Search({ onClose, onSetting }: { onClose: () => void; onSetting: (on: b
     return () => running.current?.abort()
   }, [look])
 
+  // disabled while it loads, the button has lost the focus
+  useEffect(() => {
+    if (loading) return
+    if (document.activeElement === document.body) moreButton.current?.focus({ preventScroll: true })
+    moreButton.current = undefined
+  }, [loading])
+
   const search = (e: FormEvent) => {
     e.preventDefault()
     void look(source, words)
   }
   const choose = async (it: FoundPicture) => {
+    if (chosen) return
     setChosen(it.id)
     onSetting(true)
     try {
@@ -145,11 +154,6 @@ function Search({ onClose, onSetting }: { onClose: () => void; onSetting: (on: b
         ))}
       </fieldset>
       <p className="m-0 text-[13px] text-muted">{m.wallpaper_search_hint()}</p>
-      {error && (
-        <p className="notice m-0" role="alert">
-          {error}
-        </p>
-      )}
       {loading && !shown && (
         <p className="m-0 flex items-center gap-2 text-muted" role="status">
           <span className="spinner" aria-hidden="true" />
@@ -161,7 +165,15 @@ function Search({ onClose, onSetting }: { onClose: () => void; onSetting: (on: b
         <ul className="pictures" aria-label={m.wallpaper_search_results()}>
           {shown.items.map((it) => (
             <li key={it.id}>
-              <button type="button" className="picture" disabled={!!chosen} aria-busy={chosen === it.id || undefined} aria-label={it.title} title={it.title} onClick={() => void choose(it)}>
+              <button
+                type="button"
+                className="picture"
+                aria-disabled={!!chosen || undefined}
+                aria-busy={chosen === it.id || undefined}
+                aria-label={it.title}
+                title={it.title}
+                onClick={() => void choose(it)}
+              >
                 <img src={`/api/wallpapers/preview?${new URLSearchParams({ source: it.source, id: it.id })}`} alt="" loading="lazy" decoding="async" />
                 {chosen === it.id && (
                   <span className="picture-busy" role="status">
@@ -177,8 +189,22 @@ function Search({ onClose, onSetting }: { onClose: () => void; onSetting: (on: b
           ))}
         </ul>
       )}
+      {error && (
+        <p className="notice m-0" role="alert">
+          {error}
+        </p>
+      )}
       {shown?.more && (
-        <BusyButton className="btn self-center" busy={loading} busyLabel={m.common_working()} disabled={!!chosen} onClick={() => void look(shown.source, shown.q, shown)}>
+        <BusyButton
+          className="btn self-center"
+          busy={loading}
+          busyLabel={m.common_working()}
+          disabled={!!chosen}
+          onClick={(e) => {
+            moreButton.current = e.currentTarget
+            void look(shown.source, shown.q, shown)
+          }}
+        >
           {m.wallpaper_search_more()}
         </BusyButton>
       )}
