@@ -12,6 +12,12 @@ const PW = process.env.QUADECK_SHOT_PASSWORD ?? 'shot-password-123'
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5, locale: 'en-GB' })
 await ctx.addCookies([{ name: 'qd_lang', value: 'en', url: base }])
+// The scrollbar is not in the pictures, so neither is the room kept for it (a dark strip at the right edge).
+await ctx.addInitScript(() => {
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync('html { scrollbar-gutter: auto !important }')
+  document.adoptedStyleSheets = [sheet]
+})
 const p = await ctx.newPage()
 const wait = (ms) => p.waitForTimeout(ms)
 await p.goto(`${base}/setup`)
@@ -37,15 +43,10 @@ const unlockIfAsked = async () => {
   }
 }
 // A healthy server for the pictures: restart the two failed demo units.
-await p.goto(`${base}/`)
-await wait(2000)
-for (const unit of ['immich-ml.service', 'backup-offsite.service']) {
-  const alarm = p.getByRole('region', { name: `Failed: ${unit}` })
-  if (!(await alarm.isVisible().catch(() => false))) {
-    console.log('no alarm', unit)
-    continue
-  }
-  await alarm.getByRole('button', { name: 'Restart' }).click()
+for (const unit of ['immich-ml', 'backup-offsite']) {
+  await p.goto(`${base}/units/${unit}`)
+  await wait(1200)
+  await p.getByRole('button', { name: `Restart ${unit}` }).click()
   await wait(600)
   await unlockIfAsked()
   await p.getByRole('dialog').getByRole('button', { name: 'Restart' }).click()
@@ -76,7 +77,7 @@ await wait(500)
 await p.getByRole('button', { name: 'Add widget' }).first().click()
 await shot('widgets', { wait: 800 })
 await p.keyboard.press('Escape')
-await p.getByRole('button', { name: 'Done' }).click()
+await p.getByRole('banner').getByRole('button', { name: 'Done' }).click()
 await p.goto(`${base}/units`)
 await shot('services')
 await p.goto(`${base}/units/jellyfin?tab=config`)
