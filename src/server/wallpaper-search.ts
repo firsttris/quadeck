@@ -40,7 +40,8 @@ const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"'
 /** The text of a bit of HTML (Commons sends the author as a link). */
 export function plain(html: unknown): string | undefined {
   const text = str(html)
-    ?.replace(/<[^>]*>/g, '')
+    ?.replace(/<\/?(?:br|p|div|li|tr|td)\b[^>]*>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
     .replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi, (all, dec, hex, name) => {
       const code = dec ? Number(dec) : hex ? Number.parseInt(hex, 16) : undefined
       if (code !== undefined) return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ''
@@ -218,14 +219,14 @@ function keep<V>(map: Map<string, V>, key: string, value: V, max: number) {
 const keyOf = (source: PictureSource, id: string) => `${source}:${id}`
 
 /** Fetches from a source; its refusals and an unreachable one as a message for the user. */
-async function ask(source: PictureSource, url: string, getter: Get): Promise<Response> {
+async function ask(source: PictureSource, url: string, getter: Get, search = false): Promise<Response> {
   const name = PICTURE_SOURCE_NAMES[source]
   const res = await getter(url).catch(() => {
     throw new HttpError(502, msg(m.wallpaper_search_offline, { source: name }))
   })
   if (res.ok) return res
   await res.body?.cancel()
-  if (res.status === 429) throw new HttpError(503, source === 'openverse' ? msg(m.wallpaper_search_limitDay) : msg(m.wallpaper_search_limit, { source: name }))
+  if (res.status === 429) throw new HttpError(503, search && source === 'openverse' ? msg(m.wallpaper_search_limitDay) : msg(m.wallpaper_search_limit, { source: name }))
   throw new HttpError(502, msg(m.wallpaper_search_failed, { source: name, status: res.status }))
 }
 
@@ -234,13 +235,16 @@ export async function searchPictures(source: PictureSource, words: string, page:
   const key = `${source}:${page}:${q.toLowerCase()}`
   let hits = answers.get(key)
   if (!hits || Date.now() - hits.at > DAY) {
-    const res = await ask(source, searchUrl(source, q, page), getter)
+    const res = await ask(source, searchUrl(source, q, page), getter, true)
     let body: unknown
     try {
       body = JSON.parse(await readLimited(res.body, 4 * 1024 * 1024))
     } catch {
       throw new HttpError(502, msg(m.wallpaper_search_failed, { source: PICTURE_SOURCE_NAMES[source], status: res.status }))
     }
+    // Commons sends its errors with status 200
+    const refused = source === 'commons' && (body as { error?: { code?: unknown } } | null)?.error
+    if (refused) throw new HttpError(502, msg(m.wallpaper_search_failed, { source: PICTURE_SOURCE_NAMES[source], status: str(refused.code) ?? res.status }))
     hits = { at: Date.now(), hits: source === 'wallhaven' ? parseWallhaven(body) : source === 'openverse' ? parseOpenverse(body, page) : parseCommons(body) }
     keep(answers, key, hits, 200)
   }
