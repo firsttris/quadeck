@@ -1341,7 +1341,7 @@
   --color-subtle: color-mix(in srgb, var(--color-fg) 90%, var(--color-bg));
   background: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.02)), color-mix(in srgb, var(--color-bg) 66%, transparent);
   border-color: rgb(255 255 255 / 0.14);
-  backdrop-filter: blur(6px) saturate(1.2);
+  backdrop-filter: blur(6px) saturate(1.2) brightness(0.7);
 }
 .react-grid-item.react-grid-placeholder {
   background: color-mix(in srgb, var(--color-accent) 25%, transparent);
