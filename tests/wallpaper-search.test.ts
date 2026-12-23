@@ -199,3 +199,22 @@ describe('searching and choosing', () => {
     expect(wallpaperCredit()).toBeUndefined()
   })
 })
+
+const raw = (name: string) => JSON.stringify(fixture(name))
+describe('refusals', () => {
+  it('Commons reports its errors with status 200: they are a refusal, not "nothing found" for a day', async () => {
+    const refused = async () => Response.json({ error: { code: 'ratelimited', info: "You've exceeded your rate limit." } })
+    await expect(searchPictures('commons', 'refused', 1, refused)).rejects.toMatchObject({ status: 502 })
+    expect((await searchPictures('commons', 'refused', 1, async () => new Response(raw('commons')))).items).toHaveLength(3)
+  })
+
+  it('a picture host that refuses is not the end of the searches of the day at Openverse', async () => {
+    const { items } = await searchPictures('openverse', 'host', 1, async () => new Response(raw('openverse')))
+    const refusal = await choosePicture('openverse', items[0]!.id, async () => new Response('', { status: 429 })).catch((e: Error) => e.message)
+    expect(refusal).not.toMatch(/zehn Suchen|ten searches/)
+  })
+
+  it('lines of an author stay separate words', () => {
+    expect(plain('Jane Doe<br>Berlin')).toBe('Jane Doe Berlin')
+  })
+})
