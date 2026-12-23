@@ -114,6 +114,9 @@ describe('searching and choosing', () => {
   })
 
   it('a refusal is not kept: the next search asks again', async () => {
+    const refusing = answering(() => new Response('', { status: 429 }))
+    await expect(searchPictures('commons', 'limit', 1, refusing)).rejects.toThrow('Wikimedia Commons')
+    await expect(searchPictures('commons', 'limit', 1, refusing)).rejects.not.toThrow('Openverse')
     await expect(
       searchPictures(
         'openverse',
