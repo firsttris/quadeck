@@ -12,6 +12,12 @@ const PW = process.env.QUADECK_SHOT_PASSWORD ?? 'shot-password-123'
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5, locale: 'en-GB' })
 await ctx.addCookies([{ name: 'qd_lang', value: 'en', url: base }])
+// The scrollbar is not in the pictures, so neither is the room kept for it (a dark strip at the right edge).
+await ctx.addInitScript(() => {
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync('html { scrollbar-gutter: auto !important }')
+  document.adoptedStyleSheets = [sheet]
+})
 const p = await ctx.newPage()
 const wait = (ms) => p.waitForTimeout(ms)
 await p.goto(`${base}/setup`)
