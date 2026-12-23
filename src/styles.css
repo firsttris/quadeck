@@ -108,8 +108,8 @@
   a:hover {
     color: var(--color-accent-soft);
   }
-  /* links in a widget: the picture shines through behind them */
-  .grid-item.card.glass a {
+  /* links in a widget: the picture shines through behind them (:where, so that buttons keep their colour) */
+  :where(.grid-item.card.glass) a {
     color: var(--color-accent-soft);
   }
   .backdrop {

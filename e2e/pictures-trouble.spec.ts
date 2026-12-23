@@ -167,3 +167,18 @@ for (const theme of THEMES)
     expect.soft(result.filter((r) => r.ratio < 4.5).map((r) => `${r.text}: ${r.ratio}`)).toEqual([])
     await remove(page)
   })
+
+test('widgets: a button that is a link looks like any other button', async ({ page }) => {
+  await login(page)
+  const link = page.locator('.grid-item.card').getByRole('link', { name: 'Zu den Updates' })
+  const color = () => link.evaluate((el) => getComputedStyle(el).color)
+  const expected = await link.evaluate((el) => {
+    const button = document.createElement('button')
+    button.className = 'btn'
+    el.after(button)
+    const { color } = getComputedStyle(button)
+    button.remove()
+    return color
+  })
+  expect(await color()).toBe(expected)
+})
