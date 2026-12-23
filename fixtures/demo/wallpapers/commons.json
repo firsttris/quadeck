@@ -1,0 +1,82 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": [
+      {
+        "pageid": 101,
+        "ns": 6,
+        "title": "File:Alpine valley.jpg",
+        "index": 1,
+        "imageinfo": [
+          {
+            "size": 9000000,
+            "width": 5000,
+            "height": 3000,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Demo_1.jpg/500px-Demo_1.jpg",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/0/01/Demo_1.jpg",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Demo_1.jpg",
+            "mime": "image/jpeg",
+            "extmetadata": {
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Demo\">Demo &amp; Co</a>"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "pageid": 102,
+        "ns": 6,
+        "title": "File:Coast.jpg",
+        "index": 2,
+        "imageinfo": [
+          {
+            "size": 9000000,
+            "width": 5000,
+            "height": 3000,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Demo_2.jpg/500px-Demo_2.jpg",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/0/02/Demo_2.jpg",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Demo_2.jpg",
+            "mime": "image/jpeg",
+            "extmetadata": {
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Demo\">Demo &amp; Co</a>"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "pageid": 103,
+        "ns": 6,
+        "title": "File:City by night.jpg",
+        "index": 3,
+        "imageinfo": [
+          {
+            "size": 9000000,
+            "width": 5000,
+            "height": 3000,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Demo_3.jpg/500px-Demo_3.jpg",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/0/03/Demo_3.jpg",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Demo_3.jpg",
+            "mime": "image/jpeg",
+            "extmetadata": {
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Demo\">Demo &amp; Co</a>"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

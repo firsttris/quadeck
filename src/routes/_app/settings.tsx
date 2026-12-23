@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { SettingsTabs } from '~/components/AreaTabs'
 import { LangSelect } from '~/components/AuthCard'
 import { Glyph } from '~/components/Glyph'
+import { GroupLookSelect } from '~/components/GroupLookSelect'
 import { PasskeysDialog } from '~/components/Passkeys'
 import { Plugins } from '~/components/Plugins'
 import { ThemeSelect } from '~/components/ThemeSelect'
@@ -52,6 +53,9 @@ function Appearance() {
       </Row>
       <Row label={m.wallpaper_label()} hint={m.settings_wallpaper_hint()}>
         <WallpaperSelect />
+      </Row>
+      <Row label={m.wallpaper_groups()} hint={m.settings_groups_hint()}>
+        <GroupLookSelect />
       </Row>
       <Row label={m.settings_language()} hint={m.settings_language_hint()}>
         <LangSelect />

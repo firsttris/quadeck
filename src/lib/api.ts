@@ -16,9 +16,10 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = { ok: true }>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T = { ok: true }>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
   const res = await fetch(path, {
     method: init.method ?? 'POST',
+    signal: init.signal,
     headers: { 'content-type': 'application/json', 'x-csrf-token': csrfToken },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     credentials: 'same-origin',

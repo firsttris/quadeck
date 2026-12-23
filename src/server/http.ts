@@ -47,7 +47,7 @@ export async function readText(request: Request, limit: number): Promise<string>
 }
 
 /** A body of at most `limit` bytes as it is (a picture). */
-export async function readBytes(request: Request, limit: number): Promise<Uint8Array> {
+export async function readBytes(request: Pick<Request, 'headers' | 'body'>, limit: number): Promise<Uint8Array> {
   if (Number(request.headers.get('content-length')) > limit) throw new HttpError(413, msg(m.http_error_tooLarge))
   return bytes(request.body, limit)
 }

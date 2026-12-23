@@ -1,6 +1,7 @@
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouteContext } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { I18nProvider } from '~/i18n'
+import { GROUP_LOOK_INIT_SCRIPT } from '~/lib/group-look'
 import { getAuthState } from '~/lib/server-fns'
 import { APP_BACKGROUND, THEME_INIT_SCRIPT } from '~/lib/theme'
 import { WALLPAPER_INIT_SCRIPT } from '~/lib/wallpaper'
@@ -49,11 +50,11 @@ function NotFound() {
 function Document({ children }: { children: ReactNode }) {
   const lang = useRouteContext({ from: '__root__' }).auth.lang
   return (
-    // data-theme and data-wallpaper are set by the init scripts before React hydrates
+    // data-theme, data-wallpaper and data-groups are set by the init scripts before React hydrates
     <html lang={lang} suppressHydrationWarning className="backdrop">
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: our own constant init scripts, they must run before the first paint */}
-        <script dangerouslySetInnerHTML={{ __html: `${THEME_INIT_SCRIPT};${WALLPAPER_INIT_SCRIPT}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `${THEME_INIT_SCRIPT};${WALLPAPER_INIT_SCRIPT};${GROUP_LOOK_INIT_SCRIPT}` }} />
         <HeadContent />
       </head>
       <body className="min-h-screen">
