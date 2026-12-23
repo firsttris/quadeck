@@ -120,7 +120,8 @@ export function useWallpaperCredit(): PictureCredit | undefined {
     if (!own || credit !== undefined) return
     api<{ credit: PictureCredit | null }>('/api/wallpapers/chosen', { method: 'GET' })
       .then((r) => {
-        credit ??= r.credit
+        if (credit !== undefined) return // another picture was set in the meantime
+        credit = r.credit
         for (const l of listeners) l()
       })
       .catch(() => {}) // only a line of text
