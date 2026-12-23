@@ -225,7 +225,7 @@ async function ask(source: PictureSource, url: string, getter: Get): Promise<Res
   })
   if (res.ok) return res
   await res.body?.cancel()
-  if (res.status === 429) throw new HttpError(503, msg(m.wallpaper_search_limit, { source: name }))
+  if (res.status === 429) throw new HttpError(503, source === 'openverse' ? msg(m.wallpaper_search_limitDay) : msg(m.wallpaper_search_limit, { source: name }))
   throw new HttpError(502, msg(m.wallpaper_search_failed, { source: name, status: res.status }))
 }
 
