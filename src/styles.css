@@ -108,6 +108,10 @@
   a:hover {
     color: var(--color-accent-soft);
   }
+  /* links in a widget: the picture shines through behind them */
+  .grid-item.card.glass a {
+    color: var(--color-accent-soft);
+  }
   .backdrop {
     background:
       radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 60%),
