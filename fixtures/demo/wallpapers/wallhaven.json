@@ -1,0 +1,100 @@
+{
+  "data": [
+    {
+      "id": "demo1a",
+      "url": "https://wallhaven.cc/w/demo1a",
+      "purity": "sfw",
+      "category": "general",
+      "dimension_x": 3840,
+      "dimension_y": 2160,
+      "file_size": 2643206,
+      "file_type": "image/jpeg",
+      "path": "https://w.wallhaven.cc/full/de/wallhaven-demo1a.jpg",
+      "thumbs": {
+        "large": "https://th.wallhaven.cc/lg/de/demo1a.jpg",
+        "small": "https://th.wallhaven.cc/small/de/demo1a.jpg"
+      }
+    },
+    {
+      "id": "demo2b",
+      "url": "https://wallhaven.cc/w/demo2b",
+      "purity": "sfw",
+      "category": "general",
+      "dimension_x": 3840,
+      "dimension_y": 2160,
+      "file_size": 2643206,
+      "file_type": "image/jpeg",
+      "path": "https://w.wallhaven.cc/full/de/wallhaven-demo2b.jpg",
+      "thumbs": {
+        "large": "https://th.wallhaven.cc/lg/de/demo2b.jpg",
+        "small": "https://th.wallhaven.cc/small/de/demo2b.jpg"
+      }
+    },
+    {
+      "id": "demo3c",
+      "url": "https://wallhaven.cc/w/demo3c",
+      "purity": "sfw",
+      "category": "general",
+      "dimension_x": 5120,
+      "dimension_y": 2880,
+      "file_size": 2643206,
+      "file_type": "image/jpeg",
+      "path": "https://w.wallhaven.cc/full/de/wallhaven-demo3c.jpg",
+      "thumbs": {
+        "large": "https://th.wallhaven.cc/lg/de/demo3c.jpg",
+        "small": "https://th.wallhaven.cc/small/de/demo3c.jpg"
+      }
+    },
+    {
+      "id": "demo4d",
+      "url": "https://wallhaven.cc/w/demo4d",
+      "purity": "sfw",
+      "category": "general",
+      "dimension_x": 2560,
+      "dimension_y": 1440,
+      "file_size": 2643206,
+      "file_type": "image/jpeg",
+      "path": "https://w.wallhaven.cc/full/de/wallhaven-demo4d.jpg",
+      "thumbs": {
+        "large": "https://th.wallhaven.cc/lg/de/demo4d.jpg",
+        "small": "https://th.wallhaven.cc/small/de/demo4d.jpg"
+      }
+    },
+    {
+      "id": "demo5e",
+      "url": "https://wallhaven.cc/w/demo5e",
+      "purity": "sfw",
+      "category": "general",
+      "dimension_x": 3840,
+      "dimension_y": 1600,
+      "file_size": 2643206,
+      "file_type": "image/jpeg",
+      "path": "https://w.wallhaven.cc/full/de/wallhaven-demo5e.jpg",
+      "thumbs": {
+        "large": "https://th.wallhaven.cc/lg/de/demo5e.jpg",
+        "small": "https://th.wallhaven.cc/small/de/demo5e.jpg"
+      }
+    },
+    {
+      "id": "demo6f",
+      "url": "https://wallhaven.cc/w/demo6f",
+      "purity": "sfw",
+      "category": "general",
+      "dimension_x": 1920,
+      "dimension_y": 1080,
+      "file_size": 2643206,
+      "file_type": "image/jpeg",
+      "path": "https://w.wallhaven.cc/full/de/wallhaven-demo6f.jpg",
+      "thumbs": {
+        "large": "https://th.wallhaven.cc/lg/de/demo6f.jpg",
+        "small": "https://th.wallhaven.cc/small/de/demo6f.jpg"
+      }
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 24,
+    "total": 6
+  }
+}

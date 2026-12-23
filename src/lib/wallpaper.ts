@@ -4,6 +4,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react'
 import { m } from '~/paraglide/messages'
+import type { PictureCredit, PictureSource } from '~/shared/wallpapers'
 import { api, csrfHeaders } from './api'
 import { browserChoice } from './browser-choice'
 
@@ -93,14 +94,50 @@ export async function uploadWallpaper(file: File) {
   const body = await prepare(file)
   const res = await fetch(URL_PATH, { method: 'PUT', headers: { ...csrfHeaders(), 'content-type': body.type }, body, credentials: 'same-origin' })
   if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? m.common_http({ status: res.status }))
+  showOwn(null)
+}
+
+/** Shows the picture that has just been put on the server. */
+function showOwn(from: PictureCredit | null) {
   // the address is the same as before, so the page would go on showing the old one
   document.documentElement.style.setProperty('--own-wallpaper', `url('${URL_PATH}?${Date.now()}')`)
+  credit = from
   setOwn(true)
   setWallpaper('own')
 }
 
+/** Has the server fetch a picture that was found, and shows it. */
+export async function choosePicture({ source, id }: { source: PictureSource; id: string }) {
+  const r = await api<{ credit: PictureCredit }>('/api/wallpapers/chosen', { method: 'POST', body: { source, id } })
+  showOwn(r.credit)
+}
+
+/** Who made the own wallpaper, when it was found on the internet; undefined: not known yet. */
+let credit: PictureCredit | null | undefined
+export function useWallpaperCredit(): PictureCredit | undefined {
+  const own = useOwnWallpaper()
+  useEffect(() => {
+    if (!own || credit !== undefined) return
+    api<{ credit: PictureCredit | null }>('/api/wallpapers/chosen', { method: 'GET' })
+      .then((r) => {
+        credit ??= r.credit
+        for (const l of listeners) l()
+      })
+      .catch(() => {}) // only a line of text
+  }, [own])
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l)
+      return () => listeners.delete(l)
+    },
+    () => (own && credit) || undefined,
+    () => undefined,
+  )
+}
+
 export async function removeOwnWallpaper() {
   await api(URL_PATH, { method: 'DELETE' })
+  credit = null
   setOwn(false)
   leaveOwn()
 }

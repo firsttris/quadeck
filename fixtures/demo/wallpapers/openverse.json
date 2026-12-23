@@ -1,0 +1,64 @@
+{
+  "result_count": 4,
+  "page_count": 1,
+  "page_size": 20,
+  "page": 1,
+  "results": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "Mountain lake",
+      "foreign_landing_url": "https://www.flickr.com/photos/example/1",
+      "url": "https://live.staticflickr.com/1/1_b.jpg",
+      "creator": "Demo Photographer",
+      "license": "by",
+      "license_version": "2.0",
+      "filesize": null,
+      "mature": false,
+      "width": 4000,
+      "height": 2500,
+      "thumbnail": "https://api.openverse.org/v1/images/00000000-0000-4000-8000-000000000001/thumb/"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "title": "Harbor at dusk",
+      "foreign_landing_url": "https://www.flickr.com/photos/example/2",
+      "url": "https://live.staticflickr.com/1/2_b.jpg",
+      "creator": "Demo Photographer",
+      "license": "by",
+      "license_version": "2.0",
+      "filesize": null,
+      "mature": false,
+      "width": 4000,
+      "height": 2500,
+      "thumbnail": "https://api.openverse.org/v1/images/00000000-0000-4000-8000-000000000002/thumb/"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "title": "Pine forest",
+      "foreign_landing_url": "https://www.flickr.com/photos/example/3",
+      "url": "https://live.staticflickr.com/1/3_b.jpg",
+      "creator": "Demo Photographer",
+      "license": "by",
+      "license_version": "2.0",
+      "filesize": null,
+      "mature": false,
+      "width": 4000,
+      "height": 2500,
+      "thumbnail": "https://api.openverse.org/v1/images/00000000-0000-4000-8000-000000000003/thumb/"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "title": "Northern lights",
+      "foreign_landing_url": "https://www.flickr.com/photos/example/4",
+      "url": "https://live.staticflickr.com/1/4_b.jpg",
+      "creator": "Demo Photographer",
+      "license": "by",
+      "license_version": "2.0",
+      "filesize": null,
+      "mature": false,
+      "width": 4000,
+      "height": 2500,
+      "thumbnail": "https://api.openverse.org/v1/images/00000000-0000-4000-8000-000000000004/thumb/"
+    }
+  ]
+}

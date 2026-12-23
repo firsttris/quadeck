@@ -7,6 +7,7 @@ import type { HiddenService } from '~/shared/types'
 import { HiddenServices } from './Apps'
 import { BusyButton } from './Busy'
 import { Glyph } from './Glyph'
+import { GroupLookSelect } from './GroupLookSelect'
 import { WallpaperSelect } from './WallpaperSelect'
 
 export const iconSizeLabel = (z: IconSize) => pickMsg({ sm: m.overview_services_iconSmall, md: m.overview_services_iconMedium, lg: m.overview_services_iconLarge }, z)
@@ -30,6 +31,9 @@ export function EditBar(props: {
         <div id="edit-view" className="flex flex-col gap-3 border-b border-white/10 px-2 pt-1.5 pb-3">
           <Row label={m.wallpaper_label()}>
             <WallpaperSelect />
+          </Row>
+          <Row label={m.wallpaper_groups()}>
+            <GroupLookSelect />
           </Row>
           <Row label={m.overview_services_iconSize()}>
             <div className="flex gap-1.5" role="radiogroup" aria-label={m.overview_services_iconSize()}>

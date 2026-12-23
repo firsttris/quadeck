@@ -93,6 +93,25 @@ the server has found it, and for an hour after it found none, the tile shows a n
 glyph. `quadeck.icon=glyph:name` forces one of the built-in glyphs. An icon picked in the UI shows
 right away, also when the automatic one could not be loaded.
 
+### Wallpaper
+
+*Customize › View*, the menu of the wallpaper and *Settings › Appearance* have the wallpapers that come
+with Quadeck, a picture of your own, and **Find pictures**: a search at
+[Wallhaven](https://wallhaven.cc), [Openverse](https://openverse.org) (free pictures, many from Flickr)
+and [Wikimedia Commons](https://commons.wikimedia.org), by words or by topic. None needs an account. A
+click makes a picture the wallpaper.
+
+- Quadeck's server asks the sources, never your browser, and only while you search. The chosen picture is
+  stored on the server and comes from there afterwards. Its author, license and source are shown below
+  the wallpapers.
+- Only pictures Wallhaven marks as safe for work are shown. Who holds the rights to them is often not
+  stated there; Openverse and Wikimedia Commons name the license.
+- Openverse allows ten searches a day without an account. Quadeck keeps the answers for a day, so the
+  same search does not count twice.
+
+**Groups** (in the same places) are panes of clear glass, or have **no frame**: only the name and the apps
+on the picture; the pane then shows while you point at a group or customize.
+
 **Icon size** (Small, Medium, Large) is in *Customize › View* and in the menu of the wallpaper and
 applies to all tiles at once; the tiles stay as they are, so nothing moves. It is
 stored with the layout, and *Reset to auto layout* sets it back to Medium.

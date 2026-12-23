@@ -24,6 +24,7 @@ import type { MenuItem } from '~/components/Menu'
 import { MetricCard, type MetricCardId, MetricDialog } from '~/components/MetricCards'
 import { ConfirmDialog } from '~/components/Modal'
 import { OwnApp } from '~/components/OwnApp'
+import { PictureSearch } from '~/components/PictureSearch'
 import { Dot } from '~/components/Status'
 import { useToast } from '~/components/Toast'
 import { useWallpaperUpload, wallpaperLabel } from '~/components/WallpaperSelect'
@@ -176,6 +177,7 @@ function Overview() {
   const pluginTitles = usePluginTitles(layout.widgets.some((w) => w.kind === 'plugin'))
 
   const wallpaper = useWallpaper()
+  const [pictures, setPictures] = useState(false)
   const wallpapers = useWallpapers()
   const { upload: uploadWallpaper } = useWallpaperUpload()
   const coarse = editing && window.matchMedia('(pointer: coarse)').matches
@@ -489,6 +491,7 @@ function Overview() {
         { label: m.overview_services_addLink(), onSelect: apps.addLink },
         { label: m.desks_add(), onSelect: () => setDeskEdit('new') },
         ...wallpapers.map((w, n) => ({ label: wallpaperLabel(w), checked: wallpaper === w, onSelect: () => setWallpaper(w), ...(n === 0 && { separator: true, caption: m.wallpaper_label() }) })),
+        { label: m.wallpaper_search_open(), onSelect: () => setPictures(true) },
         { label: m.wallpaper_choose(), onSelect: () => void uploadWallpaper() },
         ...ICON_SIZES.map((z, n) => ({
           label: iconSizeLabel(z),
@@ -632,6 +635,7 @@ function Overview() {
       )}
       <ContextMenu resolve={contextOf} />
       {apps.dialogs}
+      <PictureSearch open={pictures} onClose={() => setPictures(false)} />
       <MetricDialog id={detail} snapshot={snapshot} onClose={() => setDetail(null)} />
       <WidgetCatalog open={catalog} entries={catalogEntries} onClose={() => setCatalog(false)} onAdd={addWidget} />
       <NoteDialog widget={editedNote ?? null} onClose={() => setNoteEdit(null)} onSaved={replaceWidget} />

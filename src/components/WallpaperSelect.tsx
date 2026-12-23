@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { pickMsg } from '~/i18n'
-import { pickPicture, removeOwnWallpaper, setWallpaper, uploadWallpaper, useOwnWallpaper, useWallpaper, useWallpapers, type Wallpaper } from '~/lib/wallpaper'
+import { pickPicture, removeOwnWallpaper, setWallpaper, uploadWallpaper, useOwnWallpaper, useWallpaper, useWallpaperCredit, useWallpapers, type Wallpaper } from '~/lib/wallpaper'
 import { m } from '~/paraglide/messages'
+import { PICTURE_SOURCE_NAMES } from '~/shared/wallpapers'
 import { BusyButton, useBusy } from './Busy'
 import { Glyph } from './Glyph'
+import { PictureSearch } from './PictureSearch'
 import { useToast } from './Toast'
 
 export const wallpaperLabel = (w: Wallpaper) => pickMsg({ harbor: m.wallpaper_harbor, mountains: m.wallpaper_mountains, calm: m.wallpaper_calm, own: m.wallpaper_own }, w)
@@ -24,6 +27,8 @@ export function WallpaperSelect() {
   const own = useOwnWallpaper()
   const say = useToast()
   const { upload, uploading } = useWallpaperUpload()
+  const [searching, setSearching] = useState(false)
+  const credit = useWallpaperCredit()
   return (
     <div className="flex flex-wrap gap-2">
       <div role="radiogroup" aria-label={m.wallpaper_label()} className="flex flex-wrap gap-2">
@@ -41,6 +46,10 @@ export function WallpaperSelect() {
           </button>
         ))}
       </div>
+      <button type="button" className="btn sm min-h-9" onClick={() => setSearching(true)}>
+        <Glyph name="search" size={14} strokeWidth={2} />
+        {m.wallpaper_search_open()}
+      </button>
       <BusyButton className="btn sm min-h-9" busy={uploading} busyLabel={m.common_working()} onClick={() => void upload()}>
         <Glyph name="image" size={14} strokeWidth={2} />
         {own ? m.wallpaper_replace() : m.wallpaper_upload()}
@@ -50,6 +59,16 @@ export function WallpaperSelect() {
           {m.wallpaper_remove()}
         </button>
       )}
+      {credit && (
+        <p className="m-0 w-full text-[12px] text-muted">
+          {m.wallpaper_credit()}{' '}
+          <a href={credit.page} target="_blank" rel="noreferrer">
+            {credit.title}
+          </a>
+          {[credit.author, credit.license, PICTURE_SOURCE_NAMES[credit.source]].filter(Boolean).map((x) => ` · ${x}`)}
+        </p>
+      )}
+      <PictureSearch open={searching} onClose={() => setSearching(false)} />
     </div>
   )
 }

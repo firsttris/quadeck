@@ -236,6 +236,62 @@
   :root[data-wallpaper='own'] .wallpaper {
     background: #1b2430 var(--own-wallpaper, url('/api/wallpaper')) center / cover;
   }
+  /* the results of the picture search */
+  .pictures {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pictures > li {
+    min-width: 0;
+  }
+  .picture {
+    all: unset;
+    display: block;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--color-edge);
+    cursor: pointer;
+  }
+  .picture > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.2s;
+  }
+  .picture:hover:not(:disabled) > img {
+    transform: scale(1.04);
+  }
+  .picture:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .picture:disabled {
+    cursor: default;
+  }
+  .picture-busy {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: rgb(6 11 18 / 0.7);
+    color: #fff;
+    font-size: 13px;
+  }
+  @media (max-width: 480px) {
+    .pictures {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
   .glass {
     background: color-mix(in srgb, var(--color-bg) 76%, transparent);
     border: 1px solid rgb(255 255 255 / 0.12);
@@ -1244,9 +1300,18 @@
 }
 .grid-item.pane {
   border-radius: 18px;
-  background: rgb(8 14 22 / 0.34);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
-  backdrop-filter: blur(14px);
+  /* clear glass: the picture behind it can still be made out */
+  background: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04)), rgb(8 14 22 / 0.24);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(3px);
+}
+/* No pane, unless something is done with the group. */
+:root[data-groups='none'] .grid-item.pane:not(.editing, :hover, :focus-within, :has(.droptarget)) {
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 /* A group of one column can be narrower than a large icon: the icon then gets smaller, up to 3px from the edge. */
 .tiles .apptile > :first-child {
@@ -1269,6 +1334,14 @@
 .grid-item.card {
   border-radius: 16px;
   overflow: hidden;
+}
+/* The same glass for the widgets, darker: small text and thin lines have to stay readable on any picture. */
+.grid-item.card.glass {
+  --color-muted: color-mix(in srgb, var(--color-fg) 86%, var(--color-bg));
+  --color-subtle: color-mix(in srgb, var(--color-fg) 90%, var(--color-bg));
+  background: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.02)), color-mix(in srgb, var(--color-bg) 66%, transparent);
+  border-color: rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(6px) saturate(1.2);
 }
 .react-grid-item.react-grid-placeholder {
   background: color-mix(in srgb, var(--color-accent) 25%, transparent);

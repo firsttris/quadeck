@@ -98,6 +98,9 @@ import { Route as ApiTerminalIndexRouteImport } from './routes/api/terminal/inde
 import { Route as ApiTerminalStreamRouteImport } from './routes/api/terminal/stream'
 import { Route as ApiTimersIndexRouteImport } from './routes/api/timers/index'
 import { Route as ApiUsersIndexRouteImport } from './routes/api/users/index'
+import { Route as ApiWallpapersChosenRouteImport } from './routes/api/wallpapers/chosen'
+import { Route as ApiWallpapersPreviewRouteImport } from './routes/api/wallpapers/preview'
+import { Route as ApiWallpapersSearchRouteImport } from './routes/api/wallpapers/search'
 import { Route as ApiAuthPasskeyLoginRouteImport } from './routes/api/auth/passkey/login'
 import { Route as ApiAuthPasskeyOptionsRouteImport } from './routes/api/auth/passkey/options'
 import { Route as ApiAuthPasskeysIdRouteImport } from './routes/api/auth/passkeys/$id'
@@ -551,6 +554,21 @@ const ApiUsersIndexRoute = ApiUsersIndexRouteImport.update({
   path: '/api/users/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWallpapersChosenRoute = ApiWallpapersChosenRouteImport.update({
+  id: '/api/wallpapers/chosen',
+  path: '/api/wallpapers/chosen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWallpapersPreviewRoute = ApiWallpapersPreviewRouteImport.update({
+  id: '/api/wallpapers/preview',
+  path: '/api/wallpapers/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWallpapersSearchRoute = ApiWallpapersSearchRouteImport.update({
+  id: '/api/wallpapers/search',
+  path: '/api/wallpapers/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthPasskeyLoginRoute = ApiAuthPasskeyLoginRouteImport.update({
   id: '/api/auth/passkey/login',
   path: '/api/auth/passkey/login',
@@ -660,6 +678,9 @@ export interface FileRoutesByFullPath {
   '/api/system/remove-preview': typeof ApiSystemRemovePreviewRoute
   '/api/system/updates': typeof ApiSystemUpdatesRoute
   '/api/terminal/stream': typeof ApiTerminalStreamRoute
+  '/api/wallpapers/chosen': typeof ApiWallpapersChosenRoute
+  '/api/wallpapers/preview': typeof ApiWallpapersPreviewRoute
+  '/api/wallpapers/search': typeof ApiWallpapersSearchRoute
   '/api/backup/': typeof ApiBackupIndexRoute
   '/api/boot/': typeof ApiBootIndexRoute
   '/api/caddy/': typeof ApiCaddyIndexRoute
@@ -758,6 +779,9 @@ export interface FileRoutesByTo {
   '/api/system/remove-preview': typeof ApiSystemRemovePreviewRoute
   '/api/system/updates': typeof ApiSystemUpdatesRoute
   '/api/terminal/stream': typeof ApiTerminalStreamRoute
+  '/api/wallpapers/chosen': typeof ApiWallpapersChosenRoute
+  '/api/wallpapers/preview': typeof ApiWallpapersPreviewRoute
+  '/api/wallpapers/search': typeof ApiWallpapersSearchRoute
   '/api/backup': typeof ApiBackupIndexRoute
   '/api/boot': typeof ApiBootIndexRoute
   '/api/caddy': typeof ApiCaddyIndexRoute
@@ -858,6 +882,9 @@ export interface FileRoutesById {
   '/api/system/remove-preview': typeof ApiSystemRemovePreviewRoute
   '/api/system/updates': typeof ApiSystemUpdatesRoute
   '/api/terminal/stream': typeof ApiTerminalStreamRoute
+  '/api/wallpapers/chosen': typeof ApiWallpapersChosenRoute
+  '/api/wallpapers/preview': typeof ApiWallpapersPreviewRoute
+  '/api/wallpapers/search': typeof ApiWallpapersSearchRoute
   '/api/backup/': typeof ApiBackupIndexRoute
   '/api/boot/': typeof ApiBootIndexRoute
   '/api/caddy/': typeof ApiCaddyIndexRoute
@@ -958,6 +985,9 @@ export interface FileRouteTypes {
     | '/api/system/remove-preview'
     | '/api/system/updates'
     | '/api/terminal/stream'
+    | '/api/wallpapers/chosen'
+    | '/api/wallpapers/preview'
+    | '/api/wallpapers/search'
     | '/api/backup/'
     | '/api/boot/'
     | '/api/caddy/'
@@ -1056,6 +1086,9 @@ export interface FileRouteTypes {
     | '/api/system/remove-preview'
     | '/api/system/updates'
     | '/api/terminal/stream'
+    | '/api/wallpapers/chosen'
+    | '/api/wallpapers/preview'
+    | '/api/wallpapers/search'
     | '/api/backup'
     | '/api/boot'
     | '/api/caddy'
@@ -1155,6 +1188,9 @@ export interface FileRouteTypes {
     | '/api/system/remove-preview'
     | '/api/system/updates'
     | '/api/terminal/stream'
+    | '/api/wallpapers/chosen'
+    | '/api/wallpapers/preview'
+    | '/api/wallpapers/search'
     | '/api/backup/'
     | '/api/boot/'
     | '/api/caddy/'
@@ -1235,6 +1271,9 @@ export interface RootRouteChildren {
   ApiSystemRemovePreviewRoute: typeof ApiSystemRemovePreviewRoute
   ApiSystemUpdatesRoute: typeof ApiSystemUpdatesRoute
   ApiTerminalStreamRoute: typeof ApiTerminalStreamRoute
+  ApiWallpapersChosenRoute: typeof ApiWallpapersChosenRoute
+  ApiWallpapersPreviewRoute: typeof ApiWallpapersPreviewRoute
+  ApiWallpapersSearchRoute: typeof ApiWallpapersSearchRoute
   ApiBackupIndexRoute: typeof ApiBackupIndexRoute
   ApiBootIndexRoute: typeof ApiBootIndexRoute
   ApiCaddyIndexRoute: typeof ApiCaddyIndexRoute
@@ -1889,6 +1928,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUsersIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/wallpapers/chosen': {
+      id: '/api/wallpapers/chosen'
+      path: '/api/wallpapers/chosen'
+      fullPath: '/api/wallpapers/chosen'
+      preLoaderRoute: typeof ApiWallpapersChosenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/wallpapers/preview': {
+      id: '/api/wallpapers/preview'
+      path: '/api/wallpapers/preview'
+      fullPath: '/api/wallpapers/preview'
+      preLoaderRoute: typeof ApiWallpapersPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/wallpapers/search': {
+      id: '/api/wallpapers/search'
+      path: '/api/wallpapers/search'
+      fullPath: '/api/wallpapers/search'
+      preLoaderRoute: typeof ApiWallpapersSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/passkey/login': {
       id: '/api/auth/passkey/login'
       path: '/api/auth/passkey/login'
@@ -2059,6 +2119,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSystemRemovePreviewRoute: ApiSystemRemovePreviewRoute,
   ApiSystemUpdatesRoute: ApiSystemUpdatesRoute,
   ApiTerminalStreamRoute: ApiTerminalStreamRoute,
+  ApiWallpapersChosenRoute: ApiWallpapersChosenRoute,
+  ApiWallpapersPreviewRoute: ApiWallpapersPreviewRoute,
+  ApiWallpapersSearchRoute: ApiWallpapersSearchRoute,
   ApiBackupIndexRoute: ApiBackupIndexRoute,
   ApiBootIndexRoute: ApiBootIndexRoute,
   ApiCaddyIndexRoute: ApiCaddyIndexRoute,
