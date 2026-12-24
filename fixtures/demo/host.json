@@ -1,6 +1,6 @@
 {
  "hostname": "nas-01",
- "os": "Fedora Linux 42 (Server Edition)",
+ "os": "Arch Linux",
  "systemdVersion": "257",
  "podmanVersion": "5.6.1",
  "uptimeSec": 2001600,

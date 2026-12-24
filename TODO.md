@@ -27,17 +27,19 @@ Worked off from top to bottom, one commit each.
 
 ### Faster and leaner
 
-- [ ] The power value sends the whole snapshot every 30 s
-- [ ] Collect less often while nobody is watching
+- [x] The power value sends the whole snapshot every 30 s
+- [x] Collect less often while nobody is watching
 - [x] Move the demo code out of `hub.ts`
-- [ ] Split the largest files (`backup/backend.ts`, `BackupClients.tsx`)
+- [x] Split the largest files (`backup/backend.ts`, `BackupClients.tsx`)
 
 ### Reach
 
-- [ ] Demo image (see below)
-- [ ] Demo data that fits together (a Fedora host with pacman and Arch news)
-- [ ] `SECURITY.md` with a private way to report
-- [ ] Rootless Podman
+- [x] Demo image (see below)
+- [x] Demo data that fits together (a Fedora host with pacman and Arch news)
+- [x] `SECURITY.md` with a private way to report
+- [x] Rootless Podman, first step: show, start and stop the containers of named users
+- [ ] Rootless Podman, the rest: user Quadlets, logs, terminal, image updates, cleanup; the settings page
+      instead of `QUADECK_ROOTLESS_USERS`; try it on a real host
 
 ## Container image on Docker Hub
 
@@ -60,7 +62,7 @@ the host's; `--privileged` alone does not change that.
 
 **To do:**
 
-- [ ] `quadeck:demo` image first: the app with the built-in demo data (`QUADECK_FIXTURES`), no host
+- [x] demo image first (`Dockerfile.demo`, ghcr.io/firsttris/quadeck-demo with every release; Docker Hub still open): the app with the built-in demo data (`QUADECK_FIXTURES`), no host
       access at all – `docker run -p 8484:8484 …/quadeck:demo` to try it without risk; almost free
       and the best way to be found
 - [ ] `quadeck:latest` image: Dockerfile with the release binaries, entrypoint script (~30 lines)

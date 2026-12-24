@@ -199,7 +199,9 @@ export function serve(opts: MainOptions) {
   if (cfg.httpsPort) void serveHttps(options)
   console.log(`[quadeck] ${opts.version} listening on http://${cfg.host}:${server.port} (data: ${cfg.dataDir}${cfg.readonly ? ', read-only' : ''})`)
   // The token itself is not logged: the journal is readable by more than root.
-  if (token) console.log(`[quadeck] No password set yet. Setup link (as root): quadeck setup-token`)
+  // The demo has nothing to protect: its link may be read from the log.
+  if (token && cfg.fixturesDir) console.log(`[quadeck] Demo data. Open http://localhost:${server.port}/setup?token=${token} and choose a password (it also unlocks changes)`)
+  else if (token) console.log(`[quadeck] No password set yet. Setup link (as root): quadeck setup-token`)
   // Start the collectors right away instead of on the first page view.
   void opts.server.fetch(new Request(`http://127.0.0.1:${server.port}/api/health`, { headers: { [PEER_HEADER]: '127.0.0.1' } }))
   return server

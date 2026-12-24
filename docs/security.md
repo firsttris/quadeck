@@ -134,5 +134,6 @@ the helper. Dashboard layout, links and overrides stay editable.
 
 ## Reporting
 
-If you find a security problem, please open an issue on GitHub or contact the maintainer directly
-rather than publishing details first.
+If you find a security problem, please report it privately, not as an issue:
+[Report a vulnerability](https://github.com/firsttris/quadeck/security/advisories/new). See
+[SECURITY.md](https://github.com/firsttris/quadeck/blob/main/SECURITY.md).

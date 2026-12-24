@@ -60,9 +60,10 @@ parameters only · – not applicable
 
 Limits on every distribution:
 
-- **Rootful Podman only.** Quadeck talks to the system socket `/run/podman/podman.sock` and edits
-  Quadlets in `/etc/containers/systemd`. Rootless containers and user Quadlets
-  (`~/.config/containers/systemd`) are not shown.
+- **Rootless Podman only in part.** Quadeck talks to the system socket `/run/podman/podman.sock` and edits
+  Quadlets in `/etc/containers/systemd`. The containers of single users can be shown, started and
+  stopped ([Rootless containers](#rootless-containers)); user Quadlets (`~/.config/containers/systemd`)
+  cannot be edited.
 - **Boot entries need systemd-boot.** With GRUB the boot tab shows the reboot and the kernel
   parameters only.
 - The package manager is detected from the installed tools; `QUADECK_PACKAGE_MANAGER` (`pacman`,
@@ -194,6 +195,7 @@ Put them in `/etc/quadeck/quadeck.env`, one `KEY=value` per line, then
 | `QUADECK_ICONS_BASE` | jsDelivr CDN of dashboard-icons | where icons are fetched from |
 | `QUADECK_SMB_CONF` | `/etc/samba/smb.conf` | SMB shares |
 | `QUADECK_EXPORTS` | `/etc/exports` | NFS exports (plus `/etc/exports.d/*.exports`) |
+| `QUADECK_ROOTLESS_USERS` | – | users whose rootless containers are shown, comma-separated, see [Rootless containers](#rootless-containers) |
 | `QUADECK_TRUSTED_PROXIES` | `127.,::1` | IP prefixes of reverse proxies whose `X-Forwarded-For` is trusted, e.g. `10.88.` for Caddy in rootful Podman |
 | `QUADECK_PUBLIC_URL` | – | public URL when a proxy rewrites the `Host` header (same-origin check) |
 | `QUADECK_HELPER_SOCKET` | `/run/quadeck/helper.sock` | where the helper listens |
@@ -219,8 +221,37 @@ Put them in `/etc/quadeck/quadeck.env`, one `KEY=value` per line, then
 | `QUADECK_JOB_LAUNCHER` | `systemd-run` when available | `spawn`: run jobs as child processes instead of transient units |
 | `QUADECK_HELPER_GROUP` | `quadeck` | group that may open the socket |
 
-`QUADECK_FIXTURES` is for development only: it reads host data from JSON files instead of the host
+`QUADECK_FIXTURES` is for development and the demo only: it reads host data from JSON files instead of the host
 (see [Development](development.md)).
+
+## Rootless containers
+
+Containers a user runs without root can be listed with the others. Name the users in
+`/etc/quadeck/quadeck.env` and restart both services:
+
+```bash
+echo 'QUADECK_ROOTLESS_USERS=tristan' | sudo tee -a /etc/quadeck/quadeck.env
+```
+
+```bash
+sudo systemctl restart quadeck-helper quadeck
+```
+
+Each of these users switches on their own Podman socket; with lingering it is there without a login:
+
+```bash
+systemctl --user enable --now podman.socket
+```
+
+```bash
+sudo loginctl enable-linger tristan
+```
+
+The containers appear under *Services* as `name@user`, with status, CPU, memory and history. Start,
+stop and restart go through the user's systemd when the container comes from a Quadlet (systemd 248
+or newer), otherwise through the user's Podman. An app behind Caddy is matched through its published
+port. Not there yet: user Quadlets, logs, the terminal, image updates and the Podman cleanup. Name only users
+you trust: what their Podman reports is shown to everyone who signs in.
 
 ## Updating
 

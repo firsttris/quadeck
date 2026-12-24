@@ -17,7 +17,7 @@ bun run compile       # single binary for this platform into release/
 ```
 
 With `QUADECK_FIXTURES=fixtures/demo` every collector and every helper backend reads the host from
-JSON files instead of the machine: a Fedora NAS with eight containers, failed units, timers, SMART
+JSON files instead of the machine: an Arch NAS with eight containers, failed units, timers, SMART
 data, shares, SSH keys and a network. Changes to the host (a new timer, a share) live in memory
 until the process restarts; what Quadeck stores itself (layout, links, notification channels, speed
 tests) goes to the database in `.data`. `QUADECK_UNLOCK=quadeck` makes the unlock use
@@ -34,6 +34,7 @@ src/main.ts                   binary entry: CLI (serve, helper, job, update, …
 src/unit-file.ts              the two systemd units printed by `quadeck print-unit`
 src/server/
   hub.ts                      runs the collectors on their intervals, builds the Snapshot, pushes it over SSE
+  hub-source.ts, hub-demo.ts  where the hub's data comes from: the running system or the demo data
   collectors/                 system, gpu, disks, podman, systemd, shares: read-only host data
   registry.ts                 merge: Caddy route → container → unit → labels → overrides → service tiles
   providers/caddy.ts          service discovery from Caddy (admin API, caddy adapt, Caddyfile reader)
@@ -73,7 +74,8 @@ validation, the client method, and `this.gate.check(token)` for anything that wr
 ### Snapshot and live updates
 
 `hub.ts` runs each collector on its own interval (system every 2 s, Podman and systemd every 5 s,
-disks, Caddy and shares every 30 s, SMART every 30 min), merges the results into one `Snapshot`
+disks, Caddy and shares every 30 s, SMART every 30 min; the fast ones every 10 to 15 s while no browser is
+connected, `pace.ts`), merges the results into one `Snapshot`
 and pushes changes to the browser over Server-Sent Events (`/api/events`). Pages that need more
 than the snapshot (packages, SMART details, timers, network) fetch their own `/api/*` route.
 
