@@ -6,10 +6,11 @@ import type { SmartReport } from '~/shared/smart'
 import type { Container, Disk, GpuMetrics, Snapshot, SystemMetrics, Unit } from '~/shared/types'
 import { collectDisks } from './collectors/disks'
 import { GpuCollector } from './collectors/gpu'
-import { PodmanCollector } from './collectors/podman'
+import { asRootless, PodmanCollector } from './collectors/podman'
 import { readHostInfo, SystemCollector } from './collectors/system'
 import { systemdVersion, UnitCollector } from './collectors/systemd'
 import { config } from './config'
+import { localize } from './lang'
 import type { Privileged, UnitAction } from './privileged/actions'
 import { CaddyProvider } from './providers/caddy'
 import type { ServiceCandidate } from './providers/types'
@@ -54,11 +55,13 @@ export class LiveSource implements HubSource {
   private systemCollector = new SystemCollector()
   private gpuCollector = new GpuCollector()
   private podman: PodmanCollector
+  private rootless: { user: string; podman: PodmanCollector; error?: string }[]
   private unitCollector = new UnitCollector()
   private caddy = new CaddyProvider(config().caddyAdmin, config().caddyfile)
 
   constructor(private priv: Privileged) {
     this.podman = new PodmanCollector((path) => priv.podmanGet(path), priv.kind === 'local' ? config().podmanSocket : undefined)
+    this.rootless = config().rootlessUsers.map((user) => ({ user, podman: new PodmanCollector((path) => priv.podmanGet(path, user)) }))
   }
 
   host() {
@@ -77,8 +80,22 @@ export class LiveSource implements HubSource {
   gpus() {
     return this.gpuCollector.collect()
   }
-  containers() {
-    return this.podman.collect()
+  async containers() {
+    const [system, ...users] = await Promise.all([this.podman.collect(), ...this.rootless.map((r) => this.ofUser(r))])
+    return [...system, ...users.flat()]
+  }
+  /** One user's containers; without them (not logged in, socket off) the others are still right. */
+  private async ofUser(r: (typeof this.rootless)[number]) {
+    try {
+      const list = await r.podman.collect()
+      r.error = undefined
+      return list.map((c) => asRootless(c, r.user))
+    } catch (e) {
+      const error = localize((e as Error).message, 'en')
+      if (error !== r.error) console.warn(`[quadeck] rootless Podman of ${r.user}: ${error}`)
+      r.error = error
+      return []
+    }
   }
   units() {
     return this.unitCollector.collect()
@@ -96,7 +113,7 @@ export class LiveSource implements HubSource {
     return this.priv.unit(token, action, name)
   }
   containerAction(token: string | undefined, action: UnitAction, c: Container) {
-    return this.priv.podmanContainer(token, c.id, action)
+    return this.priv.podmanContainer(token, c.id, action, c.rootless)
   }
   unitChanged(name: string) {
     this.unitCollector.invalidate(name)

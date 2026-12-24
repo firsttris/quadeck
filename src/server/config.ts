@@ -13,6 +13,8 @@ export interface Config {
   dataDir: string
   readonly: boolean
   podmanSocket: string
+  /** Users whose rootless containers are shown (their own podman.socket). */
+  rootlessUsers: string[]
   caddyAdmin: string
   caddyfile: string
   iconsBase: string
@@ -24,6 +26,9 @@ export interface Config {
   publicHost?: string
   fixturesDir?: string
 }
+
+/** "tristan, anna" → the names a Linux account can have; anything else is left out. */
+export const parseUsers = (list = '') => [...new Set(list.split(/[\s,]+/).filter((u) => /^[A-Za-z_][A-Za-z0-9_.-]{0,31}$/.test(u) && u !== 'root'))]
 
 let cached: Config | undefined
 
@@ -37,6 +42,7 @@ export function config(): Config {
     dataDir: env('QUADECK_DATA_DIR') ?? env('STATE_DIRECTORY') ?? '/var/lib/quadeck',
     readonly: /^(1|true|yes)$/i.test(env('QUADECK_READONLY') ?? ''),
     podmanSocket: env('QUADECK_PODMAN_SOCKET') ?? '/run/podman/podman.sock',
+    rootlessUsers: parseUsers(env('QUADECK_ROOTLESS_USERS')),
     caddyAdmin: env('QUADECK_CADDY_ADMIN') ?? 'http://localhost:2019',
     caddyfile: env('QUADECK_CADDYFILE') ?? '/etc/caddy/Caddyfile',
     iconsBase: env('QUADECK_ICONS_BASE') ?? 'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons',

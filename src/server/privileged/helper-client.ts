@@ -25,6 +25,7 @@ import type { SpaceState } from '~/shared/space'
 import type { SshChange, SshPreview, SshState } from '~/shared/ssh'
 import type { TerminalInfo } from '~/shared/terminal'
 import type { CalendarPreview, TimerAction, TimerSpec, TimersState } from '~/shared/timers'
+import type { Container } from '~/shared/types'
 import type { UnitDetail, UnitValidateResult, UnitWriteResult } from '~/shared/unit-files'
 import type { UserChange, UsersState } from '~/shared/users'
 import { HttpError } from '../auth'
@@ -79,11 +80,11 @@ export class HelperClient implements Privileged {
   async daemonReload(token: string | undefined) {
     await this.call('POST', '/daemon-reload', { token })
   }
-  async podmanGet<T>(path: string) {
-    return (await this.call<{ data: T }>('POST', '/podman/get', { path }, 20_000)).data
+  async podmanGet<T>(path: string, user?: string) {
+    return (await this.call<{ data: T }>('POST', '/podman/get', { path, user }, 20_000)).data
   }
-  async podmanContainer(token: string | undefined, id: string, action: UnitAction) {
-    await this.call('POST', '/podman/container', { token, id, action })
+  async podmanContainer(token: string | undefined, id: string, action: UnitAction, rootless?: Container['rootless']) {
+    await this.call('POST', '/podman/container', { token, id, action, ...rootless })
   }
 
   overview() {

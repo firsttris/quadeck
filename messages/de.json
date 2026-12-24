@@ -2938,6 +2938,7 @@
   "helper_error_invalidConfigAction": "action: replace, keep oder merge",
   "helper_error_invalidShareKind": "kind muss smb oder nfs sein",
   "helper_error_podmanSocketMissing": "Podman-Socket {socket} fehlt – systemctl enable --now podman.socket",
+  "helper_error_rootlessUser": "Die Container von {user} sind nicht freigegeben (QUADECK_ROOTLESS_USERS).",
   "helper_error_podmanFailed": "Podman: {action} fehlgeschlagen (HTTP {status}) {body}",
   "providers_error_noCaddyfile": "kein Caddyfile unter {path}",
   "quadlets_error_contentMissing": "Inhalt fehlt",

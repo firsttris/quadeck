@@ -2938,6 +2938,7 @@
   "helper_error_invalidConfigAction": "action: replace, keep or merge",
   "helper_error_invalidShareKind": "kind must be smb or nfs",
   "helper_error_podmanSocketMissing": "Podman socket {socket} missing – systemctl enable --now podman.socket",
+  "helper_error_rootlessUser": "The containers of {user} are not shared with Quadeck (QUADECK_ROOTLESS_USERS).",
   "helper_error_podmanFailed": "Podman: {action} failed (HTTP {status}) {body}",
   "providers_error_noCaddyfile": "no Caddyfile at {path}",
   "quadlets_error_contentMissing": "Content missing",

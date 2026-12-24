@@ -173,7 +173,7 @@ export function useServiceMenu(row: Row, onRemove: () => void): MenuItem[] {
   return [
     ...(u ? [{ label: m.units_menu_log(), onSelect: () => void navigate({ to: '/units/$name', params: { name: slug }, search: { tab: 'log' } }) }] : []),
     ...(u ? [{ label: u.quadlet ? m.units_editQuadlet() : m.units_editUnit(), onSelect: () => void navigate({ to: '/units/$name', params: { name: slug }, search: { tab: 'config' } }) }] : []),
-    ...(c && c.state === 'running' ? [{ label: m.terminal_menu(), onSelect: () => void navigate({ to: '/terminal', search: { container: c.name } }) }] : []),
+    ...(c && c.state === 'running' && !c.rootless ? [{ label: m.terminal_menu(), onSelect: () => void navigate({ to: '/terminal', search: { container: c.name } }) }] : []),
     ...(readonly
       ? []
       : [
