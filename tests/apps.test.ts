@@ -8,7 +8,7 @@ describe('apps of the dock', () => {
     expect(appAt('/')).toBeUndefined()
     expect(appAt('/shares')).toMatchObject({ app: { id: 'files' }, section: { to: '/shares' } })
     expect(appAt('/units/jellyfin')).toMatchObject({ app: { id: 'units' }, section: { to: '/units' } })
-    expect(appAt('/notifications')).toMatchObject({ app: { id: 'settings' }, section: { to: '/settings' } })
+    expect(appAt('/notifications')).toMatchObject({ app: { id: 'settings' }, section: { to: '/notifications' } })
     expect(appAt('/unitsx')).toBeUndefined()
   })
 

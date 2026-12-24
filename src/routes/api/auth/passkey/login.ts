@@ -20,7 +20,7 @@ export const Route = createFileRoute('/api/auth/passkey/login')({
             finish(ok)
           }
           if (!ok) throw new HttpError(401, msg(m.api_passkey_unknown))
-          const { token } = createSession()
+          const { token } = createSession(request)
           return Response.json({ ok: true }, { headers: { 'set-cookie': sessionCookie(request, token) } })
         } catch (e) {
           return errorResponse(e)

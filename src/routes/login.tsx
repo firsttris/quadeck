@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { AuthCard, AuthError, useHydrated } from '~/components/AuthCard'
 import { Glyph } from '~/components/Glyph'
+import { InsecureHint } from '~/components/InsecureHint'
 import { api } from '~/lib/api'
 import { loginWithPasskey, passkeyErrorMessage, passkeysSupported } from '~/lib/passkeys'
 import { m } from '~/paraglide/messages'
@@ -42,6 +43,7 @@ function Login() {
           }
         }}
       >
+        <InsecureHint />
         <label className="flex flex-col gap-1 text-[12px] font-medium text-muted">
           {m.shell_login_password()}
           <input name="password" type="password" required autoFocus autoComplete="current-password" className="field" />

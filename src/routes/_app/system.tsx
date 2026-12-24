@@ -144,7 +144,7 @@ function Updates({ overview: o, onOverviewChanged }: { overview: Overview | null
             <span className="ml-auto text-[12px] text-muted">{m.system_updates_readFirst()}</span>
           </div>
           {news.slice(0, 4).map((n) => (
-            <a key={n.link} href={n.link} target="_blank" rel="noreferrer" className="flex items-center gap-3 border-t border-line px-[18px] py-[9px] hover:bg-white/3">
+            <a key={n.link} href={n.link} target="_blank" rel="noreferrer" className="flex items-center gap-3 border-t border-line px-[18px] py-[9px] hover:bg-tint/3">
               <span className={`grow text-[13px] ${unread.includes(n) ? 'font-medium text-fg' : 'text-fg-2'}`}>{n.title}</span>
               <span className="font-mono text-[12px] text-subtle">{new Date(n.date).toLocaleDateString(localeOf())}</span>
             </a>
@@ -229,7 +229,7 @@ function QuadeckPanel({ rel }: { rel: ReturnType<typeof useData<SelfUpdateReport
   const { readonly } = useActions()
   const [confirm, setConfirm] = useState(false)
   const [waiting, setWaiting] = useState<{ job: string; from: string }>()
-  // No new version after two minutes: Quadeck could not restart itself (no systemd), say so.
+  // No new version for longer than the way back takes (update-finish.ts): it could not restart itself or went back, say so.
   const [noRestart, setNoRestart] = useState(false)
   const r = rel.data
   const busy = !!jobs.running || jobs.starting
@@ -239,7 +239,7 @@ function QuadeckPanel({ rel }: { rel: ReturnType<typeof useData<SelfUpdateReport
   useEffect(() => {
     if (!waiting) return
     let stop = false
-    const until = Date.now() + 120_000
+    const until = Date.now() + 200_000
     void (async () => {
       while (!stop) {
         if (Date.now() > until) {

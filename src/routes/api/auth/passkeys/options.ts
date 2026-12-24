@@ -1,9 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { m } from '~/paraglide/messages'
-import { beginAttempt, HttpError, verifyPassword } from '~/server/auth'
+import { confirmPassword } from '~/server/auth'
 import { authed, readJson } from '~/server/http'
 import { registrationOptions } from '~/server/passkeys'
-import { msg } from '~/shared/i18n'
 
 // The challenge for a new passkey; asks for the admin password once more
 export const Route = createFileRoute('/api/auth/passkeys/options')({
@@ -11,14 +9,7 @@ export const Route = createFileRoute('/api/auth/passkeys/options')({
     handlers: {
       POST: authed(async ({ request }, session) => {
         const body = await readJson<{ password?: unknown }>(request)
-        const finish = beginAttempt(request)
-        let ok = false
-        try {
-          ok = typeof body.password === 'string' && (await verifyPassword(body.password))
-        } finally {
-          finish(ok)
-        }
-        if (!ok) throw new HttpError(403, msg(m.api_auth_wrongPassword))
+        await confirmPassword(request, body.password)
         return Response.json(await registrationOptions(request, session.id))
       }),
     },

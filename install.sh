@@ -93,6 +93,8 @@ fi
 
 port=$(sed -n 's/^QUADECK_PORT=//p' /etc/quadeck/quadeck.env 2>/dev/null || true)
 port=${port:-8484}
+https=$(sed -n 's/^QUADECK_HTTPS_PORT=//p' /etc/quadeck/quadeck.env 2>/dev/null || true)
+https=${https:-8485}
 # Primary IPv4 (works everywhere iproute2 exists; Arch has no `hostname -I`).
 host=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
 [ -n "$host" ] || host=$(hostname -I 2>/dev/null | awk '{print $1}')
@@ -102,5 +104,11 @@ echo
 case "$token" in
   # "Passwort …" is what versions before 0.4 print when a password is set
   "" | Password* | Passwort*) echo "Quadeck is running: http://${host:-<host>}:$port" ;;
-  *) echo "Quadeck is running. First setup: http://${host:-<host>}:$port/setup?token=$token" ;;
+  *)
+    echo "Quadeck is running. First setup: http://${host:-<host>}:$port/setup?token=$token"
+    case "$https" in
+      0 | off | none) ;;
+      *) echo "Encrypted (the browser warns once about Quadeck's own certificate): https://${host:-<host>}:$https/setup?token=$token" ;;
+    esac
+    ;;
 esac

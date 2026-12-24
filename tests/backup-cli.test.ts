@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { FixtureBackup } from '~/server/backup/backend'
 import { backupCli, backupPlanChanges, clientPlanChanges, parseCliArgs, parseSecretsFile } from '~/server/backup/cli'
+import { FixtureBackup } from '~/server/backup/demo'
 import type { BackupPlan } from '~/shared/backup'
 import { defaultClientPlan } from '~/shared/backup-client'
 

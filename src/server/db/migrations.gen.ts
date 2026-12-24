@@ -31,4 +31,8 @@ export const migrations: { tag: string; statements: string[] }[] = [
       "-- Heights of groups were saved but never used; now they count, so those from before start as automatic.\nUPDATE `layouts` SET `h` = 0 WHERE `breakpoint` LIKE 'page|%' AND `widget_id` LIKE 'group:%';",
     ],
   },
+  {
+    tag: '0004_lean_jamie_braddock',
+    statements: ['ALTER TABLE `sessions` ADD `user_agent` text;', 'ALTER TABLE `sessions` ADD `address` text;', 'ALTER TABLE `sessions` ADD `last_seen_at` integer;'],
+  },
 ]

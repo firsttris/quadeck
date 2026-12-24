@@ -39,6 +39,7 @@ const action = (v: unknown): UnitAction => {
 
 export const HELPER_ROUTES: Record<string, Handler> = {
   '/info': (_b, p) => p.info(),
+  '/changes': async (_b, p) => ({ data: await p.changes() }),
   '/unlock': (b, p) => p.unlock(str(b.user) ?? 'root', str(b.password) ?? ''),
   '/lock': async (b, p) => {
     await p.lock(str(b.token))
@@ -57,9 +58,10 @@ export const HELPER_ROUTES: Record<string, Handler> = {
     await p.daemonReload(str(b.token))
     return { ok: true }
   },
-  '/podman/get': async (b, p) => ({ data: await p.podmanGet(str(b.path) ?? '') }),
+  '/podman/get': async (b, p) => ({ data: await p.podmanGet(str(b.path) ?? '', str(b.user)) }),
   '/podman/container': async (b, p) => {
-    await p.podmanContainer(str(b.token), str(b.id) ?? '', action(b.action))
+    const user = str(b.user)
+    await p.podmanContainer(str(b.token), str(b.id) ?? '', action(b.action), user ? { user, unit: str(b.unit) } : undefined)
     return { ok: true }
   },
   '/pkg/overview': (_b, p) => p.overview(),

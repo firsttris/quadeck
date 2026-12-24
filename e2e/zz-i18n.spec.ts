@@ -42,8 +42,8 @@ const DATA: RegExp[] = [
   /\barchiv\b/i,
   // An SSH key comment, a demo timer description, a demo /etc/passwd line
   /altes-handy|^- anna:x:|macbook-anna/,
-  // A bcrypt hash in the Caddyfile (random letters)
-  /\$2[aby]\$\d\d\$/,
+  // The timer timers.spec.ts creates: its name stays in the log of changes
+  /fotos-sichern/,
   // A bcrypt hash in the Caddyfile (random letters)
   /\$2[aby]\$\d\d\$/,
   // What the demo plugins say about themselves in their plugin.json (written by their authors)
@@ -150,7 +150,7 @@ test.describe('English', () => {
       '/network?tab=devices',
       '/network?tab=ports',
       '/network?tab=firewall',
-      '/network?tab=proxy',
+      '/proxy',
       '/network?tab=speed',
       '/system',
       '/system?tab=containers',
@@ -163,6 +163,7 @@ test.describe('English', () => {
       '/settings',
       '/settings?tab=plugins',
       '/settings?tab=account',
+      '/settings?tab=changes',
       '/notifications',
       '/quadlets',
       '/systemd?new=true',

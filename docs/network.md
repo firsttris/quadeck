@@ -2,11 +2,11 @@
 
 The **Network** page shows the network side of the server: interfaces, listening ports with who
 is behind them, the firewall's view on those ports, routes and DNS. It answers "why can't I reach
-it?" and "what is listening on 8080?" without a terminal. Six tabs: **Interfaces**
+it?" and "what is listening on 8080?" without a terminal. Five tabs: **Interfaces**
 (interfaces, routes and DNS), **Devices** (who else is in the LAN, see [below](#devices)),
-**Ports** and **Firewall** only show; **Reverse proxy** edits the
-Caddyfile (see [below](#reverse-proxy)); **Speed test** measures the connection (see
-[below](#speed-test)).
+**Ports** and **Firewall** only show; **Speed test** measures the connection (see
+[below](#speed-test)). Next to it in the app's header, **Reverse proxy** edits the Caddyfile (see
+[below](#reverse-proxy)).
 
 <img src="screenshot-network.png" alt="Network page: interfaces, listening ports with program, unit or container, firewall verdicts, routes and DNS" width="900">
 
@@ -99,7 +99,7 @@ routing table on request.
 
 <img src="screenshot-proxy.png" alt="Reverse proxy: the Caddyfile found through caddy.container, domains with their targets" width="900">
 
-The tab **Reverse proxy** edits the Caddyfile: each site block is a row (domain → target, with the
+The page **Reverse proxy** edits the Caddyfile: each site block is a row (domain → target, with the
 options it uses). **New domain** and **Edit** open a dialog for that one entry:
 
 - **Domain(s)** (several separated by commas) and **Target** (several separated by spaces: Caddy
@@ -130,9 +130,9 @@ Blocks that are more than "domain → one target" (several `reverse_proxy` with 
    while the container is stopped. If the Caddyfile is not mounted, it lives in the image and
    changes would be lost – Quadeck shows it read-only and names the `Volume=` line to add.
 4. `caddy.service` on the host (`--config` of its `ExecStart`).
-5. `/etc/caddy/Caddyfile`, if it exists. Otherwise the tab asks for the path.
+5. `/etc/caddy/Caddyfile`, if it exists. Otherwise the page asks for the path.
 
-The tab always shows which file is used and where it came from.
+The page always shows which file is used and where it came from.
 
 **Saving** shows the diff first, then:
 

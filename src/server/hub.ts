@@ -1,9 +1,7 @@
 // The hub runs all collectors on their own intervals, merges the result into
 // one Snapshot and pushes changes to SSE subscribers.
 
-import { readFileSync } from 'node:fs'
 import { hostname, networkInterfaces } from 'node:os'
-import { join } from 'node:path'
 import { asc } from 'drizzle-orm'
 import { m } from '~/paraglide/messages'
 import { backupActive, staleClients } from '~/shared/backup'
@@ -17,31 +15,29 @@ import { smartSamples } from '~/shared/smart-metrics'
 import type { Container, Disk, GpuMetrics, HiddenService, Share, Snapshot, SystemMetrics, Unit } from '~/shared/types'
 import { withHealthchecks, withQuadletFiles } from '~/shared/units'
 import { pruneSessions } from './auth'
-import { collectDisks, diskRole, withSmartTemp } from './collectors/disks'
-import { GpuCollector } from './collectors/gpu'
-import { PodmanCollector } from './collectors/podman'
+import { withSmartTemp } from './collectors/disks'
 import { collectShares, sharesSummary } from './collectors/shares'
-import { readHostInfo, SystemCollector } from './collectors/system'
-import { systemdVersion, UnitCollector } from './collectors/systemd'
 import { config } from './config'
-import { seedUsageHistory, UsageRecorder } from './container-usage'
+import { UsageRecorder } from './container-usage'
 import { db, schema } from './db'
 import { freshDevices, markSwept, recordScan, sweepDue } from './devices'
-import { FsHistory, fsTrends, seedFsHistory } from './disk-history'
-import { EnergyMeter, energyHours, energySettings, seedEnergyHistory } from './energy'
+import { FsHistory, fsTrends } from './disk-history'
+import { EnergyMeter, energyHours, energySettings } from './energy'
 import { faviconFor, faviconKnown } from './favicon'
 import { HealthChecker } from './health'
+import { DemoSource } from './hub-demo'
+import { type HubSource, LiveSource } from './hub-source'
 import { iconIndex } from './icons'
 import { bilingual, localize, outsideRequest } from './lang'
-import { demoSystemSample, metricRows, pruneHistory, SAMPLE_EVERY_MS, seedFixtureHistory, seedSmartHistory, smartBaselines } from './metrics'
+import { metricRows, pruneHistory, SAMPLE_EVERY_MS, smartBaselines } from './metrics'
 import { notifier } from './notify'
+import { Pace } from './pace'
 import { privileged } from './privileged'
 import type { UnitAction } from './privileged/actions'
 import { assertUnitName } from './privileged/actions'
-import { CaddyProvider, candidatesFromCaddyfile, candidatesFromConfig } from './providers/caddy'
 import type { ServiceCandidate } from './providers/types'
 import { goneContainers, localHostSet, mergeServices, rememberContainers } from './registry'
-import { seedSpeedHistory, speedCheck, speedTick } from './speedtest'
+import { speedCheck, speedTick } from './speedtest'
 import { pruneTerminals } from './terminal/web'
 import { pruneUnlockTokens } from './unlock-sessions'
 
@@ -57,25 +53,13 @@ export class ActionError extends Error {
   }
 }
 
-interface Fixtures {
-  containers?: Container[]
-  units?: Unit[]
-  disks?: Disk[]
-  caddy?: unknown
-  gpus?: GpuMetrics[]
-}
-
 export class Hub {
-  private systemCollector = new SystemCollector()
-  private gpuCollector = new GpuCollector()
   private gpus: GpuMetrics[] = []
   private priv = privileged()
-  private podman = new PodmanCollector((path) => this.priv.podmanGet(path), this.priv.kind === 'local' ? config().podmanSocket : undefined)
-  private caddy = new CaddyProvider(config().caddyAdmin, config().caddyfile)
+  private source: HubSource = config().fixturesDir ? new DemoSource(config().fixturesDir!, this.priv) : new LiveSource(this.priv)
   private health = new HealthChecker()
-  private fixtures?: Fixtures
 
-  private host = readHostInfo()
+  private host = this.source.host()
   private system: SystemMetrics | null = null
   private disks: Disk[] = []
   private containers: Container[] = []
@@ -103,31 +87,7 @@ export class Hub {
   private listeners = new Set<(e: HubEvent) => void>()
   private timers: ReturnType<typeof setInterval>[] = []
   private lastSampleAt = 0
-
-  constructor() {
-    const dir = config().fixturesDir
-    if (dir) {
-      const load = (f: string) => {
-        try {
-          return JSON.parse(readFileSync(join(dir, f), 'utf8'))
-        } catch {
-          return undefined
-        }
-      }
-      const host = load('host.json') ?? {}
-      // Fixture timestamps are relative to when they were generated.
-      const delta = host.generatedAt ? Date.now() - host.generatedAt : 0
-      const shift = (t?: number) => (t ? t + delta : t)
-      const units = (load('units.json') as Unit[] | undefined)?.map((u) => ({
-        ...u,
-        since: shift(u.since),
-        timer: u.timer && { ...u.timer, next: shift(u.timer.next), last: shift(u.timer.last) },
-      }))
-      this.fixtures = { containers: load('containers.json'), units, disks: load('disks.json'), caddy: load('caddy.json'), gpus: load('gpus.json') }
-      delete host.generatedAt
-      this.host = { ...this.host, ...host }
-    }
-  }
+  private wake = () => {}
 
   async start() {
     // Each job runs at most once at a time (a hung socket must not pile up runs),
@@ -151,12 +111,20 @@ export class Hub {
       this.timers.push(setInterval(job, ms))
       return job
     }
-    every(2000, async () => {
+    // What the open pages show live: less often while no browser is connected. 15 s is what the
+    // sparklines and the usage averages need.
+    const live = (ms: number, idleMs: number, fn: () => Promise<unknown>) => {
+      const pace = new Pace(ms, idleMs)
+      const job = guarded(fn)
+      this.timers.push(setInterval(() => pace.due(this.listeners.size > 0) && void job(), ms))
+      return job
+    }
+    live(2000, 10_000, async () => {
       this.collectSystem()
       // nothing to send before the first sample worked (e.g. /proc unreadable)
       if (this.system) this.emit({ type: 'system', data: this.system })
     })
-    const fast = every(5000, async () => {
+    const fast = live(5000, 15_000, async () => {
       await Promise.allSettled([this.collectPodman(), this.collectSystemd()])
       this.publish()
     })
@@ -172,10 +140,17 @@ export class Hub {
     })
     const health = every(60_000, async () => {
       await this.health.checkAll(this.healthTargets())
-      if (!this.fixtures) this.host = { ...this.host, uptimeSec: readHostInfo().uptimeSec }
+      this.host = { ...this.host, ...this.source.hostNow() }
       this.publish()
     })
-    const gpu = every(5000, async () => this.collectGpus())
+    const gpu = live(5000, 15_000, async () => this.collectGpus())
+    // Someone opens a page after a quiet time: current values now, not with the next tick.
+    this.wake = () => {
+      // CPU and network are differences: two samples right after each other would only be noise
+      if (Date.now() - (this.system?.ts ?? 0) > 1500) this.collectSystem()
+      void gpu()
+      void fast()
+    }
     every(3600_000, async () => {
       pruneHistory(db())
       // expired logins: their rows, unlock tokens and terminal entries
@@ -187,7 +162,7 @@ export class Hub {
     // Automatic speed test (Network → Speed test), when switched on.
     every(60_000, async () => {
       const n = notifier().settings()
-      if (await speedTick({ demo: !!this.fixtures, rule: { enabled: !!n.rules.internet, speedMode: n.speedMode, speedPercent: n.speedPercent, speedMbit: n.speedMbit } })) this.publish()
+      if (await speedTick({ demo: this.source.demo, rule: { enabled: !!n.rules.internet, speedMode: n.speedMode, speedPercent: n.speedPercent, speedMbit: n.speedMbit } })) this.publish()
     })
     // Backups: the last run, for the notification rule (reads files, no restic).
     const backup = every(5 * 60_000, async () => {
@@ -206,13 +181,7 @@ export class Hub {
     })
     setTimeout(() => void power(), 3_000)
     setTimeout(() => void updates(), 60_000)
-    if (this.fixtures) {
-      seedFixtureHistory(db())
-      seedSpeedHistory()
-      seedEnergyHistory(db())
-      seedUsageHistory(db(), this.fixtures.containers ?? [])
-      seedFsHistory(db(), this.fixtures.disks ?? [])
-    }
+    this.source.seed()
     // First round right away (timers are already registered, so a failure here
     // does not leave the hub dead).
     await gpu()
@@ -241,7 +210,7 @@ export class Hub {
     try {
       const p = this.energy.now
       this.system = {
-        ...(this.fixtures ? demoSystemSample() : this.systemCollector.sample()),
+        ...this.source.system(),
         gpus: this.gpus.length ? this.gpus : undefined,
         ...(p && Date.now() - p.at < 120_000 ? { powerW: p.total } : {}),
       }
@@ -258,10 +227,7 @@ export class Hub {
 
   private async collectGpus() {
     try {
-      if (this.fixtures) {
-        // Demo: a little movement around the fixture values.
-        this.gpus = (this.fixtures.gpus ?? []).map((g) => ({ ...g, util: g.util !== undefined ? Math.min(1, Math.max(0, g.util + (Math.random() - 0.5) * 0.1)) : undefined }))
-      } else this.gpus = await this.gpuCollector.collect()
+      this.gpus = await this.source.gpus()
     } catch (e) {
       console.warn('[quadeck] gpu:', localize((e as Error).message, 'en'))
       this.gpus = []
@@ -270,7 +236,7 @@ export class Hub {
 
   private async collectPodman() {
     try {
-      this.containers = this.fixtures ? (this.fixtures.containers ?? []) : await this.podman.collect()
+      this.containers = await this.source.containers()
       this.ok('podman')
       rememberContainers(this.seenContainers, this.containers)
       this.usage.record(this.containers)
@@ -281,8 +247,7 @@ export class Hub {
 
   private async collectSystemd() {
     try {
-      const units = this.fixtures ? (this.fixtures.units ?? []) : await this.unitCollector.collect()
-      this.units = withQuadletFiles(units, await this.quadletFiles())
+      this.units = withQuadletFiles(await this.source.units(), await this.quadletFiles())
       this.ok('systemd')
     } catch (e) {
       this.fail('systemd', e)
@@ -291,7 +256,7 @@ export class Hub {
 
   private async collectDisks() {
     try {
-      this.disks = this.fixtures?.disks?.map((d) => ({ ...d, role: diskRole(d.mount), disks: d.disks ?? [d.dev] })) ?? (await collectDisks())
+      this.disks = await this.source.disks()
       this.ok('disks')
       this.fsHistory.record(this.disks)
       // the 30-day trend changes slowly: once an hour is plenty
@@ -310,7 +275,7 @@ export class Hub {
       try {
         this.shares = sharesSummary(await this.priv.sharesState())
       } catch (e) {
-        if (this.fixtures) throw e
+        if (this.source.demo) throw e
         this.shares = collectShares({ smbConf: config().smbConf, exports: config().exports, exportsDir: config().exportsDir })
       }
       this.ok('shares')
@@ -323,11 +288,7 @@ export class Hub {
   async collectSmart(refresh = false) {
     try {
       const report = await this.priv.smartReport(refresh)
-      if (this.fixtures)
-        seedSmartHistory(
-          db(),
-          report.disks.map((d) => ({ id: d.id, samples: smartSamples(d) })),
-        )
+      this.source.seedSmart(report)
       if (Date.now() - this.lastSmartSampleAt >= 55 * 60_000) {
         const rows = report.disks.flatMap((d) => smartSamples(d).map((r) => ({ ts: report.checkedAt, metric: `smart:${d.id}:${r.key}`, value: r.value })))
         if (rows.length) db().insert(schema.metricSamples).values(rows).run()
@@ -350,7 +311,6 @@ export class Hub {
   private backup: Snapshot['backup']
 
   readonly energy = new EnergyMeter()
-  private unitCollector = new UnitCollector()
   /** The Quadlet directory, read again every 30 s or right after a change through Quadeck. */
   private quadletCache?: { at: number; files: QuadletFile[] }
   private async quadletFiles(): Promise<QuadletFile[]> {
@@ -459,13 +419,7 @@ export class Hub {
 
   private async collectCaddy() {
     try {
-      if (this.fixtures) {
-        // Demo: the editable Caddyfile of the reverse-proxy page, else the static config.
-        const content = (await privileged().caddyState()).content
-        this.candidates = content !== undefined ? candidatesFromCaddyfile(content) : this.fixtures.caddy ? candidatesFromConfig(this.fixtures.caddy as never) : []
-      } else {
-        this.candidates = await this.caddy.discover()
-      }
+      this.candidates = await this.source.proxied()
       this.ok('caddy')
     } catch (e) {
       this.fail('caddy', e)
@@ -473,13 +427,7 @@ export class Hub {
   }
 
   private async collectVersions() {
-    if (this.fixtures) return
-    const [sd, pm] = await Promise.allSettled([systemdVersion(), this.podman.version()])
-    this.host = {
-      ...this.host,
-      systemdVersion: sd.status === 'fulfilled' ? sd.value : undefined,
-      podmanVersion: pm.status === 'fulfilled' ? pm.value : undefined,
-    }
+    this.host = { ...this.host, ...(await this.source.versions()) }
   }
 
   private build(): Snapshot {
@@ -569,6 +517,7 @@ export class Hub {
 
   subscribe(fn: (e: HubEvent) => void) {
     this.listeners.add(fn)
+    if (this.listeners.size === 1) this.wake()
     return () => this.listeners.delete(fn)
   }
 
@@ -612,22 +561,8 @@ export class Hub {
     }
     // Only units we actually know about (fixed action list, no arbitrary targets).
     if (!this.units.some((u) => u.name === name) && !this.containers.some((c) => c.unit === name)) throw new ActionError(404, msg(m.hub_error_unknownUnit, { unit: name }))
-    if (this.fixtures) {
-      await this.priv.check(token)
-      // Demo: starting a Quadlet systemd had unloaded loads it again.
-      const unloaded = this.units.find((u) => u.name === name && u.load === 'unloaded')
-      if (unloaded && action !== 'stop') this.fixtures.units = [...(this.fixtures.units ?? []), { ...unloaded, load: 'loaded' }]
-      this.fixtures.units = (this.fixtures.units ?? []).map((u) =>
-        u.name === name ? { ...u, active: action === 'stop' ? 'inactive' : 'active', sub: action === 'stop' ? 'dead' : 'running', result: 'success', since: Date.now() } : u,
-      )
-      // …and stopping one nothing wants (no start at boot) unloads it; its file keeps the row.
-      const files = await this.quadletFiles()
-      const gone = (u: Unit) => action === 'stop' && u.name === name && u.quadlet && !u.quadlet.boot && files.some((f) => f.unit === name)
-      this.fixtures.units = this.fixtures.units.filter((u) => !gone(u))
-    } else {
-      await this.priv.unit(token, action, name)
-    }
-    this.unitCollector.invalidate(name)
+    await this.source.unitAction(token, action, name, { listed: this.units.find((u) => u.name === name), quadlets: () => this.quadletFiles() })
+    this.source.unitChanged(name)
     await this.collectSystemd()
     await this.collectPodman()
     this.publish()
@@ -636,19 +571,14 @@ export class Hub {
   /** After a Quadlet was deleted: its tile and its row go now, not with the next 5 s tick. */
   async quadletDeleted(unit: string) {
     this.quadletCache = undefined
-    if (this.fixtures) {
-      // Demo: what systemd and Podman would report once the file is gone.
-      this.fixtures.units = (this.fixtures.units ?? []).filter((u) => u.name !== unit)
-      this.fixtures.containers = (this.fixtures.containers ?? []).filter((c) => c.unit !== unit)
-    }
+    this.source.quadletDeleted(unit)
     await Promise.allSettled([this.collectPodman(), this.collectSystemd()])
     this.publish()
   }
 
   /** After systemctl enable/disable: the unit file state is read again now, so the autostart switch does not jump back. */
   async unitEnabledChanged(unit: string, enabled: boolean) {
-    if (this.fixtures) this.fixtures.units = (this.fixtures.units ?? []).map((u) => (u.name === unit ? { ...u, unitFileState: enabled ? 'enabled' : 'disabled' } : u))
-    else this.unitCollector.invalidate(unit)
+    this.source.unitEnabled(unit, enabled)
     await this.collectSystemd()
     this.publish()
   }
@@ -660,19 +590,14 @@ export class Hub {
     this.publish()
   }
 
-  /** After start at boot changed in a Quadlet file: the unit's WantedBy= is not in the ListUnits row, so it is read again now. */
+  /** After start at boot changed in a Quadlet file. */
   async quadletBootChanged(unit: string, boot: boolean) {
     this.quadletCache = undefined
-    if (this.fixtures) {
-      // Demo: what systemd does after the daemon-reload. A unit nothing wants any more and that is
-      // not running is unloaded; one a target wants again is loaded.
-      const units = this.fixtures.units ?? []
-      const known = units.find((u) => u.name === unit)
-      const listed = this.units.find((u) => u.name === unit)
-      if (!boot && known && known.active !== 'active') this.fixtures.units = units.filter((u) => u.name !== unit)
-      else if (boot && !known && listed) this.fixtures.units = [...units, { ...listed, load: 'loaded', quadlet: listed.quadlet && { ...listed.quadlet, boot } }]
-      else this.fixtures.units = units.map((u) => (u.name === unit && u.quadlet ? { ...u, quadlet: { ...u.quadlet, boot } } : u))
-    } else this.unitCollector.invalidate(unit)
+    this.source.quadletBoot(
+      unit,
+      boot,
+      this.units.find((u) => u.name === unit),
+    )
     await this.collectSystemd()
     this.publish()
   }
@@ -692,12 +617,7 @@ export class Hub {
       await this.unitAction(action, c.unit, token)
       return 'systemd'
     }
-    if (this.fixtures) {
-      await this.priv.check(token)
-      this.fixtures.containers = (this.fixtures.containers ?? []).map((x) => (x.name === name ? { ...x, state: action === 'stop' ? 'exited' : 'running' } : x))
-    } else {
-      await this.priv.podmanContainer(token, c.id, action)
-    }
+    await this.source.containerAction(token, action, c)
     await this.collectPodman()
     this.publish()
     return 'podman'

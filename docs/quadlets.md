@@ -24,6 +24,10 @@ A click on a name opens the service's page (`/units/<name>`):
 - **Log**: its journal, live.
 - **Usage**: CPU and memory over time (containers).
 
+The search field finds services by name, image, file or description, within the chosen filter. A click on
+**Service**, **Status**, **CPU** or **RAM** sorts by that column, a second one turns the order round, a third
+brings back the usual one: problems first, then containers, then by name.
+
 **Quadlet files** (a button on the list) shows every file in `/etc/containers/systemd`, also those
 that have not produced a unit yet.
 

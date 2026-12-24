@@ -1,10 +1,10 @@
-// Color theme: the accent color and the tint of the dark surfaces, per browser. The status colors
-// (ok, warning, error) stay the same in every theme. The palettes are in styles.css; the default has
+// Color theme: the accent color and the tint of the surfaces, per browser. The status colors (ok,
+// warning, error) stay the same in every dark theme. The palettes are in styles.css; the default has
 // no attribute rules.
 
 import { browserChoice } from './browser-choice'
 
-export const THEMES = ['quadeck', 'nord', 'ocean', 'amethyst', 'copper'] as const
+export const THEMES = ['quadeck', 'nord', 'ocean', 'amethyst', 'copper', 'light'] as const
 export type Theme = (typeof THEMES)[number]
 
 /** Accent and background of each theme, for the swatches (same values as in styles.css). */
@@ -14,6 +14,7 @@ export const THEME_SWATCH: Record<Theme, { accent: string; bg: string }> = {
   ocean: { accent: '#6f9bff', bg: '#0c1931' },
   amethyst: { accent: '#b4a0ff', bg: '#1b1627' },
   copper: { accent: '#e39b6f', bg: '#1f1812' },
+  light: { accent: '#0f766e', bg: '#ffffff' },
 }
 
 /** --color-bg of the default theme: the browser bar and the installed app's splash (public/manifest.webmanifest uses the same). */

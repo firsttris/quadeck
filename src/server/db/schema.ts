@@ -69,6 +69,10 @@ export const sessions = sqliteTable('sessions', {
   csrf: text('csrf').notNull(),
   createdAt: integer('created_at').notNull(),
   expiresAt: integer('expires_at').notNull(),
+  // to recognise a session in the list: the browser and address it was opened from
+  userAgent: text('user_agent'),
+  address: text('address'),
+  lastSeenAt: integer('last_seen_at'),
 })
 
 // Passkeys for the admin login (WebAuthn). A passkey belongs to the host name it was made on

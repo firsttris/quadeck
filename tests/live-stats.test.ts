@@ -39,6 +39,19 @@ describe('live stats instead of the whole snapshot', () => {
     expect(next.units[1]).toBe(before.units[1]) // unchanged rows keep their identity
   })
 
+  it('power, disk space and "Up 3 minutes" travel with the stats', () => {
+    const disk = (used: number) => ({ mount: '/', used }) as unknown as Snapshot['disks'][number]
+    const power = (total: number) => ({ total }) as unknown as Snapshot['power']
+    const a = snap(1, 100, { disks: [disk(1)], power: power(40) })
+    const b = snap(1, 100, { disks: [disk(2)], power: power(55) })
+    b.containers[0]!.status = 'Up 4 minutes'
+    expect(structureKey(b)).toBe(structureKey(a))
+    expect(applyStats(a, liveStats(b))).toEqual(b)
+    // the first power value adds a card, a new disk a row
+    expect(structureKey(snap(1, 100, { disks: [disk(1)] }))).not.toBe(structureKey(a))
+    expect(structureKey(snap(1, 100, { power: power(40) }))).not.toBe(structureKey(a))
+  })
+
   it('is much smaller than the snapshot', () => {
     const s = snap(1, 100)
     expect(JSON.stringify(liveStats(s)).length).toBeLessThan(JSON.stringify(s).length)

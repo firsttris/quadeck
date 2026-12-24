@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRows, findRow, matches, rowName, rowSlug } from '~/lib/unit-rows'
+import { buildRows, findRow, found, matches, nextSort, rowName, rowSlug, sortRows } from '~/lib/unit-rows'
 import type { Container, Unit } from '~/shared/types'
 import { healthcheckContainerId, unitLabel, withHealthchecks, withQuadletFiles } from '~/shared/units'
 
@@ -34,6 +34,27 @@ describe('unit rows', () => {
     expect(rows).toHaveLength(7)
     expect(rows.find((r) => r.key === 'jellyfin.service')!.container?.name).toBe('jellyfin')
     expect(rows.filter((r) => !r.unit).map((r) => r.container!.name)).toEqual(['scratch', 'crashed'])
+  })
+
+  it('finds rows by name, image or file, all words at once', () => {
+    const names = (q: string) => rows.filter((r) => found(r, q)).map(rowName)
+    expect(names('')).toHaveLength(rows.length)
+    expect(names('JELLY')).toEqual(['jellyfin'])
+    expect(names('media .network')).toEqual(['media-network'])
+    expect(names('img')).toEqual(['jellyfin', 'scratch', 'crashed'])
+    expect(names('jelly smb')).toEqual([])
+  })
+
+  it('sorts by a column, rows without a value last, and back to problems first', () => {
+    const list = buildRows([unit('a.service', { memory: 5 }), unit('b.service'), unit('c.service', { memory: 9 }), unit('z.service', { active: 'failed' })], [])
+    const names = (s: Parameters<typeof sortRows>[1]) => sortRows(list, s, () => '').map(rowName)
+    expect(names(undefined)).toEqual(['z', 'a', 'b', 'c'])
+    const first = nextSort(undefined, 'ram')
+    expect(names(first)).toEqual(['c', 'a', 'b', 'z'])
+    const second = nextSort(first, 'ram')
+    expect(names(second)).toEqual(['a', 'c', 'b', 'z'])
+    expect(nextSort(second, 'ram')).toBeUndefined()
+    expect(nextSort(first, 'name')).toEqual({ key: 'name', desc: false })
   })
 
   it('filters', () => {

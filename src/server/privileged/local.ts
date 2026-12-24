@@ -18,9 +18,10 @@ import type { ShareChange, ShareServiceAction } from '~/shared/shares'
 import type { SshChange } from '~/shared/ssh'
 import { CONTAINER_NAME, type TerminalInfo } from '~/shared/terminal'
 import type { TimerAction, TimerSpec } from '~/shared/timers'
+import type { Container } from '~/shared/types'
 import type { UserChange } from '~/shared/users'
 import { HttpError } from '../auth'
-import type { BackupBackend } from '../backup/backend'
+import type { BackupBackend } from '../backup/contract'
 import type { BootBackend } from '../boot/backend'
 import type { CaddyBackend } from '../caddy/backend'
 import { config } from '../config'
@@ -45,7 +46,9 @@ import { ptySpawner, TerminalManager } from '../terminal/sessions'
 import type { TimersBackend } from '../timers/backend'
 import type { UsersBackend } from '../users/backend'
 import { assertContainerId, assertPodmanRead, assertUnitName, type Privileged, type UnitAction } from './actions'
+import { ChangeLog } from './changes'
 import type { Gate } from './gate'
+import { rootlessSocket } from './rootless'
 
 const METHOD: Record<UnitAction, string> = { start: 'StartUnit', stop: 'StopUnit', restart: 'RestartUnit' }
 const manager = ['org.freedesktop.systemd1', '/org/freedesktop/systemd1', 'org.freedesktop.systemd1.Manager']
@@ -78,6 +81,7 @@ export class LocalPrivileged implements Privileged {
     private backup: BackupBackend,
     private power: PowerBackend,
     private space: SpaceBackend,
+    readonly changeLog = new ChangeLog(),
   ) {}
 
   /** Shells and `podman exec` in pseudo terminals; the demo gets a pretend shell, never a real one. */
@@ -89,6 +93,10 @@ export class LocalPrivileged implements Privileged {
       this.terminalManager = t
     }
     return this.terminalManager
+  }
+
+  async changes() {
+    return this.changeLog.list()
   }
 
   async info() {
@@ -122,9 +130,9 @@ export class LocalPrivileged implements Privileged {
     await runOk(['busctl', 'call', ...manager, 'Reload'], { timeoutMs: 60_000 })
   }
 
-  private podman(path: string, init: RequestInit = {}, timeoutMs = 15_000) {
-    if (!existsSync(this.podmanSocket)) throw new HttpError(503, msg(m.helper_error_podmanSocketMissing, { socket: this.podmanSocket }))
-    return fetch(`http://podman${path}`, { ...init, unix: this.podmanSocket, signal: AbortSignal.timeout(timeoutMs) } as RequestInit)
+  private podman(path: string, init: RequestInit = {}, timeoutMs = 15_000, socket = this.podmanSocket) {
+    if (!existsSync(socket)) throw new HttpError(503, msg(m.helper_error_podmanSocketMissing, { socket }))
+    return fetch(`http://podman${path}`, { ...init, unix: socket, signal: AbortSignal.timeout(timeoutMs) } as RequestInit)
   }
 
   // ---------- Podman storage ----------
@@ -284,25 +292,35 @@ export class LocalPrivileged implements Privileged {
     return this.podmanStorage()
   }
 
-  async podmanGet<T>(path: string): Promise<T> {
+  async podmanGet<T>(path: string, user?: string): Promise<T> {
     try {
       assertPodmanRead(path)
     } catch (e) {
       throw new HttpError(400, (e as Error).message)
     }
-    const res = await this.podman(path)
+    const res = await this.podman(path, {}, 15_000, user ? await rootlessSocket(user) : undefined)
     if (!res.ok) throw new Error(`Podman-API ${path}: HTTP ${res.status}`)
     return (await res.json()) as T
   }
 
-  async podmanContainer(token: string | undefined, id: string, action: UnitAction) {
+  async podmanContainer(token: string | undefined, id: string, action: UnitAction, rootless?: Container['rootless']) {
     this.gate.check(token)
     try {
       assertContainerId(id)
     } catch (e) {
       throw new HttpError(400, (e as Error).message)
     }
-    const res = await this.podman(`/containers/${id}/${action}`, { method: 'POST' })
+    const socket = rootless && (await rootlessSocket(rootless.user))
+    if (rootless?.unit) {
+      try {
+        assertUnitName(rootless.unit)
+      } catch (e) {
+        throw new HttpError(400, (e as Error).message)
+      }
+      await runOk(['systemctl', '--user', `--machine=${rootless.user}@.host`, action, '--', rootless.unit], { timeoutMs: 60_000 })
+      return
+    }
+    const res = await this.podman(`/containers/${id}/${action}`, { method: 'POST' }, 15_000, socket)
     if (!res.ok && res.status !== 304) throw new Error(msg(m.helper_error_podmanFailed, { action, status: res.status, body: await res.text() }))
   }
 

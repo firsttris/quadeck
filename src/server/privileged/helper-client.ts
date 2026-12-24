@@ -5,6 +5,7 @@ import type { AgentKind, AgentReply, ClientInventory } from '~/shared/backup-age
 import type { ClientLink, ClientPlan } from '~/shared/backup-client'
 import type { BootEntryChange, BootEntryFile, BootState, EntryProblem } from '~/shared/boot'
 import type { CaddyChange, CaddyResult, CaddyState, LocalCa } from '~/shared/caddy'
+import type { ChangeEntry } from '~/shared/changes'
 import type { ConfigAction, ConfigFileInfo } from '~/shared/configfiles'
 import type { ScanResult } from '~/shared/devices'
 import type { PowerSample } from '~/shared/energy'
@@ -24,6 +25,7 @@ import type { SpaceState } from '~/shared/space'
 import type { SshChange, SshPreview, SshState } from '~/shared/ssh'
 import type { TerminalInfo } from '~/shared/terminal'
 import type { CalendarPreview, TimerAction, TimerSpec, TimersState } from '~/shared/timers'
+import type { Container } from '~/shared/types'
 import type { UnitDetail, UnitValidateResult, UnitWriteResult } from '~/shared/unit-files'
 import type { UserChange, UsersState } from '~/shared/users'
 import { HttpError } from '../auth'
@@ -78,11 +80,11 @@ export class HelperClient implements Privileged {
   async daemonReload(token: string | undefined) {
     await this.call('POST', '/daemon-reload', { token })
   }
-  async podmanGet<T>(path: string) {
-    return (await this.call<{ data: T }>('POST', '/podman/get', { path }, 20_000)).data
+  async podmanGet<T>(path: string, user?: string) {
+    return (await this.call<{ data: T }>('POST', '/podman/get', { path, user }, 20_000)).data
   }
-  async podmanContainer(token: string | undefined, id: string, action: UnitAction) {
-    await this.call('POST', '/podman/container', { token, id, action })
+  async podmanContainer(token: string | undefined, id: string, action: UnitAction, rootless?: Container['rootless']) {
+    await this.call('POST', '/podman/container', { token, id, action, ...rootless })
   }
 
   overview() {
@@ -115,6 +117,10 @@ export class HelperClient implements Privileged {
   }
   startJob(token: string | undefined, spec: JobSpec) {
     return this.call<JobInfo>('POST', '/jobs/start', { token, spec }, 120_000)
+  }
+
+  async changes() {
+    return (await this.call<{ data: ChangeEntry[] }>('POST', '/changes', {})).data
   }
 
   async quadlets() {

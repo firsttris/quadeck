@@ -9,14 +9,20 @@
 
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { and, eq, gt, lt } from 'drizzle-orm'
+import { and, desc, eq, gt, lt, ne, type SQL } from 'drizzle-orm'
 import { m } from '~/paraglide/messages'
 import { msg } from '~/shared/i18n'
 import { config } from './config'
 import { db, schema } from './db'
 import { deleteSetting, getSetting, setSetting } from './settings'
+import { clearUnlockToken, unlockToken } from './unlock-sessions'
 
 export const SESSION_COOKIE = 'qd_session'
+/**
+ * Its name over HTTPS. Cookies do not know ports: with one name, a login on https://nas:8485 would
+ * leave a Secure cookie that a login on http://nas:8484 may not replace, and that one would loop.
+ */
+export const SECURE_COOKIE = 'qd_session_s'
 const SESSION_TTL_MS = 7 * 24 * 3600 * 1000
 const PASSWORD_KEY = 'auth.password_hash'
 
@@ -46,11 +52,11 @@ export function hasPassword() {
 
 export const MIN_PASSWORD_LENGTH = 10
 
-export async function setPassword(password: string) {
+/** A new password ends all existing sessions, except `keep`: the one it was changed from. */
+export async function setPassword(password: string, keep?: string) {
   if (password.length < MIN_PASSWORD_LENGTH) throw new Error(msg(m.auth_error_passwordTooShort, { minLength: MIN_PASSWORD_LENGTH }))
   setSetting(PASSWORD_KEY, await Bun.password.hash(password, { algorithm: 'argon2id' }))
-  // A new password ends all existing sessions.
-  db().delete(schema.sessions).run()
+  endSessions(ne(schema.sessions.id, keep ?? ''))
   clearSetupToken()
 }
 
@@ -101,16 +107,55 @@ function clearSetupToken() {
 
 // ---------- sessions ----------
 
-export function createSession(): { token: string; session: Session } {
+/** The request tells which browser and address the session belongs to (see listSessions). */
+export function createSession(request?: Request): { token: string; session: Session } {
   const token = randomToken()
   const session = { id: sha256(token), csrf: randomToken(), expiresAt: Date.now() + SESSION_TTL_MS }
   db()
     .insert(schema.sessions)
-    .values({ ...session, createdAt: Date.now() })
+    .values({
+      ...session,
+      createdAt: Date.now(),
+      lastSeenAt: Date.now(),
+      userAgent: request?.headers.get('user-agent')?.slice(0, 400),
+      address: request && clientKey(request),
+    })
     .run()
   pruneSessions()
   return { token, session }
 }
+
+export interface SessionInfo {
+  id: string
+  userAgent: string | null
+  address: string | null
+  createdAt: number
+  lastSeenAt: number | null
+  current: boolean
+}
+
+export function listSessions(currentId: string): SessionInfo[] {
+  pruneSessions()
+  return db()
+    .select()
+    .from(schema.sessions)
+    .orderBy(desc(schema.sessions.lastSeenAt))
+    .all()
+    .map(({ id, userAgent, address, createdAt, lastSeenAt }) => ({ id, userAgent, address, createdAt, lastSeenAt, current: id === currentId }))
+    .sort((a, b) => Number(b.current) - Number(a.current))
+}
+
+/** Ends login sessions and takes back what they had unlocked. */
+function endSessions(which: SQL) {
+  for (const { id } of db().delete(schema.sessions).where(which).returning({ id: schema.sessions.id }).all()) {
+    const token = unlockToken(id)
+    clearUnlockToken(id)
+    if (token) void import('./privileged').then((p) => p.privileged().lock(token)).catch(() => {})
+  }
+}
+
+export const endSession = (id: string) => endSessions(eq(schema.sessions.id, id))
+export const endOtherSessions = (keep: string) => endSessions(ne(schema.sessions.id, keep))
 
 /** Removes expired login sessions; returns the ids still valid. Also run hourly by the hub. */
 export function pruneSessions(now = Date.now()): Set<string> {
@@ -143,19 +188,31 @@ export function parseCookies(header: string | null): Record<string, string> {
 }
 
 export function getSession(request: Request): Session | undefined {
-  const token = parseCookies(request.headers.get('cookie'))[SESSION_COOKIE]
-  if (!token) return undefined
-  const row = db()
-    .select()
-    .from(schema.sessions)
-    .where(and(eq(schema.sessions.id, sha256(token)), gt(schema.sessions.expiresAt, Date.now())))
-    .get()
-  return row ? { id: row.id, csrf: row.csrf, expiresAt: row.expiresAt } : undefined
+  const cookies = parseCookies(request.headers.get('cookie'))
+  for (const token of [cookies[SECURE_COOKIE], cookies[SESSION_COOKIE]]) {
+    if (!token) continue
+    const row = db()
+      .select()
+      .from(schema.sessions)
+      .where(and(eq(schema.sessions.id, sha256(token)), gt(schema.sessions.expiresAt, Date.now())))
+      .get()
+    if (!row) continue
+    // open pages ask every few seconds: a minute is close enough for the list
+    if (Date.now() - (row.lastSeenAt ?? 0) > 60_000) db().update(schema.sessions).set({ lastSeenAt: Date.now() }).where(eq(schema.sessions.id, row.id)).run()
+    return { id: row.id, csrf: row.csrf, expiresAt: row.expiresAt }
+  }
+  return undefined
 }
 
 export function destroySession(request: Request) {
-  const s = getSession(request)
-  if (s) db().delete(schema.sessions).where(eq(schema.sessions.id, s.id)).run()
+  // both, so that the other cookie does not log the browser straight in again
+  const cookies = parseCookies(request.headers.get('cookie'))
+  for (const token of [cookies[SECURE_COOKIE], cookies[SESSION_COOKIE]])
+    if (token)
+      db()
+        .delete(schema.sessions)
+        .where(eq(schema.sessions.id, sha256(token)))
+        .run()
 }
 
 export function isHttps(request: Request) {
@@ -163,7 +220,8 @@ export function isHttps(request: Request) {
 }
 
 export function sessionCookie(request: Request, token: string, maxAgeSec = SESSION_TTL_MS / 1000) {
-  return [`${SESSION_COOKIE}=${token}`, 'Path=/', 'HttpOnly', 'SameSite=Strict', `Max-Age=${Math.floor(maxAgeSec)}`, ...(isHttps(request) ? ['Secure'] : [])].join('; ')
+  const https = isHttps(request)
+  return [`${https ? SECURE_COOKIE : SESSION_COOKIE}=${token}`, 'Path=/', 'HttpOnly', 'SameSite=Strict', `Max-Age=${Math.floor(maxAgeSec)}`, ...(https ? ['Secure'] : [])].join('; ')
 }
 
 export function clearedSessionCookie(request: Request) {
@@ -263,6 +321,18 @@ export function recordLoginFailure(key: string) {
 
 export function recordLoginSuccess(key: string) {
   failures.delete(key)
+}
+
+/** Asks for the admin password once more, for what a stolen session must not be able to do. */
+export async function confirmPassword(request: Request, password: unknown) {
+  const finish = beginAttempt(request)
+  let ok = false
+  try {
+    ok = typeof password === 'string' && (await verifyPassword(password))
+  } finally {
+    finish(ok)
+  }
+  if (!ok) throw new HttpError(403, msg(m.api_auth_wrongPassword))
 }
 
 /**

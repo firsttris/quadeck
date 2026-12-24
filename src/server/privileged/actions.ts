@@ -12,6 +12,7 @@ import type { AgentKind, AgentReply, ClientInventory } from '~/shared/backup-age
 import type { ClientLink, ClientPlan } from '~/shared/backup-client'
 import type { BootEntryChange, BootState } from '~/shared/boot'
 import type { CaddyChange, CaddyResult, CaddyState } from '~/shared/caddy'
+import type { ChangeEntry } from '~/shared/changes'
 import type { ConfigAction, ConfigFileInfo } from '~/shared/configfiles'
 import type { TextFile } from '~/shared/files'
 import type { FstabChange, FstabState } from '~/shared/fstab'
@@ -27,9 +28,10 @@ import type { SpaceState } from '~/shared/space'
 import type { SshChange, SshState } from '~/shared/ssh'
 import type { TerminalInfo } from '~/shared/terminal'
 import type { TimerAction, TimerSpec, TimersState } from '~/shared/timers'
+import type { Container } from '~/shared/types'
 import type { UnitWriteResult } from '~/shared/unit-files'
 import type { UserChange, UsersState } from '~/shared/users'
-import type { BackupAdmin } from '../backup/backend'
+import type { BackupAdmin } from '../backup/contract'
 import type { BootAdmin } from '../boot/backend'
 import type { CaddyAdmin } from '../caddy/backend'
 import type { FilesAdmin } from '../files/backend'
@@ -70,6 +72,8 @@ export interface Privileged
     PowerAdmin {
   readonly kind: 'local' | 'helper'
   info(): Promise<UnlockInfo>
+  /** The log of changes, the newest first. */
+  changes(): Promise<ChangeEntry[]>
   unlock(user: string, password: string): Promise<{ token: string; expiresAt: number }>
   lock(token: string | undefined): Promise<void>
   unlockedUntil(token: string | undefined): Promise<number | null>
@@ -78,8 +82,10 @@ export interface Privileged
   unit(token: string | undefined, action: UnitAction, name: string): Promise<void>
   daemonReload(token: string | undefined): Promise<void>
   /** Read-only Podman API call from a fixed allowlist (no unlock needed). */
-  podmanGet<T>(path: string): Promise<T>
-  podmanContainer(token: string | undefined, id: string, action: UnitAction): Promise<void>
+  /** `user`: the rootless Podman of one of QUADECK_ROOTLESS_USERS instead of the system's. */
+  podmanGet<T>(path: string, user?: string): Promise<T>
+  /** `rootless.unit`: the container belongs to this unit of the user's systemd, which then does it. */
+  podmanContainer(token: string | undefined, id: string, action: UnitAction, rootless?: Container['rootless']): Promise<void>
   podmanStorage(): Promise<PodmanStorage>
   terminalOpen(token: string | undefined, target: { kind: 'shell' } | { kind: 'container'; name: string }, cols: number, rows: number, idleMinutes: number): Promise<TerminalInfo>
   /** Server-sent events: output (base64), `exit`, pings. */

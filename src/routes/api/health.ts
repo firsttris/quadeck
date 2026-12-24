@@ -6,7 +6,7 @@ export const Route = createFileRoute('/api/health')({
     handlers: {
       GET: async () => {
         hub() // starts the collectors on boot (main.ts calls this once)
-        return Response.json({ ok: true })
+        return Response.json({ ok: true, version: __APP_VERSION__ })
       },
     },
   },

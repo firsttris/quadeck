@@ -24,6 +24,12 @@ Built on Podman Quadlets and systemd, on the Linux distribution you already run.
 
 🖼️ **[Tour in pictures](https://firsttris.github.io/quadeck/)**: services, Quadlet editor, updates, disks, backups and more, without installing anything
 
+🧪 **Try it with demo data**: a made-up server, nothing of your machine is touched. The log shows the link to open.
+
+```bash
+docker run --rm -p 8484:8484 tristanteu/quadeck-demo
+```
+
 🤖 **Let an agent set it up**: give Claude Code or another coding agent this repository and SSH access to your server, see [Quick start](#quick-start)
 
 <sub>Deutsch: Quadeck ist die Weboberfläche für Podman-Quadlets und systemd auf deinem Heimserver: Container, Updates, Festplatten, Backups, Freigaben und Netzwerk an einem Ort. Die Oberfläche und die Benachrichtigungen gibt es auf Deutsch und Englisch, die [Dokumentation](https://firsttris.github.io/quadeck/) auf Englisch.</sub>
@@ -200,8 +206,10 @@ Quadlet files.
 <details>
 <summary><b>Does it manage rootless Podman?</b></summary>
 
-Not yet. Quadeck manages the system (rootful) Podman and the Quadlets in `/etc/containers/systemd`; rootless containers
-and user Quadlets of other users are not shown.
+In part. Quadeck is made for the system (rootful) Podman and the Quadlets in `/etc/containers/systemd`. Rootless containers
+of users you name can be watched, started and stopped, see
+[Rootless containers](https://firsttris.github.io/quadeck/installation.html#rootless-containers); user Quadlets cannot
+be edited.
 </details>
 
 <details>
@@ -271,7 +279,7 @@ bun install
 QUADECK_DATA_DIR=.data QUADECK_FIXTURES=fixtures/demo bun run dev   # http://localhost:3000 with demo data
 ```
 
-With `QUADECK_FIXTURES=fixtures/demo` every collector and helper backend reads a demo host (a Fedora NAS with eight
+With `QUADECK_FIXTURES=fixtures/demo` every collector and helper backend reads a demo host (an Arch NAS with eight
 containers, failed units, timers, SMART data, shares and a network) from JSON instead of the machine, so no root is
 needed. The UI uses the React API, rendered by [TanStack Redact](https://github.com/TanStack/redact); one binary per
 platform comes from `bun build --compile`. Architecture, tests and releases:

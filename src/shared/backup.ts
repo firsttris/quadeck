@@ -432,7 +432,8 @@ function broadReason(path: string, from: string, all: { path: string; from: stri
   return undefined
 }
 
-export function suggestBackup(files: { name: string; content: string }[]): BackupSuggestion {
+/** `own`: Quadeck's own data directories on this host. */
+export function suggestBackup(files: { name: string; content: string }[], own: string[] = []): BackupSuggestion {
   const paths: BackupSuggestion['paths'] = []
   const excludes: BackupSuggestion['excludes'] = []
   const stop: BackupSuggestion['stop'] = []
@@ -473,6 +474,7 @@ export function suggestBackup(files: { name: string; content: string }[]): Backu
     if (reason) Object.assign(p, { checked: false, reason })
   }
   paths.push({ path: '/etc', from: 'System', checked: true })
+  for (const path of own) if (!seen.has(path)) paths.push({ path, from: 'Quadeck', checked: true })
   return { paths, excludes, stop }
 }
 

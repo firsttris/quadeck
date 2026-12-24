@@ -2,11 +2,12 @@
 // Downloads the release binary for this platform from GitHub Releases, verifies its SHA-256
 // against SHA256SUMS, swaps it in atomically and restarts the systemd units.
 
-import { chmodSync, existsSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import type { SelfUpdateReport } from '~/shared/packages'
 import { config } from './config'
 import { run } from './exec'
+import { finishUpdate, previousBinary, systemIo, UNITS } from './update-finish'
 
 export const REPO = 'firsttris/quadeck'
 
@@ -174,6 +175,11 @@ export async function installRelease(version: string, log: (s: string) => void, 
     rmSync(tmp, { force: true })
     throw new Error(`New binary does not start: ${check.stderr}`)
   }
+  // kept for the way back when the new version does not start (update-finish.ts)
+  if (existsSync(target)) {
+    copyFileSync(target, `${previousBinary(target)}.tmp`)
+    renameSync(`${previousBinary(target)}.tmp`, previousBinary(target))
+  }
   renameSync(tmp, target)
   log(`Installed: ${target} → ${check.stdout.trim()}`)
 }
@@ -181,27 +187,49 @@ export async function installRelease(version: string, log: (s: string) => void, 
 /** The Quadeck units of this installation (helper and web, or one unit running everything as root). */
 async function quadeckUnits(): Promise<string[]> {
   const units: string[] = []
-  for (const u of ['quadeck-helper.service', 'quadeck.service']) if ((await run(['systemctl', 'cat', u])).code === 0) units.push(u)
+  for (const u of Object.values(UNITS)) if ((await run(['systemctl', 'cat', u])).code === 0) units.push(u)
   return units
 }
 
 /**
- * Restarts Quadeck a few seconds from now, from a unit of its own: the job that asks for it ends
- * first and reports, and the restart does not stop itself when it stops the helper.
+ * Finishes the update a few seconds from now, from a unit of its own: the job that asks for it ends
+ * first and reports, and the restart does not stop itself when it stops the helper. The previous
+ * binary does it (`quadeck finish-update`), so there is a way back when the new one does not start.
  */
-export async function scheduleRestart(log: (s: string) => void, delaySec = 3): Promise<boolean> {
+export async function scheduleRestart(version: string, log: (s: string) => void, target: string = process.execPath, delaySec = 3): Promise<boolean> {
   const units = Bun.which('systemd-run') ? await quadeckUnits() : []
   if (!units.length) {
     log('Please restart Quadeck to run the new version.')
     return false
   }
-  const r = await run(['systemd-run', `--unit=quadeck-restart-${Date.now().toString(36)}`, '--collect', '--quiet', `--on-active=${delaySec}`, '--', 'systemctl', 'try-restart', ...units])
+  const r = await run([
+    'systemd-run',
+    `--unit=quadeck-restart-${Date.now().toString(36)}`,
+    '--collect',
+    '--quiet',
+    `--on-active=${delaySec}`,
+    '--property=EnvironmentFile=-/etc/quadeck/quadeck.env',
+    '--',
+    previousBinary(target),
+    'finish-update',
+    target,
+    version,
+  ])
   if (r.code !== 0) {
     log(`Please restart ${units.join(' and ')}: ${r.stderr.trim()}`)
     return false
   }
-  log(`Quadeck restarts in ${delaySec} s (${units.join(', ')}).`)
+  log(`Quadeck restarts in ${delaySec} s (${units.join(', ')}). If ${version} does not start, the previous version comes back.`)
   return true
+}
+
+/** Whether this process belongs to one of Quadeck's services (its control group), so a restart ends it. */
+export function insideQuadeck(cgroup = '/proc/self/cgroup'): boolean {
+  try {
+    return /\/quadeck(-helper)?\.service(\/|$)/m.test(readFileSync(cgroup, 'utf8'))
+  } catch {
+    return false
+  }
 }
 
 export async function selfUpdate(current: string, force = false) {
@@ -211,8 +239,16 @@ export async function selfUpdate(current: string, force = false) {
     return
   }
   await installRelease(rel.version, console.log)
-  const restart = await run(['systemctl', 'try-restart', 'quadeck-helper.service', 'quadeck.service'])
-  console.log(restart.code === 0 ? 'Quadeck restarted.' : 'Please restart quadeck-helper.service and quadeck.service.')
-  const helper = await run(['systemctl', 'cat', 'quadeck-helper.service'])
+  if (!Bun.which('systemctl')) {
+    console.log('Please restart Quadeck to run the new version.')
+    return
+  }
+  // In Quadeck's own terminal this process ends with the helper: a unit of its own does the rest.
+  if (insideQuadeck()) {
+    await scheduleRestart(rel.version, console.log)
+    return
+  }
+  if (!(await finishUpdate(process.execPath, rel.version, systemIo(console.log)))) process.exitCode = 1
+  const helper = await run(['systemctl', 'cat', UNITS.helper])
   if (helper.code !== 0) console.log('Note: this installation still runs entirely as root. Run install.sh again for the separate root helper.')
 }

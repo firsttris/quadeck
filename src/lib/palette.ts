@@ -7,7 +7,26 @@ import { unitLabel } from '~/shared/units'
 export type PaletteAction =
   | {
       kind: 'navigate'
-      to: '/' | '/services' | '/units' | '/journal' | '/system' | '/quadlets' | '/shares' | '/backups' | '/ssh' | '/disks' | '/files' | '/users' | '/hardware' | '/podman' | '/settings'
+      to:
+        | '/'
+        | '/services'
+        | '/units'
+        | '/journal'
+        | '/system'
+        | '/quadlets'
+        | '/shares'
+        | '/backups'
+        | '/ssh'
+        | '/disks'
+        | '/files'
+        | '/users'
+        | '/hardware'
+        | '/podman'
+        | '/settings'
+        | '/network'
+        | '/proxy'
+        | '/notifications'
+        | '/terminal'
       search?: Record<string, string>
     }
   | { kind: 'open'; url: string }
@@ -66,6 +85,30 @@ export function paletteItems(s: Omit<Snapshot, 'system'>, readonly: boolean): Pa
       label: msg(m.palette_page_podman),
       keywords: 'podman images volumes aufräumen speicher prune secrets passwörter cleanup storage passwords',
       action: { kind: 'navigate', to: '/podman' },
+    },
+    { id: 'p:/network', section: 'Seiten', label: msg(m.shell_nav_network), keywords: 'netzwerk ip ports firewall geräte dns speedtest network devices', action: { kind: 'navigate', to: '/network' } },
+    { id: 'p:/proxy', section: 'Seiten', label: msg(m.proxy_title), keywords: 'caddy domain https zertifikat certificate subdomain', action: { kind: 'navigate', to: '/proxy' } },
+    { id: 'p:/terminal', section: 'Seiten', label: msg(m.shell_nav_terminal), keywords: 'shell konsole console bash', action: { kind: 'navigate', to: '/terminal' } },
+    {
+      id: 'p:/notifications',
+      section: 'Seiten',
+      label: msg(m.settings_tab_notifications),
+      keywords: 'benachrichtigungen alarm mail telegram ntfy webhook alerts notifications',
+      action: { kind: 'navigate', to: '/notifications' },
+    },
+    {
+      id: 'p:/settings?tab=account',
+      section: 'Seiten',
+      label: msg(m.password_row),
+      keywords: 'passwort konto sitzungen passkeys password account sessions',
+      action: { kind: 'navigate', to: '/settings', search: { tab: 'account' } },
+    },
+    {
+      id: 'p:/settings?tab=changes',
+      section: 'Seiten',
+      label: msg(m.settings_tab_changes),
+      keywords: 'änderungen protokoll wer hat audit log changes history',
+      action: { kind: 'navigate', to: '/settings', search: { tab: 'changes' } },
     },
     {
       id: 'p:/settings',
@@ -138,7 +181,9 @@ export function paletteItems(s: Omit<Snapshot, 'system'>, readonly: boolean): Pa
     ...THEMES.map((theme) => ({
       id: `theme:${theme}`,
       section: 'Seiten' as const,
-      label: msg(m.theme_paletteItem, { theme: msg({ quadeck: m.theme_quadeck, nord: m.theme_nord, ocean: m.theme_ocean, amethyst: m.theme_amethyst, copper: m.theme_copper }[theme]) }),
+      label: msg(m.theme_paletteItem, {
+        theme: msg({ quadeck: m.theme_quadeck, nord: m.theme_nord, ocean: m.theme_ocean, amethyst: m.theme_amethyst, copper: m.theme_copper, light: m.theme_light }[theme]),
+      }),
       keywords: `farbschema farben theme design aussehen color scheme appearance ${theme}`,
       action: { kind: 'theme' as const, theme },
     })),

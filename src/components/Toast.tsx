@@ -18,7 +18,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             className="rounded-[10px] px-[18px] py-[10px] text-[13px] font-medium shadow-[0_10px_30px_rgba(0,0,0,.4)]"
             style={
-              toast.tone === 'bad' ? { background: '#3a1416', color: 'var(--color-bad-fg)', border: '1px solid var(--color-bad-edge)' } : { background: 'var(--color-fg)', color: 'var(--color-bg)' }
+              toast.tone === 'bad'
+                ? { background: 'color-mix(in srgb, var(--color-bad) 18%, var(--color-panel))', color: 'var(--color-bad-fg)', border: '1px solid var(--color-bad-edge)' }
+                : { background: 'var(--color-fg)', color: 'var(--color-bg)' }
             }
           >
             {toast.msg}

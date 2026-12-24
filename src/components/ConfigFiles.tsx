@@ -38,7 +38,7 @@ export function ConfigFilesPanel({ files, hint, onChanged }: { files: string[]; 
       {files.map((f) => {
         const p = parseConfigPath(f)
         return (
-          <button key={f} type="button" data-testid="config-file" onClick={() => void show(f)} className="flex items-center gap-3 border-t border-line px-[18px] py-[7px] text-left hover:bg-white/3">
+          <button key={f} type="button" data-testid="config-file" onClick={() => void show(f)} className="flex items-center gap-3 border-t border-line px-[18px] py-[7px] text-left hover:bg-tint/3">
             <span className="grow truncate font-mono text-[12px]">{f}</span>
             <span className="chip shrink-0">{p?.kind === 'save' ? m.system_config_backup() : m.system_config_newVersion()}</span>
             <span className="shrink-0 text-[12px] text-accent">{m.system_config_view()}</span>

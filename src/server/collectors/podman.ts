@@ -72,6 +72,15 @@ const HISTORY = 60 // 15 min at one sample every 15 s
 /** Read-only Podman API access (directly or through the root helper). */
 export type PodmanGet = <T>(path: string) => Promise<T>
 
+/**
+ * A user's container as the hub lists it: `name@user`, so it never gets mixed up with a container
+ * of the system. Its unit, names and addresses mean something only to that user.
+ */
+export function asRootless(c: Container, user: string): Container {
+  const { unit, ...rest } = c
+  return { ...rest, name: `${c.name}@${user}`, aliases: [], ips: [], rootless: { user, ...(unit ? { unit } : {}) } }
+}
+
 export class PodmanCollector {
   private inspectCache = new Map<string, InspectInfo>()
   private history = new Map<string, number[]>()
@@ -110,7 +119,7 @@ export class PodmanCollector {
     for (const id of this.inspectCache.keys()) if (!live.has(id)) this.inspectCache.delete(id)
 
     const now = Date.now()
-    const pushHistory = now - this.lastHistoryAt >= 15_000
+    const pushHistory = now - this.lastHistoryAt >= 14_000 // timers are never exact
     if (pushHistory) this.lastHistoryAt = now
 
     // inspect is cached per container; new ones (first tick, after a recreate) are asked in parallel

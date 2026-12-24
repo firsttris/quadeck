@@ -82,8 +82,9 @@ cache is never cleaned as root: a folder owned by root is refused. The job print
 container (update available, up to date, error). The tab has its own **Check now**, which asks
 only the registries and leaves the system packages alone (and the other way round on the Updates
 tab). **Update all** runs `podman auto-update` with rollback (a container that fails its
-healthcheck after the update goes back to the old image); a single container's button pulls its
-image and restarts its unit.
+healthcheck after the update goes back to the old image). A single container's button pulls its
+image and restarts its unit; when the unit does not start or fails within the first ten seconds, the
+previous image gets its name back, is started again, and the job ends as failed.
 
 ## Installed tab
 

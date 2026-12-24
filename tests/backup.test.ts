@@ -2,7 +2,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { accessPassword, clientRepoStatus, LinkStore, parseEnvFile, SystemBackup } from '~/server/backup/backend'
+import { SystemBackup } from '~/server/backup/backend'
+import { parseEnvFile } from '~/server/backup/files'
+import { accessPassword, LinkStore } from '~/server/backup/links'
+import { clientRepoStatus } from '~/server/backup/target'
 import { run } from '~/server/exec'
 import { parseJobSpec } from '~/server/packages/job'
 import {
@@ -269,6 +272,17 @@ describe('the setup wizard', () => {
     expect(at(nextBackupRun({ every: 'daily', time: '23:15' }, wed))).toEqual([3, 7, 23, 15])
     expect(at(nextBackupRun({ every: '6h', time: '02:00' }, wed))).toEqual([3, 7, 20, 0])
     expect(at(nextBackupRun({ every: 'weekly', time: '02:00' }, wed))).toEqual([0, 11, 2, 0])
+  })
+
+  it("Quadeck's own data is suggested once", () => {
+    const own = ['/var/lib/quadeck', '/var/lib/quadeck-helper']
+    expect(suggestBackup([], own).paths.map((p) => [p.path, p.from, p.checked])).toEqual([
+      ['/etc', 'System', true],
+      [own[0], 'Quadeck', true],
+      [own[1], 'Quadeck', true],
+    ])
+    const mounted = suggestBackup([{ name: 'x.container', content: '[Container]\nImage=x\nVolume=/var/lib/quadeck:/d\n' }], own)
+    expect(mounted.paths.filter((p) => p.path === own[0])).toHaveLength(1)
   })
 
   it('broad folders, folders of other containers and media are not preselected', () => {

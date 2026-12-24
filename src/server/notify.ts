@@ -49,13 +49,16 @@ export function rememberUiLang(lang: Lang) {
   if (getSetting<string>(LANG_SETTING) !== lang) setSetting(LANG_SETTING, lang)
 }
 
-type Active = Alert & { since: number }
+/** `unsent`: open, but no channel has carried the message yet (none set up, or none was reachable). */
+type Active = Alert & { since: number; unsent?: true }
 type Send = (url: string, init: RequestInit) => Promise<Response>
 
 export interface UpdateSource {
   updates(refresh: boolean): Promise<UpdatesReport>
   imageUpdates(refresh: boolean): Promise<ImageUpdatesReport>
 }
+
+const reached = (n: SentNotice) => n.results.some((r) => r.ok)
 
 export class Notifier {
   private pending = new Map<string, { alert: Alert; first: number }>()
@@ -64,6 +67,7 @@ export class Notifier {
   private updatesRunning = false
   /** After a delivery that reached no channel: wait before the next attempt. */
   private retryAt = 0
+  private updatesRetryAt = 0
 
   constructor(
     private send: Send = (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(10_000) }),
@@ -123,22 +127,24 @@ export class Notifier {
     return sent
   }
 
-  /** Compares the snapshot with what was reported and sends what is new or resolved. */
+  /**
+   * Compares the snapshot with the problems already open and sends what is new or resolved.
+   * Problems are tracked without a channel too: the page and the widget show them, and the first
+   * channel set up gets what is open then.
+   */
   async evaluate(snap: Snapshot, now = Date.now()) {
     const s = this.settings()
-    const channels = s.channels.filter((c) => c.enabled)
-    if (!channels.length || now < this.retryAt) return
     const { alerts, unknown } = currentAlerts(snap, s, new Set(this.active.keys()))
     const seen = new Set(alerts.map((a) => a.key))
-    const fresh: Alert[] = []
+    let changed = false
     for (const a of alerts) {
       if (this.active.has(a.key)) continue
       const p = this.pending.get(a.key) ?? { alert: a, first: now }
       this.pending.set(a.key, p)
       if (now - p.first >= DELAY_MS[a.rule]) {
         this.pending.delete(a.key)
-        this.active.set(a.key, { ...a, since: now })
-        fresh.push(a)
+        this.active.set(a.key, { ...a, since: now, unsent: true })
+        changed = true
       }
     }
     for (const k of this.pending.keys()) if (!seen.has(k)) this.pending.delete(k)
@@ -146,17 +152,22 @@ export class Notifier {
     for (const [k, a] of this.active) {
       if (seen.has(k) || unknown.has(a.rule) || a.rule === 'updates') continue
       this.active.delete(k)
-      // a device marked as known is not "running again"
-      if (s.rules[a.rule] && a.rule !== 'device-new') resolved.push(a)
+      changed = true
+      // no all-clear for what nobody was told; a device marked as known is not "running again"
+      if (!a.unsent && s.rules[a.rule] && a.rule !== 'device-new') resolved.push(a)
     }
-    if (!fresh.length && !resolved.length) return
-    this.persistActive()
+    const channels = s.channels.filter((c) => c.enabled)
+    const fresh = channels.length && now >= this.retryAt ? [...this.active.values()].filter((a) => a.unsent) : []
+    // Marked before sending: the next snapshot comes while a slow channel is still being asked.
+    for (const a of fresh) delete a.unsent
+    if (changed || fresh.length) this.persistActive()
+    if (!channels.length) return
     const host = snap.host.hostname
     if (fresh.length) {
       const sent = await this.deliver(problemNotice(host, fresh), channels)
-      // Reached nobody: report these again in 5 minutes instead of forgetting them.
-      if (!sent.results.some((r) => r.ok)) {
-        for (const a of fresh) this.active.delete(a.key)
+      // Reached nobody: try these again in 5 minutes instead of forgetting them.
+      if (!reached(sent)) {
+        for (const a of fresh) a.unsent = true
         this.persistActive()
         this.retryAt = now + 5 * 60_000
       }
@@ -166,32 +177,38 @@ export class Notifier {
 
   /**
    * Once a day from the configured hour: updates and new images, only when the
-   * set differs from the last message.
+   * set differs from the last message. A message that reached no channel is tried again an hour later.
    */
   async checkUpdates(host: string, source: UpdateSource, now = new Date()) {
     const s = this.settings()
     const channels = s.channels.filter((c) => c.enabled)
-    if (!channels.length || !s.rules.updates || now.getHours() < s.updatesHour || this.updatesRunning) return
+    if (!channels.length || !s.rules.updates || now.getHours() < s.updatesHour || this.updatesRunning || now.getTime() < this.updatesRetryAt) return
     const last = getSetting<{ day: string; hash: string }>(UPDATES)
     const day = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`
     if (last?.day === day) return
     this.updatesRunning = true
     try {
       const [pk, img] = await Promise.allSettled([source.updates(false), source.imageUpdates(false)])
+      // Neither could be read: nothing is known, so today still counts as unchecked.
+      if (pk.status === 'rejected' && img.status === 'rejected') return
       const pkgs = pk.status === 'fulfilled' ? [...pk.value.repo, ...pk.value.aur].map((p) => `${p.name} ${p.to}`) : []
       const images = img.status === 'fulfilled' ? img.value.items.filter((i) => i.updated === 'pending').map((i) => i.container) : []
       const hash = createHash('sha256')
         .update([...pkgs, '|', ...images].join('\n'))
         .digest('hex')
         .slice(0, 16)
-      setSetting(UPDATES, { day, hash })
-      if ((!pkgs.length && !images.length) || hash === last?.hash) return
+      if ((!pkgs.length && !images.length) || hash === last?.hash) {
+        setSetting(UPDATES, { day, hash })
+        return
+      }
       const lines = [
         pkgs.length ? msg(m.notify_updates_packages, { count: pkgs.length, plural: pkgs.length === 1 ? '' : 's' }) : '',
         images.length ? msg(m.notify_updates_images, { images: images.join(', ') }) : '',
         msg(m.notify_updates_installHint),
       ].filter(Boolean)
-      await this.deliver({ title: msg(m.notify_updates_title, { host }), body: lines.join('\n'), severity: 'info' }, channels)
+      const sent = await this.deliver({ title: msg(m.notify_updates_title, { host }), body: lines.join('\n'), severity: 'info' }, channels)
+      if (reached(sent)) setSetting(UPDATES, { day, hash })
+      else this.updatesRetryAt = now.getTime() + 60 * 60_000
     } finally {
       this.updatesRunning = false
     }

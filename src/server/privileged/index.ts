@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { verifyPassword } from '../auth'
-import { FixtureBackup, quadletContents, SystemBackup } from '../backup/backend'
+import { quadletContents, SystemBackup } from '../backup/backend'
+import { FixtureBackup } from '../backup/demo'
 import { FixtureBoot, SystemBoot } from '../boot/backend'
 import { CaddyManager, FixtureCaddyHost, SystemCaddyHost } from '../caddy/backend'
 import { config } from '../config'
@@ -21,6 +22,7 @@ import { FixtureUnitEditor, SystemUnitEditor } from '../systemd/editor'
 import { FixtureTimers, SystemTimers } from '../timers/backend'
 import { FixtureUsers, SystemUsers } from '../users/backend'
 import type { Privileged } from './actions'
+import { logged } from './changes'
 import { Gate, type UnlockMode } from './gate'
 import { HelperClient } from './helper-client'
 import { LocalPrivileged } from './local'
@@ -55,26 +57,28 @@ export function privileged(): Privileged {
     isRoot || fixtures
       ? // In one process, privileged work runs as if it were the helper (see bilingual()).
         bilingual(
-          new LocalPrivileged(
-            createGate(false),
-            config().podmanSocket,
-            maint,
-            podman,
-            fixtures ? new FixtureShares(fixtures) : new SystemShares(),
-            fixtures ? new FixtureSsh(fixtures) : new SystemSsh(),
-            fixtures ? new FixtureSmart(fixtures) : new SystemSmart(),
-            files,
-            fixtures ? new FixtureTimers(fixtures) : new SystemTimers(),
-            fixtures ? new FixtureUnitEditor(fixtures) : new SystemUnitEditor(),
-            fixtures ? new FixtureNetwork(fixtures) : new SystemNetwork(),
-            new FstabManager(fixtures ? new FixtureFstabHost(fixtures) : new SystemFstabHost()),
-            fixtures ? new FixtureBoot(fixtures, async () => new Map((await maint.installed()).map((p) => [p.name, p.version]))) : new SystemBoot(),
-            fixtures ? new FixtureUsers(fixtures) : new SystemUsers(),
-            fixtures ? new FixtureHardware(fixtures) : new SystemHardware(),
-            new CaddyManager(fixtures ? new FixtureCaddyHost(fixtures) : new SystemCaddyHost()),
-            fixtures ? new FixtureBackup(quadletContents(podman)) : new SystemBackup({ self: selfArgv(), quadlets: quadletContents(podman) }),
-            fixtures ? new FixturePower() : new SystemPower(),
-            fixtures ? new SpaceScanner(new FixtureSpaceHost(fixtures), join(config().dataDir, 'space')) : new SpaceScanner(new SystemSpaceHost(), spaceDir()),
+          logged(
+            new LocalPrivileged(
+              createGate(false),
+              config().podmanSocket,
+              maint,
+              podman,
+              fixtures ? new FixtureShares(fixtures) : new SystemShares(),
+              fixtures ? new FixtureSsh(fixtures) : new SystemSsh(),
+              fixtures ? new FixtureSmart(fixtures) : new SystemSmart(),
+              files,
+              fixtures ? new FixtureTimers(fixtures) : new SystemTimers(),
+              fixtures ? new FixtureUnitEditor(fixtures) : new SystemUnitEditor(),
+              fixtures ? new FixtureNetwork(fixtures) : new SystemNetwork(),
+              new FstabManager(fixtures ? new FixtureFstabHost(fixtures) : new SystemFstabHost()),
+              fixtures ? new FixtureBoot(fixtures, async () => new Map((await maint.installed()).map((p) => [p.name, p.version]))) : new SystemBoot(),
+              fixtures ? new FixtureUsers(fixtures) : new SystemUsers(),
+              fixtures ? new FixtureHardware(fixtures) : new SystemHardware(),
+              new CaddyManager(fixtures ? new FixtureCaddyHost(fixtures) : new SystemCaddyHost()),
+              fixtures ? new FixtureBackup(quadletContents(podman)) : new SystemBackup({ self: selfArgv(), quadlets: quadletContents(podman) }),
+              fixtures ? new FixturePower() : new SystemPower(),
+              fixtures ? new SpaceScanner(new FixtureSpaceHost(fixtures), join(config().dataDir, 'space')) : new SpaceScanner(new SystemSpaceHost(), spaceDir()),
+            ),
           ),
         )
       : new HelperClient(config().helperSocket)

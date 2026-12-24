@@ -13,7 +13,7 @@ import { Pill } from '~/components/Status'
 import { TimersView } from '~/components/Timers'
 import { age, bytes, num } from '~/lib/format'
 import { useLiveState } from '~/lib/live'
-import { buildRows, FILTER_KEYS, type Filter, failed, filters, matches, type Row, rowKind, rowName, rowSlug } from '~/lib/unit-rows'
+import { buildRows, FILTER_KEYS, type Filter, failed, filters, found, matches, nextSort, type Row, rowKind, rowMemory, rowName, rowSlug, type Sort, type SortKey, sortRows } from '~/lib/unit-rows'
 import { m } from '~/paraglide/messages'
 
 export const Route = createFileRoute('/_app/units')({
@@ -33,9 +33,15 @@ function Services() {
   const rows = buildRows(snapshot.units, snapshot.containers)
   const { filter = 'all', view, container } = Route.useSearch()
   const { run, busy, busyAction, readonly } = useActions()
-  const shown = rows.filter((r) => matches(r, filter))
-  // Problems first, then containers, then by name.
-  shown.sort((a, b) => Number(!!failed(b)) - Number(!!failed(a)) || Number(!!b.container) - Number(!!a.container) || rowName(a).localeCompare(rowName(b)))
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<Sort>()
+  const shown = sortRows(
+    rows.filter((r) => matches(r, filter) && found(r, query.trim())),
+    sort,
+    (r) => rowStatus(r).label,
+  )
+  const heading = (key: SortKey, label: string) => <SortHeading label={label} sort={sort?.key === key ? sort : undefined} onClick={() => setSort((s) => nextSort(s, key))} />
+  const ariaSort = (key: SortKey) => (sort?.key === key ? (sort.desc ? 'descending' : 'ascending') : undefined)
   const counts = Object.fromEntries(FILTER_KEYS.map((k) => [k, rows.filter((r) => matches(r, k)).length]))
   counts.timer = snapshot.units.filter((u) => u.kind === 'timer').length // the schedule view lists timers, not services
   const usage = view === 'usage'
@@ -88,19 +94,37 @@ function Services() {
         <ContainerUsageView open={container} />
       ) : (
         <>
-          <div role="group" aria-label={m.units_filter()} className="chiprow">
-            {filters().map(([k, label]) => (
-              <Link key={k} to="/units" search={k === 'all' ? {} : { filter: k }} className="seg" activeOptions={{ exact: true }} aria-current={filter === k ? 'page' : undefined}>
-                {label}
-                <span className="tab-count">{counts[k]}</span>
-              </Link>
-            ))}
-            {counts.failed! > 0 && (
-              <Link to="/units" search={filter === 'failed' ? {} : { filter: 'failed' }} className="seg" activeOptions={{ exact: true }} aria-current={filter === 'failed' ? 'page' : undefined}>
-                <span className="dot bad" />
-                {m.units_onlyProblems()}
-                <span className="tab-count">{counts.failed}</span>
-              </Link>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div role="group" aria-label={m.units_filter()} className="chiprow">
+              {filters().map(([k, label]) => (
+                <Link key={k} to="/units" search={k === 'all' ? {} : { filter: k }} className="seg" activeOptions={{ exact: true }} aria-current={filter === k ? 'page' : undefined}>
+                  {label}
+                  <span className="tab-count">{counts[k]}</span>
+                </Link>
+              ))}
+              {counts.failed! > 0 && (
+                <Link to="/units" search={filter === 'failed' ? {} : { filter: 'failed' }} className="seg" activeOptions={{ exact: true }} aria-current={filter === 'failed' ? 'page' : undefined}>
+                  <span className="dot bad" />
+                  {m.units_onlyProblems()}
+                  <span className="tab-count">{counts.failed}</span>
+                </Link>
+              )}
+            </div>
+            {filter !== 'timer' && (
+              <input
+                type="search"
+                className="field w-full sm:ml-auto sm:w-[240px]"
+                placeholder={m.units_search_placeholder()}
+                aria-label={m.units_search_label()}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Escape' || !query) return
+                  // the first Esc clears the field, the next one closes the window as everywhere
+                  e.stopPropagation()
+                  setQuery('')
+                }}
+              />
             )}
           </div>
           {filter === 'timer' ? (
@@ -110,17 +134,21 @@ function Services() {
               <table className="tbl rows">
                 <thead>
                   <tr>
-                    <th className="w-full 2xl:w-[36%]">
+                    <th className="w-full 2xl:w-[36%]" aria-sort={ariaSort('name')}>
                       {/* takes the width the others leave, but never less than this; wide screens share it out */}
-                      <div className="min-w-[9rem] sm:min-w-[11rem]">{m.units_col_unit()}</div>
+                      <div className="min-w-[9rem] sm:min-w-[11rem]">{heading('name', m.units_col_unit())}</div>
                     </th>
                     <th className="hidden lg:table-cell">{m.units_col_type()}</th>
                     <th className="hidden lg:table-cell" title={m.units_autostartHelp()}>
                       {m.units_col_start()}
                     </th>
-                    <th>{m.units_col_status()}</th>
-                    <th className="hidden !text-right xl:table-cell">{m.units_col_cpu()}</th>
-                    <th className="hidden !text-right sm:table-cell md:max-lg:hidden">{m.units_col_ram()}</th>
+                    <th aria-sort={ariaSort('status')}>{heading('status', m.units_col_status())}</th>
+                    <th className="hidden !text-right xl:table-cell" aria-sort={ariaSort('cpu')}>
+                      {heading('cpu', m.units_col_cpu())}
+                    </th>
+                    <th className="hidden !text-right sm:table-cell md:max-lg:hidden" aria-sort={ariaSort('ram')}>
+                      {heading('ram', m.units_col_ram())}
+                    </th>
                     <th className="hidden 2xl:table-cell">{m.units_col_since()}</th>
                     <th className="stick w-px max-sm:hidden">
                       <span className="sr-only">{m.units_col_actions()}</span>
@@ -131,7 +159,7 @@ function Services() {
                   {shown.length === 0 && (
                     <tr>
                       <td colSpan={8} className="text-muted">
-                        {m.units_empty()}
+                        {query.trim() ? m.units_search_none({ query: query.trim() }) : m.units_empty()}
                       </td>
                     </tr>
                   )}
@@ -145,6 +173,21 @@ function Services() {
         </>
       )}
     </>
+  )
+}
+
+function SortHeading({ label, sort, onClick }: { label: string; sort?: Sort; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-inherit uppercase [font:inherit] [letter-spacing:inherit] hover:text-fg"
+      onClick={onClick}
+    >
+      {label}
+      <span aria-hidden="true" className={sort ? 'text-accent' : 'opacity-0'}>
+        {sort?.desc ? '↓' : '↑'}
+      </span>
+    </button>
   )
 }
 
@@ -169,7 +212,7 @@ function ServiceRow({
   const detail = rowDetail(row)
   const target = u ? { kind: 'unit' as const, name: u.name } : { kind: 'container' as const, name: c!.name }
   const active = u ? u.active === 'active' || u.active === 'activating' : c!.state === 'running'
-  const memory = u?.memory ?? c?.memUsage
+  const memory = rowMemory(row)
   // One button for what is usually wanted; everything else in the menu.
   const primary: 'restart' | 'start' = active || u?.active === 'failed' ? 'restart' : 'start'
   // a network or volume is set up once, a timer is run from its schedule (or "Run now" under Scheduled), a build is rebuilt on its page

@@ -1,8 +1,7 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import { Devices } from '~/components/Devices'
 import { PageTabs } from '~/components/PageTabs'
-import { ReverseProxy } from '~/components/ReverseProxy'
 import { SpeedTest } from '~/components/SpeedTest'
 import { Pill, type Tone } from '~/components/Status'
 import { pickMsg } from '~/i18n'
@@ -12,12 +11,16 @@ import { m } from '~/paraglide/messages'
 import { msg } from '~/shared/i18n'
 import { type IfaceKind, knownPorts, type ListeningPort, type NetInterface, type NetworkState } from '~/shared/network'
 
-type Tab = 'interfaces' | 'devices' | 'ports' | 'firewall' | 'proxy' | 'speed'
+type Tab = 'interfaces' | 'devices' | 'ports' | 'firewall' | 'speed'
 
 export const Route = createFileRoute('/_app/network')({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab | 'proxy' } => ({
     tab: s.tab === 'devices' || s.tab === 'ports' || s.tab === 'firewall' || s.tab === 'proxy' || s.tab === 'speed' ? s.tab : undefined,
   }),
+  // the address of the reverse proxy before it had a page of its own
+  beforeLoad: ({ search }) => {
+    if (search.tab === 'proxy') throw redirect({ to: '/proxy' })
+  },
   head: () => ({ meta: [{ title: msg(m.page_title_network) }] }),
   component: NetworkPage,
 })
@@ -53,19 +56,17 @@ function NetworkPage() {
     ['devices', m.network_tabs_devices(), undefined],
     ['ports', m.network_tabs_ports(), s?.ports.length],
     ['firewall', m.network_tabs_firewall(), undefined],
-    ['proxy', m.network_tabs_proxy(), undefined],
     ['speed', m.network_tabs_speed(), undefined],
   ]
   return (
     <>
       <h1 className="sr-only">{m.network_title()}</h1>
       <PageTabs label={m.network_area()} current={tab} tabs={tabs.map(([k, label, n]) => ({ key: k, label, count: n, link: { to: '/network', search: k === 'interfaces' ? {} : { tab: k } } }))} />
-      {tab === 'proxy' && <ReverseProxy />}
       {tab === 'speed' && <SpeedTest />}
       {tab === 'devices' && <Devices />}
-      {tab !== 'proxy' && tab !== 'speed' && tab !== 'devices' && error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
-      {tab !== 'proxy' && tab !== 'speed' && tab !== 'devices' && s?.error && <p className="m-0 text-[13px] text-warn-fg">{s.error}</p>}
-      {tab !== 'proxy' && tab !== 'speed' && tab !== 'devices' && !s && !error && <p className="m-0 text-muted">{m.network_loading()}</p>}
+      {tab !== 'speed' && tab !== 'devices' && error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
+      {tab !== 'speed' && tab !== 'devices' && s?.error && <p className="m-0 text-[13px] text-warn-fg">{s.error}</p>}
+      {tab !== 'speed' && tab !== 'devices' && !s && !error && <p className="m-0 text-muted">{m.network_loading()}</p>}
       {s && tab === 'interfaces' && (
         <>
           <section className="flex flex-col gap-3" aria-label={m.network_tabs_interfaces()}>

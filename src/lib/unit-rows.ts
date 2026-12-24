@@ -87,3 +87,43 @@ export function findRow(rows: Row[], slug: string): Row | undefined {
 
 /** A short display name: without ".service"; a Podman healthcheck by its container ("plex (healthcheck)"). */
 export const rowName = (r: Row) => (r.unit?.healthcheck ? unitLabel(r.unit) : r.unit ? r.unit.name.replace(/\.service$/, '') : r.container!.name)
+
+/** Whether every word of the search is in the row: name, container, image, file or description. */
+export function found(r: Row, query: string): boolean {
+  const text = [rowName(r), r.unit?.name, r.unit?.description, r.unit?.quadlet?.file, r.container?.name, r.container?.image, r.timer?.name, r.socket?.name].filter(Boolean).join(' ').toLowerCase()
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .every((w) => text.includes(w))
+}
+
+export type SortKey = 'name' | 'status' | 'cpu' | 'ram'
+export interface Sort {
+  key: SortKey
+  desc: boolean
+}
+/** Usage starts with the largest, names and states with A. */
+const startsDesc = (k: SortKey) => k === 'cpu' || k === 'ram'
+
+/** What a click on a column heading does: sort by it, turn it round, back to the usual order. */
+export function nextSort(current: Sort | undefined, key: SortKey): Sort | undefined {
+  if (current?.key !== key) return { key, desc: startsDesc(key) }
+  return current.desc === startsDesc(key) ? { key, desc: !current.desc } : undefined
+}
+
+export const rowMemory = (r: Row) => r.unit?.memory ?? r.container?.memUsage
+
+/** Without a sort: problems first, then containers, then by name. Rows without a value come last either way. */
+export function sortRows(rows: Row[], sort: Sort | undefined, status: (r: Row) => string): Row[] {
+  const byName = (a: Row, b: Row) => rowName(a).localeCompare(rowName(b))
+  if (!sort) return [...rows].sort((a, b) => Number(!!failed(b)) - Number(!!failed(a)) || Number(!!b.container) - Number(!!a.container) || byName(a, b))
+  const dir = sort.desc ? -1 : 1
+  if (sort.key === 'name') return [...rows].sort((a, b) => dir * byName(a, b))
+  if (sort.key === 'status') return [...rows].sort((a, b) => dir * status(a).localeCompare(status(b)) || byName(a, b))
+  const value = sort.key === 'cpu' ? (r: Row) => (r.container?.state === 'running' ? r.container.cpu : undefined) : rowMemory
+  return [...rows].sort((a, b) => {
+    const [x, y] = [value(a), value(b)]
+    if (x === undefined || y === undefined) return Number(x === undefined) - Number(y === undefined) || byName(a, b)
+    return dir * (x - y) || byName(a, b)
+  })
+}

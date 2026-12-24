@@ -60,9 +60,10 @@ parameters only · – not applicable
 
 Limits on every distribution:
 
-- **Rootful Podman only.** Quadeck talks to the system socket `/run/podman/podman.sock` and edits
-  Quadlets in `/etc/containers/systemd`. Rootless containers and user Quadlets
-  (`~/.config/containers/systemd`) are not shown.
+- **Rootless Podman only in part.** Quadeck talks to the system socket `/run/podman/podman.sock` and edits
+  Quadlets in `/etc/containers/systemd`. The containers of single users can be shown, started and
+  stopped ([Rootless containers](#rootless-containers)); user Quadlets (`~/.config/containers/systemd`)
+  cannot be edited.
 - **Boot entries need systemd-boot.** With GRUB the boot tab shows the reboot and the kernel
   parameters only.
 - The package manager is detected from the installed tools; `QUADECK_PACKAGE_MANAGER` (`pacman`,
@@ -184,6 +185,8 @@ Put them in `/etc/quadeck/quadeck.env`, one `KEY=value` per line, then
 | Variable | Default | Meaning |
 |---|---|---|
 | `QUADECK_HOST` / `QUADECK_PORT` | `0.0.0.0` / `8484` | address and port |
+| `QUADECK_HTTPS_PORT` | `8485` | the same app over HTTPS, `off` switches it off (see [HTTPS](#https)) |
+| `QUADECK_TLS_CERT` / `QUADECK_TLS_KEY` | – | own certificate and key (PEM, readable by the `quadeck` user) for that port |
 | `QUADECK_DATA_DIR` | `/var/lib/quadeck` | SQLite database, icon cache, setup token |
 | `QUADECK_READONLY` | `false` | no changes to the server at all (units, packages, files, …); dashboard layout and links stay editable |
 | `QUADECK_PODMAN_SOCKET` | `/run/podman/podman.sock` | Podman API |
@@ -192,6 +195,7 @@ Put them in `/etc/quadeck/quadeck.env`, one `KEY=value` per line, then
 | `QUADECK_ICONS_BASE` | jsDelivr CDN of dashboard-icons | where icons are fetched from |
 | `QUADECK_SMB_CONF` | `/etc/samba/smb.conf` | SMB shares |
 | `QUADECK_EXPORTS` | `/etc/exports` | NFS exports (plus `/etc/exports.d/*.exports`) |
+| `QUADECK_ROOTLESS_USERS` | – | users whose rootless containers are shown, comma-separated, see [Rootless containers](#rootless-containers) |
 | `QUADECK_TRUSTED_PROXIES` | `127.,::1` | IP prefixes of reverse proxies whose `X-Forwarded-For` is trusted, e.g. `10.88.` for Caddy in rootful Podman |
 | `QUADECK_PUBLIC_URL` | – | public URL when a proxy rewrites the `Host` header (same-origin check) |
 | `QUADECK_HELPER_SOCKET` | `/run/quadeck/helper.sock` | where the helper listens |
@@ -217,8 +221,37 @@ Put them in `/etc/quadeck/quadeck.env`, one `KEY=value` per line, then
 | `QUADECK_JOB_LAUNCHER` | `systemd-run` when available | `spawn`: run jobs as child processes instead of transient units |
 | `QUADECK_HELPER_GROUP` | `quadeck` | group that may open the socket |
 
-`QUADECK_FIXTURES` is for development only: it reads host data from JSON files instead of the host
+`QUADECK_FIXTURES` is for development and the demo only: it reads host data from JSON files instead of the host
 (see [Development](development.md)).
+
+## Rootless containers
+
+Containers a user runs without root can be listed with the others. Name the users in
+`/etc/quadeck/quadeck.env` and restart both services:
+
+```bash
+echo 'QUADECK_ROOTLESS_USERS=tristan' | sudo tee -a /etc/quadeck/quadeck.env
+```
+
+```bash
+sudo systemctl restart quadeck-helper quadeck
+```
+
+Each of these users switches on their own Podman socket; with lingering it is there without a login:
+
+```bash
+systemctl --user enable --now podman.socket
+```
+
+```bash
+sudo loginctl enable-linger tristan
+```
+
+The containers appear under *Services* as `name@user`, with status, CPU, memory and history. Start,
+stop and restart go through the user's systemd when the container comes from a Quadlet (systemd 248
+or newer), otherwise through the user's Podman. An app behind Caddy is matched through its published
+port. Not there yet: user Quadlets, logs, the terminal, image updates and the Podman cleanup. Name only users
+you trust: what their Podman reports is shown to everyone who signs in.
 
 ## Updating
 
@@ -236,9 +269,28 @@ sudo quadeck update
 ```
 
 Fetches the latest release from GitHub, compares versions, downloads the binary for this
-platform, verifies the SHA-256 checksum, replaces the binary atomically and restarts the services.
-`--force` reinstalls the same version. The install script does the same and additionally refreshes
-the unit files, so run it after a release that changed them (the release notes say so).
+platform, verifies the SHA-256 checksum, replaces the binary atomically, brings the two unit files up
+to date and restarts the services. `--force` reinstalls the same version.
+
+- **When the new version does not start** (it must answer within 90 seconds), Quadeck goes back to the
+  previous one by itself: the binary is kept as `/usr/local/bin/quadeck.previous`, and changed unit
+  files are restored. `journalctl -u 'quadeck-restart-*'` says what happened.
+- **Unit files you edited** are never overwritten; the update says so and leaves them. Put your own
+  settings in a drop-in instead (`systemctl edit quadeck.service`), or run the install script, which
+  writes both units anew.
+
+## HTTPS
+
+Quadeck answers on two ports: plain HTTP on 8484 and HTTPS on **8485**, `https://<host>:8485`. For HTTPS it
+makes its own certificate on the first start. Nobody vouches for that certificate, so the browser warns once
+per device; the connection is encrypted all the same. To be sure it is your server, compare the SHA-256
+fingerprint in the browser's certificate details with the one in `journalctl -u quadeck`.
+
+Over plain HTTP the login, the first setup and the unlock say that the password can be read on the network and
+link to the encrypted address. If a firewall runs on the server, port 8485 has to be open like 8484.
+
+Without the warning, and with passkeys: a [reverse proxy](#behind-a-reverse-proxy) with a certificate your
+devices trust, or your own files in `QUADECK_TLS_CERT` and `QUADECK_TLS_KEY`.
 
 ## Behind a reverse proxy
 
@@ -274,7 +326,7 @@ themselves stay where they are.
 systemctl disable --now quadeck quadeck-helper
 rm /etc/systemd/system/quadeck.service /etc/systemd/system/quadeck-helper.service
 systemctl daemon-reload
-rm /usr/local/bin/quadeck
+rm /usr/local/bin/quadeck /usr/local/bin/quadeck.previous
 rm -r /var/lib/quadeck /var/lib/quadeck-helper /var/cache/quadeck /etc/quadeck   # data, histories, env
 userdel quadeck && groupdel quadeck
 ```

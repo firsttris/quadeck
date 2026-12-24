@@ -187,7 +187,7 @@ export function WidgetCatalog({ open, entries, onClose, onAdd }: { open: boolean
           return (
             <li
               key={e.kind}
-              className={`flex items-center gap-3 rounded-[13px] border border-white/10 bg-black/20 p-2.5 ${off(e) ? 'opacity-60' : 'cursor-grab'}`}
+              className={`flex items-center gap-3 rounded-[13px] border border-tint/10 bg-black/20 p-2.5 ${off(e) ? 'opacity-60' : 'cursor-grab'}`}
               data-testid="catalog-entry"
               draggable={!off(e) && e.kind !== 'services'}
               onDragStart={(ev) => {

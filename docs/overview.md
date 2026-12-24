@@ -77,9 +77,11 @@ server: without a connection the app shows the browser's error page.
 | **Disks** | | SMART verdicts, history, self-tests; which folders use the space; mounting disks via `/etc/fstab` |
 | **Backups** | | restic backups of the server and of clients |
 | **Updates** | | updates and installed packages |
-| **Network** | | interfaces, devices, ports, firewall, reverse proxy (Caddyfile), speed test |
+| **Network** | Network | interfaces, devices, ports, firewall, speed test |
+| | Reverse proxy | the domains in the Caddyfile |
 | **Terminal** | | a shell on the server |
-| **Settings** | General | appearance, notifications, plugins, account |
+| **Settings** | General | appearance, plugins, account (password, passkeys, sessions), log of changes |
+| | Notifications | what to report, and where to: mail, ntfy, Telegram, webhook … |
 | | Access | users (accounts, groups, passwords, Samba, keys) and SSH (keys, hardening, logins) |
 | | Hardware | CPU, memory, GPUs, USB, sensors, PCIe/SATA links, power, boot and restart |
 
@@ -88,10 +90,11 @@ Appearance* (and on the login page) overrides it and is remembered in a cookie. 
 messages use the language last picked there. The documentation uses the English labels.
 
 **Color themes** in *Settings › Appearance* (also in the command palette, "color theme") change the
-accent and the tint of the dark surfaces, per browser: *Quadeck* (teal, the default), *Nord* (frost
-blue on slate), *Ocean* (blue on navy), *Amethyst* (violet) and *Copper* (warm orange). Gauges,
+accent and the tint of the surfaces, per browser: *Quadeck* (teal, the default), *Nord* (frost
+blue on slate), *Ocean* (blue on navy), *Amethyst* (violet), *Copper* (warm orange) and *Light* (dark text on
+white). Gauges,
 charts, buttons and the logo follow. Ok, warning and error keep their green, yellow
-and red in every theme, and every theme is checked for readable contrast. The terminal stays black.
+and red in every theme (darker shades in *Light*), and every theme is checked for readable contrast. The terminal stays black.
 
 **Wallpaper** in *Settings › Appearance*, or in the bar that appears while you customize the start
 page: *Harbour* (the default), *Mountains* or *Calm*, which is drawn from the colors of the theme. The

@@ -28,7 +28,7 @@ export function EditBar(props: {
   return (
     <section className="editbar glass" aria-label={m.overview_edit_bar()}>
       {view && (
-        <div id="edit-view" className="flex flex-col gap-3 border-b border-white/10 px-2 pt-1.5 pb-3">
+        <div id="edit-view" className="flex flex-col gap-3 border-b border-tint/10 px-2 pt-1.5 pb-3">
           <Row label={m.wallpaper_label()}>
             <WallpaperSelect />
           </Row>

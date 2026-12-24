@@ -257,10 +257,11 @@ test.describe
         ['/disks', 'Festplatten'],
         ['/backups', 'Backups'],
         ['/system', 'Updates'],
-        ['/network', 'Netzwerk'],
+        ['/network', 'Netzwerk', 'Netzwerk'],
+        ['/proxy', 'Netzwerk', 'Reverse Proxy'],
         ['/terminal', 'Terminal'],
         ['/settings', 'Einstellungen', 'Allgemein'],
-        ['/notifications', 'Einstellungen', 'Allgemein'],
+        ['/notifications', 'Einstellungen', 'Benachrichtigungen'],
         ['/users', 'Einstellungen', 'Zugang'],
         ['/ssh', 'Einstellungen', 'Zugang'],
         ['/hardware', 'Einstellungen', 'Hardware'],
@@ -278,7 +279,7 @@ test.describe
       ['phone', { width: 390, height: 844 }],
     ] as const)
       test(`${device}: every app is laid out the same, nothing jumps when you switch, nothing is wider than the screen`, async ({ page }) => {
-        test.slow() // 16 pages
+        test.slow() // 17 pages
         await page.setViewportSize(size)
         await page.emulateMedia({ reducedMotion: 'reduce' }) // no growing window while measuring
         const top = device === 'desktop' ? 17 : 0 // from 1280 px on: the window's gap to the top bar and its border
@@ -294,6 +295,7 @@ test.describe
           '/backups',
           '/system',
           '/network',
+          '/proxy',
           '/terminal',
           '/settings',
           '/notifications',

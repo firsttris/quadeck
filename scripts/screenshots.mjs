@@ -119,7 +119,7 @@ await client.screenshot({ path: `${OUT}/screenshot-client-wizard.png` })
 console.log('shot', 'client-wizard')
 await p.keyboard.press('Escape')
 await p.setViewportSize({ width: 1440, height: 900 })
-await p.goto(`${base}/network?tab=proxy`)
+await p.goto(`${base}/proxy`)
 await shot('proxy')
 // Speed test: one internet run (the demo answers in a few seconds), the seeded graph below.
 await p.goto(`${base}/network?tab=speed`)
@@ -146,7 +146,7 @@ await p
 await shot('unit-editor')
 // The color themes: the start page in each, side by side (Quadeck last, so the browser keeps the default),
 // on the wallpaper that follows the theme.
-const THEMES = { quadeck: 'Quadeck', nord: 'Nord', ocean: 'Ocean', amethyst: 'Amethyst', copper: 'Copper' }
+const THEMES = { quadeck: 'Quadeck', nord: 'Nord', ocean: 'Ocean', amethyst: 'Amethyst', copper: 'Copper', light: 'Light' }
 const tiles = []
 for (const t of [...Object.keys(THEMES).slice(1), 'quadeck']) {
   await p.evaluate((t) => {

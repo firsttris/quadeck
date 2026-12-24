@@ -35,6 +35,8 @@ backup can start right away (*Start the first backup right away*, on by default)
     on request). The chosen folders are listed, each with a button to remove it. The page does not
     suggest folders from the Quadlets any more; `quadeck backup suggest` and `plan draft` still do,
     for an agent.
+  - While no chosen folder holds Quadeck's own data (`/var/lib/quadeck`: start page, settings, login;
+    `/var/lib/quadeck-helper`: earlier versions of files, log of changes), one button adds it.
   - A problem with a folder shows at that folder: a folder inside a local target (or the target
     itself) cannot be backed up. A folder that holds the target is fine: the target is left out by
     itself (added to the excluded folders), since restic must not back up its own repository.

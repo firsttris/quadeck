@@ -356,7 +356,7 @@ export function FileExplorer({ path, right, onNavigate, onTwoPanes }: { path?: s
               key={r.path}
               type="button"
               onClick={() => go(r.path)}
-              className={`flex flex-col border-t border-line px-[18px] py-[9px] text-left hover:bg-white/3 ${r.path === pane.root ? 'bg-accent/10' : ''}`}
+              className={`flex flex-col border-t border-line px-[18px] py-[9px] text-left hover:bg-tint/3 ${r.path === pane.root ? 'bg-accent/10' : ''}`}
             >
               <span className="flex items-center gap-2 font-mono text-[13px]">
                 <Glyph name="disk" size={14} />

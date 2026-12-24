@@ -35,6 +35,14 @@ ends it early. A failed unlock is rate-limited like a login.
 `QUADECK_UNLOCK=quadeck` uses the Quadeck password instead, which only works when everything runs
 as root in one process (installations from before the helper).
 
+### Log of changes
+
+*Settings › Changes* lists what was done on the server through Quadeck: time, the Linux account that unlocked, the
+action, what it was done to, and the error if it failed. Unlocks are in it too, also failed ones. The helper
+writes the log (`/var/lib/quadeck-helper/changes.jsonl`, root only), so the web app can read it but not
+alter it. It holds names only, never contents, passwords or keys. The older half is dropped at 2 MB. What
+is typed in the terminal or done outside Quadeck is not in it.
+
 ## Login
 
 - One admin password, hashed with argon2id, set on the first start through `/setup` with a token
@@ -51,8 +59,20 @@ as root in one process (installations from before the helper).
   database stores only a hash of the session token.
 - After 5 failed attempts a client waits 30 seconds, doubling up to 15 minutes. The client address
   comes from `X-Forwarded-For` only for proxies listed in `QUADECK_TRUSTED_PROXIES`.
+- *Settings › Account* changes the password (the current one is asked for, every other session ends, passkeys
+  stay) and lists the sessions with browser, address and last use. Each can be ended there, which also takes
+  back its unlock.
 - Logout ends this session; setting a new password (`quadeck passwd`, then `/setup`) ends every
   session. Open live streams of an ended session close within 15 seconds.
+
+## Encryption on the network
+
+The unlock password is the one of a Linux administrator, so it should not cross the network in the clear.
+Quadeck also serves HTTPS, on port 8485 with its own certificate
+(see [HTTPS](installation.md#https)); pages that ask for a password over plain HTTP say so and link to it.
+A reverse proxy with a trusted certificate does the same without the browser's warning. The web app passes the
+unlock password on to the helper: someone who has taken over the web app cannot act without it, but could
+read one typed in afterwards.
 
 ## Requests
 
@@ -114,5 +134,6 @@ the helper. Dashboard layout, links and overrides stay editable.
 
 ## Reporting
 
-If you find a security problem, please open an issue on GitHub or contact the maintainer directly
-rather than publishing details first.
+If you find a security problem, please report it privately, not as an issue:
+[Report a vulnerability](https://github.com/firsttris/quadeck/security/advisories/new). See
+[SECURITY.md](https://github.com/firsttris/quadeck/blob/main/SECURITY.md).

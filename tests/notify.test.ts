@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { setLangResolver } from '~/shared/i18n'
-import { buildRequest, type Channel, currentAlerts, defaultSettings, MASK, maskSettings, parseSettings, problemNotice, recoveryNotice } from '~/shared/notify'
+import { buildRequest, type Channel, currentAlerts, defaultSettings, MASK, maskSettings, parseSettings, problemNotice, recentNotices, recoveryNotice } from '~/shared/notify'
 import type { Snapshot } from '~/shared/types'
 import { withHealthchecks } from '~/shared/units'
 
@@ -271,12 +271,73 @@ describe('Notifier retries', () => {
     await n.evaluate(s, 0)
     await n.evaluate(s, 60_000)
     expect(titles).toHaveLength(1)
-    expect(n.state().active).toEqual([])
+    expect(n.state().active).toHaveLength(1) // open all the same
     fail = false
     await n.evaluate(s, 301_000)
     expect(titles).toHaveLength(2)
     await n.evaluate(s, 400_000)
     expect(titles).toHaveLength(2)
+  })
+
+  it('tracks problems without a channel and tells the first one that is added', async () => {
+    setSetting('notifications', defaultSettings())
+    setSetting('notifications-active', [])
+    const titles: string[] = []
+    const n = new Notifier(async (_u, init) => {
+      titles.push(JSON.parse(init.body as string).title)
+      return new Response('ok')
+    })
+    await n.evaluate(snap({ units: [failedUnit] }), 0)
+    expect(n.state().active.map((a) => a.key)).toEqual(['unit:backup.service'])
+    await n.evaluate(snap(), 1000)
+    expect(n.state().active).toEqual([])
+    await n.evaluate(snap({ units: [failedUnit] }), 2000)
+    n.save({ ...defaultSettings(), channels: [hook] })
+    expect(titles).toEqual([])
+    await n.evaluate(snap({ units: [failedUnit] }), 3000)
+    await n.evaluate(snap({ units: [failedUnit] }), 4000)
+    expect(titles).toEqual(['nas-01: backup.service ist fehlgeschlagen'])
+  })
+
+  it('no all-clear for a problem nobody was told about', async () => {
+    setSetting('notifications', { ...defaultSettings(), channels: [hook] })
+    setSetting('notifications-active', [])
+    let calls = 0
+    const n = new Notifier(async () => {
+      calls++
+      return new Response('down', { status: 502 })
+    })
+    await n.evaluate(snap({ units: [failedUnit] }), 0)
+    await n.evaluate(snap(), 1000)
+    expect(calls).toBe(1)
+  })
+
+  it('tries the update summary again after an hour when no channel was reached', async () => {
+    setSetting('notifications', { ...defaultSettings(), channels: [hook], updatesHour: 8 })
+    setSetting('notifications-updates', { day: '', hash: '' })
+    let fail = true
+    let calls = 0
+    const n = new Notifier(async () => {
+      calls++
+      return fail ? new Response('down', { status: 502 }) : new Response('ok')
+    })
+    const source = { updates: async () => ({ checkedAt: 0, repo: [{ name: 'linux', from: '1', to: '2' }], aur: [] }), imageUpdates: async () => ({ checkedAt: 0, items: [] }) }
+    await n.checkUpdates('nas', source, new Date(2026, 10, 2, 9))
+    fail = false
+    await n.checkUpdates('nas', source, new Date(2026, 10, 2, 9, 15))
+    expect(calls).toBe(1)
+    await n.checkUpdates('nas', source, new Date(2026, 10, 2, 10, 5))
+    await n.checkUpdates('nas', source, new Date(2026, 10, 2, 12))
+    await n.checkUpdates('nas', source, new Date(2026, 10, 3, 9))
+    expect(calls).toBe(2)
+  })
+})
+
+describe('widget', () => {
+  it('shows the newest messages first, without tests', async () => {
+    const n = new Notifier(async () => new Response('ok'))
+    for (let i = 1; i <= 7; i++) await n.deliver({ title: `N${i}`, body: '', severity: 'info' }, [hook], i === 6)
+    expect(recentNotices(n.state().log).map((x) => x.title)).toEqual(['N7', 'N5', 'N4', 'N3', 'N2'])
   })
 })
 

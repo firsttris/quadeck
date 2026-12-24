@@ -131,7 +131,7 @@ function Files() {
               data-testid="quadlet-file"
               aria-current={file === f.name ? 'true' : undefined}
               onClick={() => open(f.name)}
-              className={`flex items-center gap-2 border-t border-line px-[18px] py-[9px] text-left hover:bg-white/3 ${file === f.name ? 'bg-accent/10' : ''}`}
+              className={`flex items-center gap-2 border-t border-line px-[18px] py-[9px] text-left hover:bg-tint/3 ${file === f.name ? 'bg-accent/10' : ''}`}
             >
               <Dot tone={u ? unitTone(u) : 'idle'} label={u ? `${f.unit}: ${u.active}` : m.quadlets_list_notLoaded({ unit: f.unit })} />
               <span className="flex min-w-0 grow flex-col">

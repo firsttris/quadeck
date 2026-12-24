@@ -1,0 +1,23 @@
+# The demo: Quadeck with its built-in demo data, to click through without installing anything. It
+# sees nothing of the host and needs no rights. Uses the release binaries:
+#   bun run compile && docker build -f Dockerfile.demo -t quadeck-demo . && docker run --rm -p 8484:8484 quadeck-demo
+FROM scratch AS amd64
+COPY release/quadeck-linux-x64-baseline /quadeck
+
+FROM scratch AS arm64
+COPY release/quadeck-linux-arm64 /quadeck
+
+ARG TARGETARCH
+FROM ${TARGETARCH} AS binary
+
+# glibc and nothing else: no shell, no package manager; runs as uid 65532
+FROM gcr.io/distroless/cc-debian13:nonroot
+COPY --from=binary --chmod=755 /quadeck /usr/local/bin/quadeck
+COPY fixtures/demo /demo
+ENV QUADECK_FIXTURES=/demo \
+    QUADECK_UNLOCK=quadeck \
+    QUADECK_DATA_DIR=/home/nonroot/data \
+    QUADECK_HTTPS_PORT=off \
+    QUADECK_SELF_UPDATE=off
+EXPOSE 8484
+ENTRYPOINT ["/usr/local/bin/quadeck"]

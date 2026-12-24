@@ -18,7 +18,7 @@ export const Route = createFileRoute('/api/auth/login')({
             finish(ok)
           }
           if (!ok) throw new HttpError(401, msg(m.api_auth_wrongPassword))
-          const { token } = createSession()
+          const { token } = createSession(request)
           return Response.json({ ok: true }, { headers: { 'set-cookie': sessionCookie(request, token) } })
         } catch (e) {
           return errorResponse(e)

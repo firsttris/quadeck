@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useR
 import { ApiError, api } from '~/lib/api'
 import { m } from '~/paraglide/messages'
 import { Glyph } from './Glyph'
+import { InsecureHint } from './InsecureHint'
 import { Modal } from './Modal'
 
 type Mode = 'system' | 'quadeck' | 'none' | 'readonly'
@@ -117,6 +118,7 @@ function UnlockDialog({ open, state, onDone, onCancel }: { open: boolean; state:
         <p className="m-0 text-[13px] text-fg-2">
           {system ? m.shell_unlock_needSystem() : m.shell_unlock_needQuadeck()} {m.shell_unlock_afterwards({ min: state.minutes })}
         </p>
+        <InsecureHint />
         {system && (
           <label className="flex flex-col gap-1 text-[12px] font-medium text-muted">
             {m.shell_unlock_user()}

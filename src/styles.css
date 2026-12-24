@@ -20,6 +20,8 @@
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --color-bg: #0b0f14;
   --color-fg: #e6e8eb;
+  /* laid thinly over a surface: hover, edges of glass; white on dark, dark on light */
+  --color-tint: #ffffff;
   --color-muted: #89909c;
   --color-subtle: #9aa3b1;
   --color-faint: #7a828d;
@@ -298,7 +300,7 @@
   }
   .glass {
     background: color-mix(in srgb, var(--color-bg) 76%, transparent);
-    border: 1px solid rgb(255 255 255 / 0.12);
+    border: 1px solid color-mix(in srgb, var(--color-tint) 12%, transparent);
     backdrop-filter: blur(18px) saturate(1.3);
   }
   /* text right on the wallpaper */
@@ -388,7 +390,7 @@
     box-sizing: border-box;
     height: var(--head);
     padding: 0 6px 0 16px;
-    border-bottom: 1px solid rgb(255 255 255 / 0.1);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-tint) 10%, transparent);
     background: color-mix(in srgb, var(--color-bg) 90%, transparent);
     backdrop-filter: blur(12px);
   }
@@ -427,7 +429,7 @@
       --side: max(24px, (100vw - 1680px) / 2);
       width: min(1680px, 100% - 48px);
       margin: var(--gap) auto 98px;
-      border: 1px solid rgb(255 255 255 / 0.14);
+      border: 1px solid color-mix(in srgb, var(--color-tint) 14%, transparent);
       border-radius: 14px;
       box-sizing: border-box;
       background: color-mix(in srgb, var(--color-bg) 88%, transparent);
@@ -476,6 +478,11 @@
     padding: 9px 11px;
     border-radius: 22px;
     transform: translateX(-50%);
+    transition: transform 0.22s ease-out;
+  }
+  /* out of the way while scrolling down in an app (Dock.tsx); the keyboard brings it back */
+  .dock-away:not(:focus-within) {
+    transform: translate(-50%, calc(100% + 20px + env(safe-area-inset-bottom, 0px)));
   }
   .dock-group {
     display: flex;
@@ -483,7 +490,7 @@
   }
   .dock-group + .dock-group {
     padding-left: 12px;
-    border-left: 1px solid rgb(255 255 255 / 0.16);
+    border-left: 1px solid color-mix(in srgb, var(--color-tint) 16%, transparent);
     margin-left: 6px;
   }
   .dock-app {
@@ -586,7 +593,7 @@
     }
   }
   .iconbtn:hover {
-    background: rgb(255 255 255 / 0.08);
+    background: color-mix(in srgb, var(--color-tint) 8%, transparent);
     color: var(--color-fg);
   }
   .iconbtn:focus-visible,
@@ -1112,8 +1119,8 @@
     color: var(--color-fg);
   }
   .deskname[aria-current] {
-    background: rgb(255 255 255 / 0.16);
-    color: #fff;
+    background: color-mix(in srgb, var(--color-tint) 16%, transparent);
+    color: var(--color-fg);
   }
   .deskname:focus-visible {
     outline: 2px solid var(--color-accent);
@@ -1343,8 +1350,8 @@
 .grid-item.card.glass {
   --color-muted: color-mix(in srgb, var(--color-fg) 86%, var(--color-bg));
   --color-subtle: color-mix(in srgb, var(--color-fg) 90%, var(--color-bg));
-  background: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.02)), color-mix(in srgb, var(--color-bg) 66%, transparent);
-  border-color: rgb(255 255 255 / 0.14);
+  background: linear-gradient(color-mix(in srgb, var(--color-tint) 6%, transparent), color-mix(in srgb, var(--color-tint) 2%, transparent)), color-mix(in srgb, var(--color-bg) 66%, transparent);
+  border-color: color-mix(in srgb, var(--color-tint) 14%, transparent);
   backdrop-filter: blur(6px) saturate(1.2) brightness(0.7);
 }
 .react-grid-item.react-grid-placeholder {
@@ -1585,7 +1592,7 @@ dialog.modal[open]::backdrop {
 }
 .joblog .hl {
   background: rgba(248, 81, 73, 0.18);
-  color: #ffb4ab;
+  color: var(--color-bad-fg);
 }
 
 /* ---------- history charts ---------- */
@@ -1723,6 +1730,64 @@ dialog.modal[open]::backdrop {
   --color-glow-2: #e3c46b;
 }
 
+/* The light theme turns the surfaces round, so it also brings its own text and status colors. What
+   lies directly on the wallpaper (names of apps, groups) stays white, as the picture stays the same. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-tint: #0f2438;
+  --color-bg: #eef1f5;
+  --color-sunken: #f3f5f8;
+  --color-panel: #ffffff;
+  --color-panel-2: #f7f9fb;
+  --color-surface: #ffffff;
+  --color-raised: #e4e9f0;
+  --color-line: #e0e5eb;
+  --color-edge: #d3dae2;
+  --color-rim: #c8d0da;
+  --color-rim-strong: #aab4c1;
+  --color-dim: #8b96a4;
+  /* borders of fields and switches: 3:1 against the surface (WCAG 1.4.11) */
+  --color-control-edge: #7b8591;
+  --color-fg: #17202a;
+  --color-fg-2: #2c3743;
+  --color-faint: #616c79;
+  --color-muted: #55606d;
+  --color-subtle: #475260;
+  --color-well: #f6f8fa;
+  --color-accent: #0f766e;
+  --color-accent-soft: #0b5e57;
+  --color-accent-deep: #2f6fa8;
+  --color-accent-2: #6d4fd8;
+  --color-glow-2: #3b74d8;
+  --color-ok: #187a34;
+  --color-warn: #946300;
+  --color-bad: #cf222e;
+  --color-ok-fg: #14692d;
+  --color-warn-fg: #7a5200;
+  --color-bad-fg: #b3202b;
+  --color-ok-soft: rgb(26 127 55 / 0.1);
+  --color-warn-soft: rgb(180 120 0 / 0.12);
+  --color-bad-soft: rgb(207 34 46 / 0.08);
+  --color-warn-edge: rgb(148 99 0 / 0.5);
+  --color-bad-edge: rgb(207 34 46 / 0.45);
+}
+:root[data-theme='light'] .grid-item.card.glass {
+  background: color-mix(in srgb, var(--color-panel) 88%, transparent);
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+/* the pictures are dark: less of them behind the light window, or it turns grey */
+:root[data-theme='light'] .window::before {
+  background: color-mix(in srgb, var(--color-bg) 95%, transparent);
+}
+@media (min-width: 1280px) {
+  :root[data-theme='light'] .window {
+    background: color-mix(in srgb, var(--color-bg) 95%, transparent);
+  }
+}
+:root[data-theme='light'] :is(.dock, .topbar, .deskbar).glass {
+  background: color-mix(in srgb, var(--color-panel) 86%, transparent);
+}
+
 /* ---------- disk space rings (DiskSpace): one color per folder, in this fixed order ----------
    Neighbours stay apart for color-blind eyes on the dark surfaces; the order is part of that. */
 .space-rings {
@@ -1744,7 +1809,7 @@ dialog.modal[open]::backdrop {
   inset: 0;
   pointer-events: none;
   opacity: 0.4;
-  background-image: linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  background-image: linear-gradient(color-mix(in srgb, var(--color-tint) 4%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--color-tint) 4%, transparent) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
 }
@@ -1773,7 +1838,7 @@ dialog.modal[open]::backdrop {
 .auth-sheen {
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--color-tint) 35%, transparent) 50%, transparent 70%);
   transform: translateX(-100%);
   pointer-events: none;
 }

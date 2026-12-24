@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useState } from 'react'
 import { AuthCard, AuthError, useHydrated } from '~/components/AuthCard'
+import { InsecureHint } from '~/components/InsecureHint'
 import { api } from '~/lib/api'
 import { m } from '~/paraglide/messages'
 import { msg } from '~/shared/i18n'
@@ -42,6 +43,7 @@ function Setup() {
           }
         }}
       >
+        <InsecureHint />
         <label className="flex flex-col gap-1 text-[12px] font-medium text-muted">
           {m.shell_setup_token()}
           <input name="token" required defaultValue={token} autoComplete="off" spellCheck={false} className="field font-mono" />

@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { setUnlockToken, unlockToken } from '~/server/unlock-sessions'
 
 const dir = mkdtempSync(join(tmpdir(), 'quadeck-test-'))
 process.env.QUADECK_DATA_DIR = dir
@@ -90,6 +91,31 @@ describe('setup, password and sessions', () => {
     expect(auth.sessionCookie(req('GET'), 't')).not.toContain('Secure')
     expect(auth.sessionCookie(req('GET', { 'x-forwarded-proto': 'https' }), 't')).toContain('Secure')
     expect(auth.sessionCookie(req('GET'), 't')).toContain('HttpOnly; SameSite=Strict')
+    // names of their own: a login over HTTP must work although a Secure cookie of the same host exists
+    expect(auth.sessionCookie(req('GET', { 'x-forwarded-proto': 'https' }), 't')).toMatch(/^qd_session_s=/)
+    const { token } = auth.createSession()
+    expect(auth.getSession(req('GET', { cookie: `qd_session_s=expired; qd_session=${token}` }))).toBeDefined()
+    expect(auth.getSession(req('GET', { cookie: `qd_session_s=${token}` }))).toBeDefined()
+  })
+
+  it('lists sessions, the own one first, and ends the others', async () => {
+    auth.endOtherSessions('')
+    const mine = auth.createSession(req('GET', { 'user-agent': 'Firefox Linux', 'x-quadeck-peer': '192.168.1.5' }))
+    const other = auth.createSession(req('GET'))
+    const third = auth.createSession(req('GET'))
+    const list = () => auth.listSessions(mine.session.id)
+    expect(list()).toHaveLength(3)
+    expect(list()[0]).toMatchObject({ current: true, userAgent: 'Firefox Linux', address: '192.168.1.5' })
+    setUnlockToken(other.session.id, 'unlocked')
+    auth.endSession(other.session.id)
+    expect(unlockToken(other.session.id)).toBeUndefined()
+    expect(auth.getSession(req('GET', { cookie: `qd_session=${other.token}` }))).toBeUndefined()
+    // changing the password keeps the session it was changed from
+    await auth.setPassword('ein-neues-passwort', mine.session.id)
+    expect(list().map((s) => s.id)).toEqual([mine.session.id])
+    expect(auth.getSession(req('GET', { cookie: `qd_session=${third.token}` }))).toBeUndefined()
+    expect(await auth.verifyPassword('ein-neues-passwort')).toBe(true)
+    await expect(auth.confirmPassword(req('POST'), 'falsch')).rejects.toMatchObject({ status: 403 })
   })
 })
 

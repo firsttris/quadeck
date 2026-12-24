@@ -22,6 +22,7 @@ import { Route as AppJournalRouteImport } from './routes/_app/journal'
 import { Route as AppNetworkRouteImport } from './routes/_app/network'
 import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
 import { Route as AppPodmanRouteImport } from './routes/_app/podman'
+import { Route as AppProxyRouteImport } from './routes/_app/proxy'
 import { Route as AppQuadletsRouteImport } from './routes/_app/quadlets'
 import { Route as AppServicesRouteImport } from './routes/_app/services'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -32,6 +33,7 @@ import { Route as AppSystemdRouteImport } from './routes/_app/systemd'
 import { Route as AppTerminalRouteImport } from './routes/_app/terminal'
 import { Route as AppUnitsRouteImport } from './routes/_app/units'
 import { Route as AppUsersRouteImport } from './routes/_app/users'
+import { Route as ApiChangesRouteImport } from './routes/api/changes'
 import { Route as ApiContainersRouteImport } from './routes/api/containers'
 import { Route as ApiEventsRouteImport } from './routes/api/events'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
@@ -45,6 +47,8 @@ import { Route as AppUnitsNameRouteImport } from './routes/_app/units_.$name'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as ApiAuthPasskeysRouteImport } from './routes/api/auth/passkeys'
+import { Route as ApiAuthPasswordRouteImport } from './routes/api/auth/password'
+import { Route as ApiAuthSessionsRouteImport } from './routes/api/auth/sessions'
 import { Route as ApiAuthSetupRouteImport } from './routes/api/auth/setup'
 import { Route as ApiBackupIndexRouteImport } from './routes/api/backup/index'
 import { Route as ApiBootIndexRouteImport } from './routes/api/boot/index'
@@ -105,6 +109,7 @@ import { Route as ApiAuthPasskeyLoginRouteImport } from './routes/api/auth/passk
 import { Route as ApiAuthPasskeyOptionsRouteImport } from './routes/api/auth/passkey/options'
 import { Route as ApiAuthPasskeysIdRouteImport } from './routes/api/auth/passkeys/$id'
 import { Route as ApiAuthPasskeysOptionsRouteImport } from './routes/api/auth/passkeys/options'
+import { Route as ApiAuthSessionsIdRouteImport } from './routes/api/auth/sessions/$id'
 import { Route as ApiBackupAgentNameRouteImport } from './routes/api/backup/agent/$name'
 import { Route as ApiBackupScriptTokenRouteImport } from './routes/api/backup/script/$token'
 import { Route as ApiSystemPackagesIndexRouteImport } from './routes/api/system/packages/index'
@@ -174,6 +179,11 @@ const AppPodmanRoute = AppPodmanRouteImport.update({
   path: '/podman',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProxyRoute = AppProxyRouteImport.update({
+  id: '/proxy',
+  path: '/proxy',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppQuadletsRoute = AppQuadletsRouteImport.update({
   id: '/quadlets',
   path: '/quadlets',
@@ -223,6 +233,11 @@ const AppUsersRoute = AppUsersRouteImport.update({
   id: '/users',
   path: '/users',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiChangesRoute = ApiChangesRouteImport.update({
+  id: '/api/changes',
+  path: '/api/changes',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiContainersRoute = ApiContainersRouteImport.update({
   id: '/api/containers',
@@ -287,6 +302,16 @@ const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
 const ApiAuthPasskeysRoute = ApiAuthPasskeysRouteImport.update({
   id: '/api/auth/passkeys',
   path: '/api/auth/passkeys',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthPasswordRoute = ApiAuthPasswordRouteImport.update({
+  id: '/api/auth/password',
+  path: '/api/auth/password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSessionsRoute = ApiAuthSessionsRouteImport.update({
+  id: '/api/auth/sessions',
+  path: '/api/auth/sessions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSetupRoute = ApiAuthSetupRouteImport.update({
@@ -589,6 +614,11 @@ const ApiAuthPasskeysOptionsRoute = ApiAuthPasskeysOptionsRouteImport.update({
   path: '/options',
   getParentRoute: () => ApiAuthPasskeysRoute,
 } as any)
+const ApiAuthSessionsIdRoute = ApiAuthSessionsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiAuthSessionsRoute,
+} as any)
 const ApiBackupAgentNameRoute = ApiBackupAgentNameRouteImport.update({
   id: '/api/backup/agent/$name',
   path: '/api/backup/agent/$name',
@@ -623,6 +653,7 @@ export interface FileRoutesByFullPath {
   '/network': typeof AppNetworkRoute
   '/notifications': typeof AppNotificationsRoute
   '/podman': typeof AppPodmanRoute
+  '/proxy': typeof AppProxyRoute
   '/quadlets': typeof AppQuadletsRoute
   '/services': typeof AppServicesRoute
   '/settings': typeof AppSettingsRoute
@@ -633,6 +664,7 @@ export interface FileRoutesByFullPath {
   '/terminal': typeof AppTerminalRoute
   '/units': typeof AppUnitsRoute
   '/users': typeof AppUsersRoute
+  '/api/changes': typeof ApiChangesRoute
   '/api/containers': typeof ApiContainersRoute
   '/api/events': typeof ApiEventsRoute
   '/api/health': typeof ApiHealthRoute
@@ -646,6 +678,8 @@ export interface FileRoutesByFullPath {
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/passkeys': typeof ApiAuthPasskeysRouteWithChildren
+  '/api/auth/password': typeof ApiAuthPasswordRoute
+  '/api/auth/sessions': typeof ApiAuthSessionsRouteWithChildren
   '/api/auth/setup': typeof ApiAuthSetupRoute
   '/api/disks/power': typeof ApiDisksPowerRoute
   '/api/disks/smart': typeof ApiDisksSmartRoute
@@ -706,6 +740,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/passkey/options': typeof ApiAuthPasskeyOptionsRoute
   '/api/auth/passkeys/$id': typeof ApiAuthPasskeysIdRoute
   '/api/auth/passkeys/options': typeof ApiAuthPasskeysOptionsRoute
+  '/api/auth/sessions/$id': typeof ApiAuthSessionsIdRoute
   '/api/backup/agent/$name': typeof ApiBackupAgentNameRoute
   '/api/backup/script/$token': typeof ApiBackupScriptTokenRoute
   '/api/system/packages/$name': typeof ApiSystemPackagesNameRoute
@@ -723,6 +758,7 @@ export interface FileRoutesByTo {
   '/network': typeof AppNetworkRoute
   '/notifications': typeof AppNotificationsRoute
   '/podman': typeof AppPodmanRoute
+  '/proxy': typeof AppProxyRoute
   '/quadlets': typeof AppQuadletsRoute
   '/services': typeof AppServicesRoute
   '/settings': typeof AppSettingsRoute
@@ -733,6 +769,7 @@ export interface FileRoutesByTo {
   '/terminal': typeof AppTerminalRoute
   '/units': typeof AppUnitsRoute
   '/users': typeof AppUsersRoute
+  '/api/changes': typeof ApiChangesRoute
   '/api/containers': typeof ApiContainersRoute
   '/api/events': typeof ApiEventsRoute
   '/api/health': typeof ApiHealthRoute
@@ -747,6 +784,8 @@ export interface FileRoutesByTo {
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/passkeys': typeof ApiAuthPasskeysRouteWithChildren
+  '/api/auth/password': typeof ApiAuthPasswordRoute
+  '/api/auth/sessions': typeof ApiAuthSessionsRouteWithChildren
   '/api/auth/setup': typeof ApiAuthSetupRoute
   '/api/disks/power': typeof ApiDisksPowerRoute
   '/api/disks/smart': typeof ApiDisksSmartRoute
@@ -807,6 +846,7 @@ export interface FileRoutesByTo {
   '/api/auth/passkey/options': typeof ApiAuthPasskeyOptionsRoute
   '/api/auth/passkeys/$id': typeof ApiAuthPasskeysIdRoute
   '/api/auth/passkeys/options': typeof ApiAuthPasskeysOptionsRoute
+  '/api/auth/sessions/$id': typeof ApiAuthSessionsIdRoute
   '/api/backup/agent/$name': typeof ApiBackupAgentNameRoute
   '/api/backup/script/$token': typeof ApiBackupScriptTokenRoute
   '/api/system/packages/$name': typeof ApiSystemPackagesNameRoute
@@ -826,6 +866,7 @@ export interface FileRoutesById {
   '/_app/network': typeof AppNetworkRoute
   '/_app/notifications': typeof AppNotificationsRoute
   '/_app/podman': typeof AppPodmanRoute
+  '/_app/proxy': typeof AppProxyRoute
   '/_app/quadlets': typeof AppQuadletsRoute
   '/_app/services': typeof AppServicesRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -836,6 +877,7 @@ export interface FileRoutesById {
   '/_app/terminal': typeof AppTerminalRoute
   '/_app/units': typeof AppUnitsRoute
   '/_app/users': typeof AppUsersRoute
+  '/api/changes': typeof ApiChangesRoute
   '/api/containers': typeof ApiContainersRoute
   '/api/events': typeof ApiEventsRoute
   '/api/health': typeof ApiHealthRoute
@@ -850,6 +892,8 @@ export interface FileRoutesById {
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/passkeys': typeof ApiAuthPasskeysRouteWithChildren
+  '/api/auth/password': typeof ApiAuthPasswordRoute
+  '/api/auth/sessions': typeof ApiAuthSessionsRouteWithChildren
   '/api/auth/setup': typeof ApiAuthSetupRoute
   '/api/disks/power': typeof ApiDisksPowerRoute
   '/api/disks/smart': typeof ApiDisksSmartRoute
@@ -910,6 +954,7 @@ export interface FileRoutesById {
   '/api/auth/passkey/options': typeof ApiAuthPasskeyOptionsRoute
   '/api/auth/passkeys/$id': typeof ApiAuthPasskeysIdRoute
   '/api/auth/passkeys/options': typeof ApiAuthPasskeysOptionsRoute
+  '/api/auth/sessions/$id': typeof ApiAuthSessionsIdRoute
   '/api/backup/agent/$name': typeof ApiBackupAgentNameRoute
   '/api/backup/script/$token': typeof ApiBackupScriptTokenRoute
   '/api/system/packages/$name': typeof ApiSystemPackagesNameRoute
@@ -930,6 +975,7 @@ export interface FileRouteTypes {
     | '/network'
     | '/notifications'
     | '/podman'
+    | '/proxy'
     | '/quadlets'
     | '/services'
     | '/settings'
@@ -940,6 +986,7 @@ export interface FileRouteTypes {
     | '/terminal'
     | '/units'
     | '/users'
+    | '/api/changes'
     | '/api/containers'
     | '/api/events'
     | '/api/health'
@@ -953,6 +1000,8 @@ export interface FileRouteTypes {
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/passkeys'
+    | '/api/auth/password'
+    | '/api/auth/sessions'
     | '/api/auth/setup'
     | '/api/disks/power'
     | '/api/disks/smart'
@@ -1013,6 +1062,7 @@ export interface FileRouteTypes {
     | '/api/auth/passkey/options'
     | '/api/auth/passkeys/$id'
     | '/api/auth/passkeys/options'
+    | '/api/auth/sessions/$id'
     | '/api/backup/agent/$name'
     | '/api/backup/script/$token'
     | '/api/system/packages/$name'
@@ -1030,6 +1080,7 @@ export interface FileRouteTypes {
     | '/network'
     | '/notifications'
     | '/podman'
+    | '/proxy'
     | '/quadlets'
     | '/services'
     | '/settings'
@@ -1040,6 +1091,7 @@ export interface FileRouteTypes {
     | '/terminal'
     | '/units'
     | '/users'
+    | '/api/changes'
     | '/api/containers'
     | '/api/events'
     | '/api/health'
@@ -1054,6 +1106,8 @@ export interface FileRouteTypes {
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/passkeys'
+    | '/api/auth/password'
+    | '/api/auth/sessions'
     | '/api/auth/setup'
     | '/api/disks/power'
     | '/api/disks/smart'
@@ -1114,6 +1168,7 @@ export interface FileRouteTypes {
     | '/api/auth/passkey/options'
     | '/api/auth/passkeys/$id'
     | '/api/auth/passkeys/options'
+    | '/api/auth/sessions/$id'
     | '/api/backup/agent/$name'
     | '/api/backup/script/$token'
     | '/api/system/packages/$name'
@@ -1132,6 +1187,7 @@ export interface FileRouteTypes {
     | '/_app/network'
     | '/_app/notifications'
     | '/_app/podman'
+    | '/_app/proxy'
     | '/_app/quadlets'
     | '/_app/services'
     | '/_app/settings'
@@ -1142,6 +1198,7 @@ export interface FileRouteTypes {
     | '/_app/terminal'
     | '/_app/units'
     | '/_app/users'
+    | '/api/changes'
     | '/api/containers'
     | '/api/events'
     | '/api/health'
@@ -1156,6 +1213,8 @@ export interface FileRouteTypes {
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/passkeys'
+    | '/api/auth/password'
+    | '/api/auth/sessions'
     | '/api/auth/setup'
     | '/api/disks/power'
     | '/api/disks/smart'
@@ -1216,6 +1275,7 @@ export interface FileRouteTypes {
     | '/api/auth/passkey/options'
     | '/api/auth/passkeys/$id'
     | '/api/auth/passkeys/options'
+    | '/api/auth/sessions/$id'
     | '/api/backup/agent/$name'
     | '/api/backup/script/$token'
     | '/api/system/packages/$name'
@@ -1227,6 +1287,7 @@ export interface RootRouteChildren {
   CaDotcrtRoute: typeof CaDotcrtRoute
   LoginRoute: typeof LoginRoute
   SetupRoute: typeof SetupRoute
+  ApiChangesRoute: typeof ApiChangesRoute
   ApiContainersRoute: typeof ApiContainersRoute
   ApiEventsRoute: typeof ApiEventsRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -1239,6 +1300,8 @@ export interface RootRouteChildren {
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthPasskeysRoute: typeof ApiAuthPasskeysRouteWithChildren
+  ApiAuthPasswordRoute: typeof ApiAuthPasswordRoute
+  ApiAuthSessionsRoute: typeof ApiAuthSessionsRouteWithChildren
   ApiAuthSetupRoute: typeof ApiAuthSetupRoute
   ApiDisksPowerRoute: typeof ApiDisksPowerRoute
   ApiDisksSmartRoute: typeof ApiDisksSmartRoute
@@ -1396,6 +1459,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPodmanRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/proxy': {
+      id: '/_app/proxy'
+      path: '/proxy'
+      fullPath: '/proxy'
+      preLoaderRoute: typeof AppProxyRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/quadlets': {
       id: '/_app/quadlets'
       path: '/quadlets'
@@ -1465,6 +1535,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/users'
       preLoaderRoute: typeof AppUsersRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/changes': {
+      id: '/api/changes'
+      path: '/api/changes'
+      fullPath: '/api/changes'
+      preLoaderRoute: typeof ApiChangesRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/containers': {
       id: '/api/containers'
@@ -1555,6 +1632,20 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/passkeys'
       fullPath: '/api/auth/passkeys'
       preLoaderRoute: typeof ApiAuthPasskeysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/password': {
+      id: '/api/auth/password'
+      path: '/api/auth/password'
+      fullPath: '/api/auth/password'
+      preLoaderRoute: typeof ApiAuthPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/sessions': {
+      id: '/api/auth/sessions'
+      path: '/api/auth/sessions'
+      fullPath: '/api/auth/sessions'
+      preLoaderRoute: typeof ApiAuthSessionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/setup': {
@@ -1977,6 +2068,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthPasskeysOptionsRouteImport
       parentRoute: typeof ApiAuthPasskeysRoute
     }
+    '/api/auth/sessions/$id': {
+      id: '/api/auth/sessions/$id'
+      path: '/$id'
+      fullPath: '/api/auth/sessions/$id'
+      preLoaderRoute: typeof ApiAuthSessionsIdRouteImport
+      parentRoute: typeof ApiAuthSessionsRoute
+    }
     '/api/backup/agent/$name': {
       id: '/api/backup/agent/$name'
       path: '/api/backup/agent/$name'
@@ -2017,6 +2115,7 @@ interface AppRouteChildren {
   AppNetworkRoute: typeof AppNetworkRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppPodmanRoute: typeof AppPodmanRoute
+  AppProxyRoute: typeof AppProxyRoute
   AppQuadletsRoute: typeof AppQuadletsRoute
   AppServicesRoute: typeof AppServicesRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -2040,6 +2139,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppNetworkRoute: AppNetworkRoute,
   AppNotificationsRoute: AppNotificationsRoute,
   AppPodmanRoute: AppPodmanRoute,
+  AppProxyRoute: AppProxyRoute,
   AppQuadletsRoute: AppQuadletsRoute,
   AppServicesRoute: AppServicesRoute,
   AppSettingsRoute: AppSettingsRoute,
@@ -2070,11 +2170,24 @@ const ApiAuthPasskeysRouteWithChildren = ApiAuthPasskeysRoute._addFileChildren(
   ApiAuthPasskeysRouteChildren,
 )
 
+interface ApiAuthSessionsRouteChildren {
+  ApiAuthSessionsIdRoute: typeof ApiAuthSessionsIdRoute
+}
+
+const ApiAuthSessionsRouteChildren: ApiAuthSessionsRouteChildren = {
+  ApiAuthSessionsIdRoute: ApiAuthSessionsIdRoute,
+}
+
+const ApiAuthSessionsRouteWithChildren = ApiAuthSessionsRoute._addFileChildren(
+  ApiAuthSessionsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   CaDotcrtRoute: CaDotcrtRoute,
   LoginRoute: LoginRoute,
   SetupRoute: SetupRoute,
+  ApiChangesRoute: ApiChangesRoute,
   ApiContainersRoute: ApiContainersRoute,
   ApiEventsRoute: ApiEventsRoute,
   ApiHealthRoute: ApiHealthRoute,
@@ -2087,6 +2200,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthPasskeysRoute: ApiAuthPasskeysRouteWithChildren,
+  ApiAuthPasswordRoute: ApiAuthPasswordRoute,
+  ApiAuthSessionsRoute: ApiAuthSessionsRouteWithChildren,
   ApiAuthSetupRoute: ApiAuthSetupRoute,
   ApiDisksPowerRoute: ApiDisksPowerRoute,
   ApiDisksSmartRoute: ApiDisksSmartRoute,

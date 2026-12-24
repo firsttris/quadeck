@@ -2,10 +2,12 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
 import { SettingsTabs } from '~/components/AreaTabs'
 import { LangSelect } from '~/components/AuthCard'
+import { Changes } from '~/components/Changes'
 import { Glyph } from '~/components/Glyph'
 import { GroupLookSelect } from '~/components/GroupLookSelect'
 import { PasskeysDialog } from '~/components/Passkeys'
 import { Plugins } from '~/components/Plugins'
+import { PasswordDialog, SessionsDialog } from '~/components/Sessions'
 import { ThemeSelect } from '~/components/ThemeSelect'
 import { WallpaperSelect } from '~/components/WallpaperSelect'
 import { api } from '~/lib/api'
@@ -13,10 +15,10 @@ import { m } from '~/paraglide/messages'
 import { msg } from '~/shared/i18n'
 import type { SelfUpdateReport } from '~/shared/packages'
 
-type Tab = 'plugins' | 'account'
+type Tab = 'plugins' | 'account' | 'changes'
 
 export const Route = createFileRoute('/_app/settings')({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({ tab: s.tab === 'plugins' || s.tab === 'account' ? s.tab : undefined }),
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({ tab: s.tab === 'plugins' || s.tab === 'account' || s.tab === 'changes' ? s.tab : undefined }),
   head: () => ({ meta: [{ title: `${msg(m.settings_title)} · Quadeck` }] }),
   component: SettingsPage,
 })
@@ -27,7 +29,7 @@ function SettingsPage() {
     <>
       <h1 className="sr-only">{m.settings_title()}</h1>
       <SettingsTabs current={tab ?? 'appearance'} />
-      {tab === 'plugins' ? <Plugins /> : tab === 'account' ? <Account /> : <Appearance />}
+      {tab === 'plugins' ? <Plugins /> : tab === 'account' ? <Account /> : tab === 'changes' ? <Changes /> : <Appearance />}
     </>
   )
 }
@@ -66,8 +68,17 @@ function Appearance() {
 
 function Account() {
   const [passkeys, setPasskeys] = useState(false)
+  const [password, setPassword] = useState(false)
+  const [sessions, setSessions] = useState(false)
   return (
     <section className="panel max-w-[820px]" aria-label={m.settings_tab_account()}>
+      <Row label={m.password_row()} hint={m.password_hint()}>
+        <button type="button" className="btn sm" onClick={() => setPassword(true)}>
+          <Glyph name="lock" size={14} />
+          {m.password_change()}
+        </button>
+        <PasswordDialog open={password} onClose={() => setPassword(false)} />
+      </Row>
       <Row label={m.shell_bar_passkeys()} hint={m.settings_passkeys_hint()}>
         <button type="button" className="btn sm" onClick={() => setPasskeys(true)}>
           <Glyph name="key" size={14} />
@@ -75,7 +86,11 @@ function Account() {
         </button>
         <PasskeysDialog open={passkeys} onClose={() => setPasskeys(false)} />
       </Row>
-      <Row label={m.settings_session()}>
+      <Row label={m.settings_session()} hint={m.sessions_hint()}>
+        <button type="button" className="btn sm" onClick={() => setSessions(true)}>
+          {m.sessions_show()}
+        </button>
+        <SessionsDialog open={sessions} onClose={() => setSessions(false)} />
         <button
           type="button"
           className="btn sm"

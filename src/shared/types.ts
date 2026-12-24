@@ -93,6 +93,8 @@ export interface Container {
   aliases: string[]
   ips: string[]
   unit?: string // PODMAN_SYSTEMD_UNIT
+  /** A rootless container: whose it is, and the unit in that user's systemd. Its name is `name@user`. */
+  rootless?: { user: string; unit?: string }
   cpu?: number // percent of one host (0..100)
   memUsage?: number // bytes
   cpuHistory: number[] // percent, oldest first

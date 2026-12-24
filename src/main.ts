@@ -21,6 +21,7 @@ import { runJobCommand } from './server/packages/job'
 import { selfArgv } from './server/packages/jobs'
 import { SystemMaintenance } from './server/packages/maintenance'
 import { createGate } from './server/privileged'
+import { logged } from './server/privileged/changes'
 import { serveHelper } from './server/privileged/helper-server'
 import { LocalPrivileged } from './server/privileged/local'
 import { SystemPodmanAdmin } from './server/quadlets/backend'
@@ -30,7 +31,9 @@ import { SystemPower } from './server/smart/power'
 import { SystemSsh } from './server/ssh/backend'
 import { SystemUnitEditor } from './server/systemd/editor'
 import { SystemTimers } from './server/timers/backend'
+import { tlsFiles } from './server/tls'
 import { selfUpdate } from './server/update'
+import { finishUpdate, systemIo } from './server/update-finish'
 import { SystemUsers } from './server/users/backend'
 import { setLangResolver } from './shared/i18n'
 import { HELPER_UNIT, WEB_UNIT } from './unit-file'
@@ -150,19 +153,32 @@ function stopOnSignal() {
     })
 }
 
+/** The same app over HTTPS on a port of its own. A port in use or a broken certificate file never stops the HTTP side. */
+async function serveHttps(options: Omit<Parameters<typeof Bun.serve>[0], 'port' | 'tls'>) {
+  const { host, httpsPort, dataDir, tls } = config()
+  try {
+    const files = await tlsFiles(dataDir, tls)
+    Bun.serve({ ...options, port: httpsPort, tls: { cert: files.cert, key: files.key } } as Parameters<typeof Bun.serve>[0])
+    // for the hint on the HTTP side (server-fns.ts); the server bundle has its own copy of the modules
+    ;(globalThis as { __quadeckHttps?: number }).__quadeckHttps = httpsPort
+    console.log(`[quadeck] listening on https://${host}:${httpsPort} (certificate SHA-256 ${files.fingerprint})`)
+  } catch (e) {
+    console.warn(`[quadeck] no HTTPS on port ${httpsPort}: ${(e as Error).message}`)
+  }
+}
+
 export function serve(opts: MainOptions) {
   const cfg = config()
   stopOnSignal()
   db() // open + migrate before the first request
   const token = ensureSetupToken()
   installRequestLang()
-  const server = Bun.serve({
+  const options = {
     hostname: cfg.host,
-    port: cfg.port,
     idleTimeout: 255, // SSE streams send a ping every 15–20 s
     // largest body: the speed test's upload (drain() reads up to 64 MiB); JSON routes limit themselves
     maxRequestBodySize: 65 * 1024 * 1024,
-    async fetch(req, srv) {
+    async fetch(req: Request, srv: { requestIP(r: Request): { address: string } | null }) {
       const url = new URL(req.url)
       // .br/.gz copies are served in place of their file (content-encoding), never as files of their own
       if ((req.method === 'GET' || req.method === 'HEAD') && opts.assets.has(url.pathname) && !PRECOMPRESSED.some(([, suffix]) => url.pathname.endsWith(suffix)))
@@ -178,10 +194,14 @@ export function serve(opts: MainOptions) {
         return withHeaders(new Response('Internal error', { status: 500 }))
       }
     },
-  })
+  }
+  const server = Bun.serve({ ...options, port: cfg.port })
+  if (cfg.httpsPort) void serveHttps(options)
   console.log(`[quadeck] ${opts.version} listening on http://${cfg.host}:${server.port} (data: ${cfg.dataDir}${cfg.readonly ? ', read-only' : ''})`)
   // The token itself is not logged: the journal is readable by more than root.
-  if (token) console.log(`[quadeck] No password set yet. Setup link (as root): quadeck setup-token`)
+  // The demo has nothing to protect: its link may be read from the log.
+  if (token && cfg.fixturesDir) console.log(`[quadeck] Demo data. Open http://localhost:${server.port}/setup?token=${token} and choose a password (it also unlocks changes)`)
+  else if (token) console.log(`[quadeck] No password set yet. Setup link (as root): quadeck setup-token`)
   // Start the collectors right away instead of on the first page view.
   void opts.server.fetch(new Request(`http://127.0.0.1:${server.port}/api/health`, { headers: { [PEER_HEADER]: '127.0.0.1' } }))
   return server
@@ -199,7 +219,7 @@ const HELP = `quadeck – dashboard for Podman servers with Quadlets
   quadeck update         download the latest version from GitHub and restart the service
   quadeck version        print the version
 
-Environment: QUADECK_HOST (0.0.0.0), QUADECK_PORT (8484), QUADECK_DATA_DIR (/var/lib/quadeck),
+Environment: QUADECK_HOST (0.0.0.0), QUADECK_PORT (8484), QUADECK_HTTPS_PORT (8485), QUADECK_DATA_DIR (/var/lib/quadeck),
           QUADECK_READONLY, QUADECK_PODMAN_SOCKET, QUADECK_CADDY_ADMIN, QUADECK_CADDYFILE,
           QUADECK_UNLOCK, QUADECK_PACKAGE_MANAGER, QUADECK_AUR_USER, QUADECK_QUADLET_DIR`
 
@@ -265,26 +285,28 @@ export async function main(argv: string[], opts: MainOptions) {
       const podman = new SystemPodmanAdmin()
       serveHelper(
         config().helperSocket,
-        new LocalPrivileged(
-          createGate(true),
-          config().podmanSocket,
-          new SystemMaintenance(),
-          podman,
-          new SystemShares(),
-          new SystemSsh(),
-          new SystemSmart(),
-          new SystemFiles(),
-          new SystemTimers(),
-          new SystemUnitEditor(),
-          new SystemNetwork(),
-          new FstabManager(new SystemFstabHost()),
-          new SystemBoot(),
-          new SystemUsers(),
-          new SystemHardware(),
-          new CaddyManager(new SystemCaddyHost()),
-          new SystemBackup({ self: selfArgv(), quadlets: quadletContents(podman) }),
-          new SystemPower(),
-          new SpaceScanner(new SystemSpaceHost(), spaceDir()),
+        logged(
+          new LocalPrivileged(
+            createGate(true),
+            config().podmanSocket,
+            new SystemMaintenance(),
+            podman,
+            new SystemShares(),
+            new SystemSsh(),
+            new SystemSmart(),
+            new SystemFiles(),
+            new SystemTimers(),
+            new SystemUnitEditor(),
+            new SystemNetwork(),
+            new FstabManager(new SystemFstabHost()),
+            new SystemBoot(),
+            new SystemUsers(),
+            new SystemHardware(),
+            new CaddyManager(new SystemCaddyHost()),
+            new SystemBackup({ self: selfArgv(), quadlets: quadletContents(podman) }),
+            new SystemPower(),
+            new SpaceScanner(new SystemSpaceHost(), spaceDir()),
+          ),
         ),
       )
       return
@@ -322,6 +344,10 @@ export async function main(argv: string[], opts: MainOptions) {
     case 'update':
       await selfUpdate(opts.version, argv.includes('--force'))
       return
+    case 'finish-update':
+      // Started by the self-update job only (scheduleRestart), from the previous binary, as root.
+      if (process.getuid?.() !== 0 || !argv[1] || !argv[2]) return process.exit(2)
+      return process.exit((await finishUpdate(argv[1], argv[2], systemIo(console.log))) ? 0 : 1)
     case 'help':
     case '--help':
     case '-h':
