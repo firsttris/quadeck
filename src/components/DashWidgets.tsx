@@ -7,7 +7,7 @@ import { api } from '~/lib/api'
 import { bytes, diskSize, pct, relative } from '~/lib/format'
 import { m } from '~/paraglide/messages'
 import type { DeviceView } from '~/shared/devices'
-import type { NotifyState } from '~/shared/notify'
+import { type NotifyState, recentNotices } from '~/shared/notify'
 import type { ImageUpdatesReport, PackageOverview, SelfUpdateReport, UpdatesReport } from '~/shared/packages'
 import type { PluginData } from '~/shared/plugins'
 import type { SpeedResult } from '~/shared/speedtest'
@@ -234,19 +234,30 @@ export function ContainersWidget({ config, containers }: { config: ContainersCon
 export function AlertsWidget() {
   const state = useJson<NotifyState>('/api/notifications', 60_000)
   const s = state.data
-  const recent = (s?.log ?? [])
-    .filter((n) => !n.test)
-    .slice(-5)
-    .reverse()
+  const recent = recentNotices(s?.log ?? [])
+  const open = s?.active.slice(0, 5) ?? []
   return (
     <section className="flex flex-col gap-2 p-[18px]" aria-label={m.widgets_alerts_name()} data-testid="alerts-widget">
       <Head title={m.widgets_alerts_name()}>{!!s?.active.length && <Pill tone="bad">{m.widgets_alerts_open({ n: s.active.length })}</Pill>}</Head>
       {!s ? (
         <p className="m-0 text-[13px] text-muted">{state.error || m.common_loading()}</p>
-      ) : recent.length === 0 ? (
+      ) : recent.length + open.length === 0 ? (
         <p className="m-0 text-[13px] text-muted">{m.widgets_alerts_none()}</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
+          {/* without a channel nothing is sent and the log stays empty: then the open problems themselves */}
+          {recent.length === 0 &&
+            open.map((a) => (
+              <li key={a.key} className="flex items-baseline gap-2">
+                <Dot tone={a.severity === 'critical' ? 'bad' : 'warn'} />
+                <span className="min-w-0 grow truncate" title={a.detail}>
+                  {a.title}
+                </span>
+                <span className="shrink-0 text-[12px] text-muted" suppressHydrationWarning>
+                  {relative(a.since)}
+                </span>
+              </li>
+            ))}
           {recent.map((n) => (
             <li key={`${n.ts}-${n.title}`} className="flex items-baseline gap-2">
               <Dot tone={n.severity === 'critical' ? 'bad' : n.severity === 'warning' ? 'warn' : n.severity === 'ok' ? 'ok' : 'idle'} />

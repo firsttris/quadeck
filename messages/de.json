@@ -2263,7 +2263,7 @@
   "notifications_channels_removeBody": "An diesen Kanal wird nichts mehr gesendet.",
   "notifications_channels_removed": "{name} entfernt",
   "notifications_saved": "Gespeichert",
-  "notifications_active_title": "Gemeldete Probleme",
+  "notifications_active_title": "Offene Probleme",
   "notifications_active_none": "Nichts offen.",
   "notifications_active_footer": [
     {

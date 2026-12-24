@@ -64,10 +64,12 @@ Each rule can be switched off:
 - What was reported is stored in the database and **survives a restart** of Quadeck.
 - When a source is not readable at the moment (systemd unreachable, SMART not installed), its
   problems are neither reported nor cleared; no false all-clear.
-- When a message reaches **no channel** at all, the problems are reported again after 5 minutes;
-  partial failures (one channel of two) are logged, not retried.
+- When a message reaches **no channel** at all, the problems are reported again after 5 minutes
+  (the update summary after an hour); partial failures (one channel of two) are logged, not retried.
+- Without a channel nothing is sent, but the problems are still listed on this page and in the
+  *Notifications* widget. The first channel you add gets what is open at that moment.
 
-The page lists the problems currently reported and the last 50 messages with the result per
+The page lists the open problems and the last 50 messages with the result per
 channel, so you can see what was sent and why a channel failed.
 
 ## Where this runs

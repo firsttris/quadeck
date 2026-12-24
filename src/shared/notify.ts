@@ -276,6 +276,9 @@ export function parseSettings(v: unknown, previous: NotifySettings): NotifySetti
   }
 }
 
+/** The newest messages for the widget, test messages left out (the log is kept newest first). */
+export const recentNotices = (log: SentNotice[], n = 5): SentNotice[] => log.filter((x) => !x.test).slice(0, n)
+
 export function maskSettings(s: NotifySettings): NotifySettings {
   return { ...s, channels: s.channels.map((c) => ({ ...c, token: c.token ? MASK : undefined })) }
 }
