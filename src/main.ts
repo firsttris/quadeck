@@ -31,6 +31,7 @@ import { SystemSsh } from './server/ssh/backend'
 import { SystemUnitEditor } from './server/systemd/editor'
 import { SystemTimers } from './server/timers/backend'
 import { selfUpdate } from './server/update'
+import { finishUpdate, systemIo } from './server/update-finish'
 import { SystemUsers } from './server/users/backend'
 import { setLangResolver } from './shared/i18n'
 import { HELPER_UNIT, WEB_UNIT } from './unit-file'
@@ -322,6 +323,10 @@ export async function main(argv: string[], opts: MainOptions) {
     case 'update':
       await selfUpdate(opts.version, argv.includes('--force'))
       return
+    case 'finish-update':
+      // Started by the self-update job only (scheduleRestart), from the previous binary, as root.
+      if (process.getuid?.() !== 0 || !argv[1] || !argv[2]) return process.exit(2)
+      return process.exit((await finishUpdate(argv[1], argv[2], systemIo(console.log))) ? 0 : 1)
     case 'help':
     case '--help':
     case '-h':

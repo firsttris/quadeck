@@ -342,7 +342,7 @@ async function execute(spec: JobSpec): Promise<number> {
       const blocked = selfUpdateBlocked(process.execPath)
       if (blocked) throw new Error(msg(m.packages_error_selfUpdateBlocked, { reason: blocked }))
       await installRelease(spec.version, out, process.execPath)
-      await scheduleRestart(out)
+      await scheduleRestart(spec.version, out)
       return 0
     }
     case 'images-update':

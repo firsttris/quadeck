@@ -236,9 +236,15 @@ sudo quadeck update
 ```
 
 Fetches the latest release from GitHub, compares versions, downloads the binary for this
-platform, verifies the SHA-256 checksum, replaces the binary atomically and restarts the services.
-`--force` reinstalls the same version. The install script does the same and additionally refreshes
-the unit files, so run it after a release that changed them (the release notes say so).
+platform, verifies the SHA-256 checksum, replaces the binary atomically, brings the two unit files up
+to date and restarts the services. `--force` reinstalls the same version.
+
+- **When the new version does not start** (it must answer within 90 seconds), Quadeck goes back to the
+  previous one by itself: the binary is kept as `/usr/local/bin/quadeck.previous`, and changed unit
+  files are restored. `journalctl -u 'quadeck-restart-*'` says what happened.
+- **Unit files you edited** are never overwritten; the update says so and leaves them. Put your own
+  settings in a drop-in instead (`systemctl edit quadeck.service`), or run the install script, which
+  writes both units anew.
 
 ## Behind a reverse proxy
 
@@ -274,7 +280,7 @@ themselves stay where they are.
 systemctl disable --now quadeck quadeck-helper
 rm /etc/systemd/system/quadeck.service /etc/systemd/system/quadeck-helper.service
 systemctl daemon-reload
-rm /usr/local/bin/quadeck
+rm /usr/local/bin/quadeck /usr/local/bin/quadeck.previous
 rm -r /var/lib/quadeck /var/lib/quadeck-helper /var/cache/quadeck /etc/quadeck   # data, histories, env
 userdel quadeck && groupdel quadeck
 ```

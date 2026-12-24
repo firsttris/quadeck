@@ -229,7 +229,7 @@ function QuadeckPanel({ rel }: { rel: ReturnType<typeof useData<SelfUpdateReport
   const { readonly } = useActions()
   const [confirm, setConfirm] = useState(false)
   const [waiting, setWaiting] = useState<{ job: string; from: string }>()
-  // No new version after two minutes: Quadeck could not restart itself (no systemd), say so.
+  // No new version for longer than the way back takes (update-finish.ts): it could not restart itself or went back, say so.
   const [noRestart, setNoRestart] = useState(false)
   const r = rel.data
   const busy = !!jobs.running || jobs.starting
@@ -239,7 +239,7 @@ function QuadeckPanel({ rel }: { rel: ReturnType<typeof useData<SelfUpdateReport
   useEffect(() => {
     if (!waiting) return
     let stop = false
-    const until = Date.now() + 120_000
+    const until = Date.now() + 200_000
     void (async () => {
       while (!stop) {
         if (Date.now() > until) {
