@@ -23,7 +23,7 @@ import { assertUnitName } from '../privileged/actions'
 import { installRelease, scheduleRestart, selfUpdateBlocked } from '../update'
 import { aurHelper, aurUser, runAurUpgrade } from './aur'
 import { dirUsage, systemCachePlans } from './cache'
-import { imageUpdates } from './images'
+import { imageUpdates, updateImage } from './images'
 import { detectProvider, type Step } from './providers'
 
 export const EXIT_MARKER = '::quadeck-exit '
@@ -351,9 +351,7 @@ async function execute(spec: JobSpec): Promise<number> {
     case 'image-update': {
       const item = (await imageUpdates()).find((i) => i.unit === spec.unit)
       if (!item) throw new Error(msg(m.packages_error_notAutoUpdate, { unit: spec.unit }))
-      const pulled = await exec(['podman', 'pull', '--', item.image])
-      if (pulled !== 0) return pulled
-      return exec(['systemctl', 'restart', '--', spec.unit])
+      return updateImage(item, { exec, capture, log: out, sleep: Bun.sleep })
     }
   }
 }
