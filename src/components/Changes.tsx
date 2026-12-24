@@ -62,8 +62,7 @@ export function Changes() {
                   {e.user}
                 </span>
                 <span className="min-w-[200px] grow basis-0">
-                  <span className="font-medium">{e.label}</span>
-                  {e.target && <span className="ml-2 font-mono text-[12px] text-muted [overflow-wrap:anywhere]">{e.target}</span>}
+                  <span className="font-medium">{e.label}</span> {e.target && <span className="ml-1 font-mono text-[12px] text-muted [overflow-wrap:anywhere]">{e.target}</span>}
                   {e.error && (
                     <span className="block text-bad-fg [overflow-wrap:anywhere]">
                       {m.changes_failed()}: {e.error}

@@ -21,5 +21,9 @@ test('services: search and sorting', async ({ page }) => {
 
   await page.getByRole('columnheader', { name: 'RAM' }).getByRole('button').click()
   await expect(page.getByRole('columnheader', { name: 'RAM' })).toHaveAttribute('aria-sort', 'descending')
-  await expect(rows.first()).toContainText('immich')
+  // the largest first; which one that is depends on what the specs before this one stopped or deleted
+  const memory = await rows.locator('td:nth-child(6)').allInnerTexts()
+  const mib = memory.filter((t) => /\d/.test(t)).map((t) => Number(t.replace(/[^\d,]/g, '').replace(',', '.')) * (/GiB/.test(t) ? 1024 : /KiB/.test(t) ? 1 / 1024 : 1))
+  expect(mib.length).toBeGreaterThan(3)
+  expect(mib).toEqual([...mib].sort((a, b) => b - a))
 })

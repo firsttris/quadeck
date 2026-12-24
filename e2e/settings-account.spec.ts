@@ -1,3 +1,5 @@
+// Runs after dashboard.spec.ts (password set there).
+
 import { expect, type Page, test } from '@playwright/test'
 
 const PASSWORD = 'e2e-password-123'
