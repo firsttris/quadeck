@@ -17,7 +17,7 @@ Worked off from top to bottom, one commit each.
 
 ### Everyday use
 
-- [ ] Services list: search field and sorting
+- [x] Services list: search field and sorting
 - [ ] Change the password in the app, list and end sessions
 - [ ] Log of changes: who did what and when
 - [ ] Suggest Quadeck's own data for the backup
