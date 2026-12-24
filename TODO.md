@@ -2,6 +2,43 @@
 
 Ideas that are not built yet, with what is known about them so far.
 
+## Review December 2026
+
+Worked off from top to bottom, one commit each.
+
+### Bugs and risks
+
+- [ ] Notifications widget shows the oldest instead of the newest five messages
+- [ ] Update notification is lost when its delivery fails once
+- [ ] Show open problems without a notification channel too
+- [ ] Update of a single container image: roll back when the new one does not run
+- [ ] Self-update: renew the systemd units, and a way back when the new version does not start
+- [ ] Warn on plain HTTP before a password is typed; HTTPS out of the box
+
+### Everyday use
+
+- [ ] Services list: search field and sorting
+- [ ] Change the password in the app, list and end sessions
+- [ ] Log of changes: who did what and when
+- [ ] Suggest Quadeck's own data for the backup
+- [ ] The dock covers content in app windows
+- [ ] Reverse proxy and notifications are hard to find
+- [ ] Light color theme
+
+### Faster and leaner
+
+- [ ] The power value sends the whole snapshot every 30 s
+- [ ] Collect less often while nobody is watching
+- [ ] Move the demo code out of `hub.ts`
+- [ ] Split the largest files (`backup/backend.ts`, `BackupClients.tsx`)
+
+### Reach
+
+- [ ] Demo image (see below)
+- [ ] Demo data that fits together (a Fedora host with pacman and Arch news)
+- [ ] `SECURITY.md` with a private way to report
+- [ ] Rootless Podman
+
 ## Container image on Docker Hub
 
 **Why:** people look for self-hosted apps on Docker Hub. Today Quadeck is only installed with
