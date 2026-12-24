@@ -4,10 +4,9 @@
 // This runs from the *previous* binary (kept next to the new one): it is known to start.
 
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { HELPER_UNIT, WEB_UNIT } from '../unit-file'
-import { config } from './config'
 import { type ExecResult, run } from './exec'
 
 const DEFAULT_BIN = '/usr/local/bin/quadeck'
@@ -48,12 +47,28 @@ export interface FinishIo {
   unitDir: string
 }
 
-export const systemIo = (log: (s: string) => void): FinishIo => ({
-  run,
+/** Where a web app with this environment (/proc/<pid>/environ) listens. */
+export function addressIn(environ: string): string {
+  const env = new Map(environ.split('\0').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]))
+  const host = env.get('QUADECK_HOST') || '0.0.0.0'
+  const h = host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host.includes(':') ? `[${host}]` : host
+  return `http://${h}:${env.get('QUADECK_PORT') || 8484}`
+}
+
+export const systemIo = (log: (s: string) => void, exec: FinishIo['run'] = run, proc = '/proc'): FinishIo => ({
+  run: exec,
+  // The address comes from the running service itself: this process sees neither the drop-ins of
+  // the unit nor, from a shell, /etc/quadeck/quadeck.env.
   health: async () => {
-    const { host, port } = config()
-    const h = host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host.includes(':') ? `[${host}]` : host
-    const r = await fetch(`http://${h}:${port}/api/health`, { signal: AbortSignal.timeout(5000) }).catch(() => undefined)
+    const pid = Number((await exec(['systemctl', 'show', '-p', 'MainPID', '--value', UNITS.web])).stdout)
+    if (!pid) return undefined
+    let address: string
+    try {
+      address = addressIn(readFileSync(join(proc, String(pid), 'environ'), 'utf8'))
+    } catch {
+      return undefined // just ended
+    }
+    const r = await fetch(`${address}/api/health`, { signal: AbortSignal.timeout(5000) }).catch(() => undefined)
     return r?.ok ? ((await r.json().catch(() => ({}))) as { version?: string }) : undefined
   },
   sleep: Bun.sleep,
@@ -78,6 +93,7 @@ export async function refreshUnits(target: string, io: FinishIo): Promise<string
     }
     copyFileSync(path, unitBackup(path))
     writeFileSync(`${path}.tmp`, wanted, { mode: 0o644 })
+    chmodSync(`${path}.tmp`, 0o644) // whatever the umask
     renameSync(`${path}.tmp`, path)
     changed.push(path)
     io.log(`Updated: ${path}`)
@@ -89,6 +105,8 @@ export async function refreshUnits(target: string, io: FinishIo): Promise<string
 /** How long the new version gets to answer (a Raspberry Pi with a large database takes its time). */
 export const START_WAIT_MS = 90_000
 const POLL_MS = 2000
+/** Without an answer to go by: this many polls in a row with the same running process. */
+const STEADY_POLLS = 8
 
 /** Restarts Quadeck; goes back to the previous version when `version` does not answer in time. False: went back. */
 export async function finishUpdate(target: string, version: string, io: FinishIo): Promise<boolean> {
@@ -101,12 +119,27 @@ export async function finishUpdate(target: string, version: string, io: FinishIo
     io.log('Quadeck is not running as a service: nothing to restart.')
     return true
   }
+  // If the version that runs now cannot be asked either (a firewall, an address of its own), silence
+  // says nothing about the new one: then it counts that the service stays up.
+  const web = units.includes(UNITS.web)
+  const asks = web && !!(await io.health())
   const restart = () => io.run(['systemctl', 'restart', ...units], { timeoutMs: START_WAIT_MS })
   const answers = async (wanted: (v?: string) => boolean) => {
+    let last = ''
+    let steady = 0
     for (let waited = 0; waited <= START_WAIT_MS; waited += POLL_MS) {
-      const h = units.includes(UNITS.web) ? await io.health() : {}
+      let up = true
+      if (asks) {
+        const h = await io.health()
+        up = !!h && wanted(h.version)
+      } else if (web) {
+        const state = (await io.run(['systemctl', 'show', '-p', 'ActiveState,NRestarts,MainPID', UNITS.web])).stdout
+        steady = /^ActiveState=active$/m.test(state) && state === last ? steady + 1 : 0
+        last = state
+        up = steady >= STEADY_POLLS
+      }
       const helper = !units.includes(UNITS.helper) || (await io.run(['systemctl', 'is-active', '--quiet', UNITS.helper])).code === 0
-      if (h && helper && (!units.includes(UNITS.web) || wanted(h.version))) return true
+      if (up && helper) return true
       await io.sleep(POLL_MS)
     }
     return false

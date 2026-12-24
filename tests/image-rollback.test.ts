@@ -52,6 +52,19 @@ describe('updateImage', () => {
       expect(s.log).toHaveLength(1)
     })
 
+  for (const [ended, ok] of [
+    ['success', true],
+    ['exit-code', false],
+  ] as const)
+    it(`a job that has already ended (${ended}) ${ok ? 'is fine' : 'failed'}`, async () => {
+      const { s, io } = host([])
+      const show = async (argv: string[]) => (argv[1] === 'show' ? { code: 0, stdout: `Type=notify\nActiveState=${ok ? 'inactive' : 'failed'}\nResult=${ended}\nNRestarts=0\n` } : io.capture(argv))
+      const done = updateImage(item, { ...io, capture: show })
+      if (ok) expect(await done).toBe(0)
+      else await expect(done).rejects.toThrow()
+      expect(s.commands.includes('podman tag')).toBe(!ok)
+    })
+
   it('says so when the previous image does not run either', async () => {
     const { io } = host(['new', 'old'])
     await expect(updateImage(item, io)).rejects.toThrow(/Weder/)

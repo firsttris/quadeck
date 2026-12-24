@@ -1,8 +1,9 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { type FinishIo, finishUpdate, isOwnUnit, previousBinary } from '~/server/update-finish'
+import { insideQuadeck } from '~/server/update'
+import { addressIn, type FinishIo, finishUpdate, isOwnUnit, previousBinary, systemIo } from '~/server/update-finish'
 import { HELPER_UNIT, WEB_UNIT } from '~/unit-file'
 
 const DEFAULT = '/usr/local/bin/quadeck'
@@ -61,6 +62,62 @@ describe('finishUpdate', () => {
     expect(h.log.join()).toMatch(/changed by hand/)
   })
 
+  it('asks the running service for its address, wherever it was set', async () => {
+    const h = host()
+    const proc = mkdtempSync(join(tmpdir(), 'qd-proc-'))
+    mkdirSync(join(proc, '4711'))
+    const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => Response.json({ version: '2.0.0' }) })
+    writeFileSync(join(proc, '4711/environ'), `PATH=/bin\0QUADECK_PORT=${server.port}\0QUADECK_HOST=0.0.0.0\0`)
+    const io: FinishIo = {
+      ...systemIo(
+        (l) => h.log.push(l),
+        async (argv) => (argv.includes('MainPID') ? { code: 0, stdout: '4711\n', stderr: '' } : h.io.run(argv)),
+        proc,
+      ),
+      sleep: async () => {},
+      unitDir: h.io.unitDir,
+    }
+    expect(await finishUpdate(h.bin, '2.0.0', io)).toBe(true)
+    expect(readFileSync(h.bin, 'utf8')).toBe('2.0.0')
+    server.stop(true)
+    expect(await io.health()).toBeUndefined()
+    expect(addressIn('QUADECK_HOST=fd00::1\0')).toBe('http://[fd00::1]:8484')
+  })
+
+  it('without an answer before the update, the service staying up is what counts', async () => {
+    const show = (state: () => string, h: ReturnType<typeof host>): FinishIo => ({
+      ...h.io,
+      health: async () => undefined,
+      run: async (argv, o) => (argv[1] === 'show' ? { code: 0, stdout: state(), stderr: '' } : h.io.run(argv, o)),
+    })
+    const good = host()
+    expect(
+      await finishUpdate(
+        good.bin,
+        '2.0.0',
+        show(() => 'ActiveState=active\nNRestarts=0\nMainPID=7\n', good),
+      ),
+    ).toBe(true)
+    const bad = host()
+    let n = 0
+    expect(
+      await finishUpdate(
+        bad.bin,
+        '2.0.0',
+        show(() => `ActiveState=active\nNRestarts=${n++}\nMainPID=7\n`, bad),
+      ),
+    ).toBe(false)
+    expect(readFileSync(bad.bin, 'utf8')).toBe('1.0.0')
+  })
+
+  it('unit files stay readable for everyone, whatever the umask', async () => {
+    const h = host()
+    const old = process.umask(0o077)
+    await finishUpdate(h.bin, '2.0.0', h.io)
+    process.umask(old)
+    expect(statSync(h.web).mode & 0o777).toBe(0o644)
+  })
+
   it('does not start a service that is stopped', async () => {
     const h = host({ active: false })
     expect(await finishUpdate(h.bin, '2.0.0', h.io)).toBe(true)
@@ -71,4 +128,15 @@ describe('finishUpdate', () => {
 it('knows its own units with another binary path', () => {
   expect(isOwnUnit(WEB_UNIT.replaceAll(DEFAULT, '/opt/q/quadeck'), '/opt/q/quadeck')).toBe(true)
   expect(isOwnUnit(`${HELPER_UNIT}\n`, DEFAULT)).toBe(false)
+})
+
+it('notices when it runs inside one of the services it restarts', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'qd-cg-')), 'cgroup')
+  const inside = (s: string) => {
+    writeFileSync(file, `0::${s}\n`)
+    return insideQuadeck(file)
+  }
+  expect(inside('/system.slice/quadeck-helper.service')).toBe(true)
+  expect(inside('/user.slice/user-1000.slice/session-3.scope')).toBe(false)
+  expect(inside('/system.slice/quadeck-restart-x.service')).toBe(false)
 })

@@ -56,10 +56,11 @@ describe('rootless Podman', () => {
     process.env.QUADECK_ROOTLESS_USERS = 'tristan,anna'
     const row = (id: string, name: string) => ({ Id: id.repeat(64), Names: [name], Image: 'i', State: 'exited', Status: 'Exited (0)' })
     const acted: unknown[] = []
+    let down = false
     const priv = {
       kind: 'helper',
       podmanGet: async (path: string, user?: string) => {
-        if (user === 'anna') throw new Error('no socket')
+        if (user === 'anna' || (user && down)) throw new Error('no socket')
         return path.includes('stats') ? { Stats: [] } : [row(user ? 'b' : 'a', 'web')]
       },
       podmanContainer: async (...a: unknown[]) => void acted.push(a),
@@ -69,6 +70,9 @@ describe('rootless Podman', () => {
     expect(list.map((c) => c.name)).toEqual(['web', 'web@tristan'])
     await source.containerAction('t', 'start', list[1]!)
     expect(acted).toEqual([['t', 'b'.repeat(64), 'start', { user: 'tristan' }]])
+    // a user who stops answering keeps the last list for now: no false all-clear
+    down = true
+    expect((await source.containers()).map((c) => c.name)).toEqual(['web', 'web@tristan'])
     delete process.env.QUADECK_ROOTLESS_USERS
   })
 })

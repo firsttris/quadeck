@@ -62,13 +62,17 @@ async function runningImage(unit: string, io: ImageUpdateIo): Promise<string | u
 
 /**
  * Active now, and still the same start after SETTLE_MS (a crash loop with Restart= counts restarts).
+ * One that has ended by itself without an error (a job on a timer) is fine too.
  * A oneshot job is done when the restart returns; its exit code was the answer.
  */
 async function staysUp(unit: string, io: ImageUpdateIo): Promise<boolean> {
-  const state = async () => (await io.capture(['systemctl', 'show', '-p', 'Type,ActiveState,NRestarts', '--', unit])).stdout
+  const state = async () => (await io.capture(['systemctl', 'show', '-p', 'Type,ActiveState,Result,NRestarts', '--', unit])).stdout
   const first = await state()
   if (/^Type=oneshot$/m.test(first)) return true
+  const done = (s: string) => /^ActiveState=inactive$/m.test(s) && /^Result=success$/m.test(s)
+  if (done(first)) return true
   if (!/^ActiveState=active$/m.test(first)) return false
   await io.sleep(SETTLE_MS)
-  return (await state()) === first
+  const then = await state()
+  return then === first || done(then)
 }

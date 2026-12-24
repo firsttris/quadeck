@@ -50,12 +50,14 @@ export interface HubSource {
   quadletBoot(unit: string, boot: boolean, listed: Unit | undefined): void
 }
 
+const KEEP_ROOTLESS_MS = 5 * 60_000
+
 export class LiveSource implements HubSource {
   readonly demo = false
   private systemCollector = new SystemCollector()
   private gpuCollector = new GpuCollector()
   private podman: PodmanCollector
-  private rootless: { user: string; podman: PodmanCollector; error?: string }[]
+  private rootless: { user: string; podman: PodmanCollector; error?: string; last?: { at: number; list: Container[] } }[]
   private unitCollector = new UnitCollector()
   private caddy = new CaddyProvider(config().caddyAdmin, config().caddyfile)
 
@@ -84,17 +86,21 @@ export class LiveSource implements HubSource {
     const [system, ...users] = await Promise.all([this.podman.collect(), ...this.rootless.map((r) => this.ofUser(r))])
     return [...system, ...users.flat()]
   }
-  /** One user's containers; without them (not logged in, socket off) the others are still right. */
+  /**
+   * One user's containers; without them (not logged in, socket off) the others are still right.
+   * The last list stays for a while, or a slow answer would look like every problem solved.
+   */
   private async ofUser(r: (typeof this.rootless)[number]) {
     try {
       const list = await r.podman.collect()
       r.error = undefined
-      return list.map((c) => asRootless(c, r.user))
+      r.last = { at: Date.now(), list: list.map((c) => asRootless(c, r.user)) }
+      return r.last.list
     } catch (e) {
       const error = localize((e as Error).message, 'en')
       if (error !== r.error) console.warn(`[quadeck] rootless Podman of ${r.user}: ${error}`)
       r.error = error
-      return []
+      return r.last && Date.now() - r.last.at < KEEP_ROOTLESS_MS ? r.last.list : []
     }
   }
   units() {

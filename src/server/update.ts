@@ -2,7 +2,7 @@
 // Downloads the release binary for this platform from GitHub Releases, verifies its SHA-256
 // against SHA256SUMS, swaps it in atomically and restarts the systemd units.
 
-import { chmodSync, copyFileSync, existsSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import type { SelfUpdateReport } from '~/shared/packages'
 import { config } from './config'
@@ -223,6 +223,15 @@ export async function scheduleRestart(version: string, log: (s: string) => void,
   return true
 }
 
+/** Whether this process belongs to one of Quadeck's services (its control group), so a restart ends it. */
+export function insideQuadeck(cgroup = '/proc/self/cgroup'): boolean {
+  try {
+    return /\/quadeck(-helper)?\.service(\/|$)/m.test(readFileSync(cgroup, 'utf8'))
+  } catch {
+    return false
+  }
+}
+
 export async function selfUpdate(current: string, force = false) {
   const rel = await latestRelease()
   if (!force && !newer(rel.version, current)) {
@@ -232,6 +241,11 @@ export async function selfUpdate(current: string, force = false) {
   await installRelease(rel.version, console.log)
   if (!Bun.which('systemctl')) {
     console.log('Please restart Quadeck to run the new version.')
+    return
+  }
+  // In Quadeck's own terminal this process ends with the helper: a unit of its own does the rest.
+  if (insideQuadeck()) {
+    await scheduleRestart(rel.version, console.log)
     return
   }
   if (!(await finishUpdate(process.execPath, rel.version, systemIo(console.log)))) process.exitCode = 1
