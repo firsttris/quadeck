@@ -45,6 +45,7 @@ import { ptySpawner, TerminalManager } from '../terminal/sessions'
 import type { TimersBackend } from '../timers/backend'
 import type { UsersBackend } from '../users/backend'
 import { assertContainerId, assertPodmanRead, assertUnitName, type Privileged, type UnitAction } from './actions'
+import { ChangeLog } from './changes'
 import type { Gate } from './gate'
 
 const METHOD: Record<UnitAction, string> = { start: 'StartUnit', stop: 'StopUnit', restart: 'RestartUnit' }
@@ -78,6 +79,7 @@ export class LocalPrivileged implements Privileged {
     private backup: BackupBackend,
     private power: PowerBackend,
     private space: SpaceBackend,
+    readonly changeLog = new ChangeLog(),
   ) {}
 
   /** Shells and `podman exec` in pseudo terminals; the demo gets a pretend shell, never a real one. */
@@ -89,6 +91,10 @@ export class LocalPrivileged implements Privileged {
       this.terminalManager = t
     }
     return this.terminalManager
+  }
+
+  async changes() {
+    return this.changeLog.list()
   }
 
   async info() {

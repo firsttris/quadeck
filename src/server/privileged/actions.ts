@@ -12,6 +12,7 @@ import type { AgentKind, AgentReply, ClientInventory } from '~/shared/backup-age
 import type { ClientLink, ClientPlan } from '~/shared/backup-client'
 import type { BootEntryChange, BootState } from '~/shared/boot'
 import type { CaddyChange, CaddyResult, CaddyState } from '~/shared/caddy'
+import type { ChangeEntry } from '~/shared/changes'
 import type { ConfigAction, ConfigFileInfo } from '~/shared/configfiles'
 import type { TextFile } from '~/shared/files'
 import type { FstabChange, FstabState } from '~/shared/fstab'
@@ -70,6 +71,8 @@ export interface Privileged
     PowerAdmin {
   readonly kind: 'local' | 'helper'
   info(): Promise<UnlockInfo>
+  /** The log of changes, the newest first. */
+  changes(): Promise<ChangeEntry[]>
   unlock(user: string, password: string): Promise<{ token: string; expiresAt: number }>
   lock(token: string | undefined): Promise<void>
   unlockedUntil(token: string | undefined): Promise<number | null>

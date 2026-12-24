@@ -21,6 +21,7 @@ import { runJobCommand } from './server/packages/job'
 import { selfArgv } from './server/packages/jobs'
 import { SystemMaintenance } from './server/packages/maintenance'
 import { createGate } from './server/privileged'
+import { logged } from './server/privileged/changes'
 import { serveHelper } from './server/privileged/helper-server'
 import { LocalPrivileged } from './server/privileged/local'
 import { SystemPodmanAdmin } from './server/quadlets/backend'
@@ -282,26 +283,28 @@ export async function main(argv: string[], opts: MainOptions) {
       const podman = new SystemPodmanAdmin()
       serveHelper(
         config().helperSocket,
-        new LocalPrivileged(
-          createGate(true),
-          config().podmanSocket,
-          new SystemMaintenance(),
-          podman,
-          new SystemShares(),
-          new SystemSsh(),
-          new SystemSmart(),
-          new SystemFiles(),
-          new SystemTimers(),
-          new SystemUnitEditor(),
-          new SystemNetwork(),
-          new FstabManager(new SystemFstabHost()),
-          new SystemBoot(),
-          new SystemUsers(),
-          new SystemHardware(),
-          new CaddyManager(new SystemCaddyHost()),
-          new SystemBackup({ self: selfArgv(), quadlets: quadletContents(podman) }),
-          new SystemPower(),
-          new SpaceScanner(new SystemSpaceHost(), spaceDir()),
+        logged(
+          new LocalPrivileged(
+            createGate(true),
+            config().podmanSocket,
+            new SystemMaintenance(),
+            podman,
+            new SystemShares(),
+            new SystemSsh(),
+            new SystemSmart(),
+            new SystemFiles(),
+            new SystemTimers(),
+            new SystemUnitEditor(),
+            new SystemNetwork(),
+            new FstabManager(new SystemFstabHost()),
+            new SystemBoot(),
+            new SystemUsers(),
+            new SystemHardware(),
+            new CaddyManager(new SystemCaddyHost()),
+            new SystemBackup({ self: selfArgv(), quadlets: quadletContents(podman) }),
+            new SystemPower(),
+            new SpaceScanner(new SystemSpaceHost(), spaceDir()),
+          ),
         ),
       )
       return

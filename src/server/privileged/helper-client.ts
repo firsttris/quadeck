@@ -5,6 +5,7 @@ import type { AgentKind, AgentReply, ClientInventory } from '~/shared/backup-age
 import type { ClientLink, ClientPlan } from '~/shared/backup-client'
 import type { BootEntryChange, BootEntryFile, BootState, EntryProblem } from '~/shared/boot'
 import type { CaddyChange, CaddyResult, CaddyState, LocalCa } from '~/shared/caddy'
+import type { ChangeEntry } from '~/shared/changes'
 import type { ConfigAction, ConfigFileInfo } from '~/shared/configfiles'
 import type { ScanResult } from '~/shared/devices'
 import type { PowerSample } from '~/shared/energy'
@@ -115,6 +116,10 @@ export class HelperClient implements Privileged {
   }
   startJob(token: string | undefined, spec: JobSpec) {
     return this.call<JobInfo>('POST', '/jobs/start', { token, spec }, 120_000)
+  }
+
+  async changes() {
+    return (await this.call<{ data: ChangeEntry[] }>('POST', '/changes', {})).data
   }
 
   async quadlets() {

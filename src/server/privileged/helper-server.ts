@@ -39,6 +39,7 @@ const action = (v: unknown): UnitAction => {
 
 export const HELPER_ROUTES: Record<string, Handler> = {
   '/info': (_b, p) => p.info(),
+  '/changes': async (_b, p) => ({ data: await p.changes() }),
   '/unlock': (b, p) => p.unlock(str(b.user) ?? 'root', str(b.password) ?? ''),
   '/lock': async (b, p) => {
     await p.lock(str(b.token))
