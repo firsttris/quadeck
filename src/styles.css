@@ -476,6 +476,11 @@
     padding: 9px 11px;
     border-radius: 22px;
     transform: translateX(-50%);
+    transition: transform 0.22s ease-out;
+  }
+  /* out of the way while scrolling down in an app (Dock.tsx); the keyboard brings it back */
+  .dock-away:not(:focus-within) {
+    transform: translate(-50%, calc(100% + 20px + env(safe-area-inset-bottom, 0px)));
   }
   .dock-group {
     display: flex;

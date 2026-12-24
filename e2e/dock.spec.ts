@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test'
+
+test('in an app the dock makes room while scrolling down and comes back', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 })
+  await page.goto('/login')
+  await page.getByLabel('Passwort').fill('e2e-password-123')
+  await page.getByRole('button', { name: 'Anmelden' }).click()
+  await expect(page).toHaveURL('/')
+  await page.goto('/units')
+  await expect(page.getByTestId('unit-row').first()).toBeVisible()
+  const dock = page.getByRole('navigation', { name: 'Dock' })
+  await page.mouse.move(600, 300)
+  await expect(dock).toBeInViewport()
+  await page.mouse.wheel(0, 200)
+  await expect(dock).not.toBeInViewport()
+  await page.mouse.wheel(0, -60)
+  await expect(dock).toBeInViewport()
+  await page.mouse.wheel(0, 200)
+  await expect(dock).not.toBeInViewport()
+  await page.mouse.move(600, 595)
+  await expect(dock).toBeInViewport()
+  await page.mouse.move(600, 300)
+  await page.mouse.wheel(0, 20_000) // the end of the page
+  await expect(dock).toBeInViewport()
+})
