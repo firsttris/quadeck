@@ -77,9 +77,11 @@ server: without a connection the app shows the browser's error page.
 | **Disks** | | SMART verdicts, history, self-tests; which folders use the space; mounting disks via `/etc/fstab` |
 | **Backups** | | restic backups of the server and of clients |
 | **Updates** | | updates and installed packages |
-| **Network** | | interfaces, devices, ports, firewall, reverse proxy (Caddyfile), speed test |
+| **Network** | Network | interfaces, devices, ports, firewall, speed test |
+| | Reverse proxy | the domains in the Caddyfile |
 | **Terminal** | | a shell on the server |
-| **Settings** | General | appearance, notifications, plugins, account |
+| **Settings** | General | appearance, plugins, account (password, passkeys, sessions), log of changes |
+| | Notifications | what to report, and where to: mail, ntfy, Telegram, webhook … |
 | | Access | users (accounts, groups, passwords, Samba, keys) and SSH (keys, hardening, logins) |
 | | Hardware | CPU, memory, GPUs, USB, sensors, PCIe/SATA links, power, boot and restart |
 

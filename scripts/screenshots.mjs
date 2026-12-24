@@ -119,7 +119,7 @@ await client.screenshot({ path: `${OUT}/screenshot-client-wizard.png` })
 console.log('shot', 'client-wizard')
 await p.keyboard.press('Escape')
 await p.setViewportSize({ width: 1440, height: 900 })
-await p.goto(`${base}/network?tab=proxy`)
+await p.goto(`${base}/proxy`)
 await shot('proxy')
 // Speed test: one internet run (the demo answers in a few seconds), the seeded graph below.
 await p.goto(`${base}/network?tab=speed`)

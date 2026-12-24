@@ -5,7 +5,22 @@ import { m } from '~/paraglide/messages'
 import type { Snapshot } from '~/shared/types'
 
 export type AppId = 'files' | 'units' | 'disks' | 'backups' | 'system' | 'network' | 'terminal' | 'settings'
-export type AppPage = '/files' | '/shares' | '/units' | '/podman' | '/journal' | '/disks' | '/backups' | '/system' | '/network' | '/terminal' | '/settings' | '/users' | '/hardware'
+export type AppPage =
+  | '/files'
+  | '/shares'
+  | '/units'
+  | '/podman'
+  | '/journal'
+  | '/disks'
+  | '/backups'
+  | '/system'
+  | '/network'
+  | '/proxy'
+  | '/terminal'
+  | '/settings'
+  | '/notifications'
+  | '/users'
+  | '/hardware'
 
 export interface AppSection {
   to: AppPage
@@ -48,7 +63,14 @@ export const APP_GROUPS: App[][] = [
     single('disks', '/disks', () => m.shell_nav_disks()),
     single('backups', '/backups', () => m.shell_nav_backups()),
     single('system', '/system', () => m.shell_nav_system()),
-    single('network', '/network', () => m.shell_nav_network()),
+    {
+      id: 'network',
+      label: () => m.shell_nav_network(),
+      sections: [
+        { to: '/network', label: () => m.shell_nav_network() },
+        { to: '/proxy', label: () => m.proxy_title() },
+      ],
+    },
   ],
   [
     single('terminal', '/terminal', () => m.shell_nav_terminal()),
@@ -56,7 +78,8 @@ export const APP_GROUPS: App[][] = [
       id: 'settings',
       label: () => m.shell_nav_settings(),
       sections: [
-        { to: '/settings', label: () => m.shell_nav_general(), also: ['/notifications'] },
+        { to: '/settings', label: () => m.shell_nav_general() },
+        { to: '/notifications', label: () => m.settings_tab_notifications() },
         { to: '/users', label: () => m.shell_nav_access(), also: ['/ssh'] },
         { to: '/hardware', label: () => m.shell_nav_host() },
       ],

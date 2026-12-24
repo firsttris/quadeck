@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
-import { SettingsTabs } from '~/components/AreaTabs'
 import { BusyButton, Spinner } from '~/components/Busy'
 import { ConfirmDialog, Modal } from '~/components/Modal'
 import { Pill, type Tone } from '~/components/Status'
@@ -87,7 +86,6 @@ function NotificationsPage() {
   return (
     <>
       <h1 className="sr-only">{m.settings_title()}</h1>
-      <SettingsTabs current="notifications" />
       {error && <p className="m-0 text-[13px] text-warn-fg">{error}</p>}
       {!state && !error && <p className="m-0 text-muted">{m.notifications_loading()}</p>}
       {s && state && (

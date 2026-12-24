@@ -22,6 +22,7 @@ import { Route as AppJournalRouteImport } from './routes/_app/journal'
 import { Route as AppNetworkRouteImport } from './routes/_app/network'
 import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
 import { Route as AppPodmanRouteImport } from './routes/_app/podman'
+import { Route as AppProxyRouteImport } from './routes/_app/proxy'
 import { Route as AppQuadletsRouteImport } from './routes/_app/quadlets'
 import { Route as AppServicesRouteImport } from './routes/_app/services'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -176,6 +177,11 @@ const AppNotificationsRoute = AppNotificationsRouteImport.update({
 const AppPodmanRoute = AppPodmanRouteImport.update({
   id: '/podman',
   path: '/podman',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProxyRoute = AppProxyRouteImport.update({
+  id: '/proxy',
+  path: '/proxy',
   getParentRoute: () => AppRoute,
 } as any)
 const AppQuadletsRoute = AppQuadletsRouteImport.update({
@@ -647,6 +653,7 @@ export interface FileRoutesByFullPath {
   '/network': typeof AppNetworkRoute
   '/notifications': typeof AppNotificationsRoute
   '/podman': typeof AppPodmanRoute
+  '/proxy': typeof AppProxyRoute
   '/quadlets': typeof AppQuadletsRoute
   '/services': typeof AppServicesRoute
   '/settings': typeof AppSettingsRoute
@@ -751,6 +758,7 @@ export interface FileRoutesByTo {
   '/network': typeof AppNetworkRoute
   '/notifications': typeof AppNotificationsRoute
   '/podman': typeof AppPodmanRoute
+  '/proxy': typeof AppProxyRoute
   '/quadlets': typeof AppQuadletsRoute
   '/services': typeof AppServicesRoute
   '/settings': typeof AppSettingsRoute
@@ -858,6 +866,7 @@ export interface FileRoutesById {
   '/_app/network': typeof AppNetworkRoute
   '/_app/notifications': typeof AppNotificationsRoute
   '/_app/podman': typeof AppPodmanRoute
+  '/_app/proxy': typeof AppProxyRoute
   '/_app/quadlets': typeof AppQuadletsRoute
   '/_app/services': typeof AppServicesRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -966,6 +975,7 @@ export interface FileRouteTypes {
     | '/network'
     | '/notifications'
     | '/podman'
+    | '/proxy'
     | '/quadlets'
     | '/services'
     | '/settings'
@@ -1070,6 +1080,7 @@ export interface FileRouteTypes {
     | '/network'
     | '/notifications'
     | '/podman'
+    | '/proxy'
     | '/quadlets'
     | '/services'
     | '/settings'
@@ -1176,6 +1187,7 @@ export interface FileRouteTypes {
     | '/_app/network'
     | '/_app/notifications'
     | '/_app/podman'
+    | '/_app/proxy'
     | '/_app/quadlets'
     | '/_app/services'
     | '/_app/settings'
@@ -1445,6 +1457,13 @@ declare module '@tanstack/react-router' {
       path: '/podman'
       fullPath: '/podman'
       preLoaderRoute: typeof AppPodmanRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/proxy': {
+      id: '/_app/proxy'
+      path: '/proxy'
+      fullPath: '/proxy'
+      preLoaderRoute: typeof AppProxyRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/quadlets': {
@@ -2096,6 +2115,7 @@ interface AppRouteChildren {
   AppNetworkRoute: typeof AppNetworkRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppPodmanRoute: typeof AppPodmanRoute
+  AppProxyRoute: typeof AppProxyRoute
   AppQuadletsRoute: typeof AppQuadletsRoute
   AppServicesRoute: typeof AppServicesRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -2119,6 +2139,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppNetworkRoute: AppNetworkRoute,
   AppNotificationsRoute: AppNotificationsRoute,
   AppPodmanRoute: AppPodmanRoute,
+  AppProxyRoute: AppProxyRoute,
   AppQuadletsRoute: AppQuadletsRoute,
   AppServicesRoute: AppServicesRoute,
   AppSettingsRoute: AppSettingsRoute,

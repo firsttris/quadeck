@@ -20,7 +20,8 @@ async function save(page: Page) {
 
 test('reverse proxy: find the Caddyfile, add, edit and delete domains, refuse a broken file', async ({ page }) => {
   await login(page)
-  await page.goto('/network?tab=proxy')
+  await page.goto('/network?tab=proxy') // the address it had before
+  await expect(page).toHaveURL('/proxy')
   const tab = page.getByRole('region', { name: 'Reverse Proxy' })
   await expect(tab.getByTestId('caddy-source')).toContainText('/etc/caddy/Caddyfile')
   await expect(tab.getByTestId('caddy-source')).toContainText('aus caddy.container (im Container /etc/caddy/Caddyfile)')
