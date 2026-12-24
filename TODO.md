@@ -29,7 +29,7 @@ Worked off from top to bottom, one commit each.
 
 - [ ] The power value sends the whole snapshot every 30 s
 - [ ] Collect less often while nobody is watching
-- [ ] Move the demo code out of `hub.ts`
+- [x] Move the demo code out of `hub.ts`
 - [ ] Split the largest files (`backup/backend.ts`, `BackupClients.tsx`)
 
 ### Reach
