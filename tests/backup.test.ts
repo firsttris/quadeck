@@ -271,6 +271,17 @@ describe('the setup wizard', () => {
     expect(at(nextBackupRun({ every: 'weekly', time: '02:00' }, wed))).toEqual([0, 11, 2, 0])
   })
 
+  it("Quadeck's own data is suggested once", () => {
+    const own = ['/var/lib/quadeck', '/var/lib/quadeck-helper']
+    expect(suggestBackup([], own).paths.map((p) => [p.path, p.from, p.checked])).toEqual([
+      ['/etc', 'System', true],
+      [own[0], 'Quadeck', true],
+      [own[1], 'Quadeck', true],
+    ])
+    const mounted = suggestBackup([{ name: 'x.container', content: '[Container]\nImage=x\nVolume=/var/lib/quadeck:/d\n' }], own)
+    expect(mounted.paths.filter((p) => p.path === own[0])).toHaveLength(1)
+  })
+
   it('broad folders, folders of other containers and media are not preselected', () => {
     const s = suggestBackup([
       { name: 'dc.container', content: '[Container]\nImage=doublecommander\nVolume=/mnt:/mnt\nVolume=/home/tristan:/home\n' },

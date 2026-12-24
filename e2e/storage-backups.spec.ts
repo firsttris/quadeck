@@ -204,6 +204,10 @@ test('backups: switch off, the target first, then the plan; the notification rul
   await pick.getByRole('button', { name: 'config', exact: true }).click()
   await pick.getByRole('button', { name: 'Hinzufügen' }).click()
   await expect(plan.getByRole('list', { name: 'Was', exact: true })).toContainText('/srv/jellyfin/config')
+  // Quadeck's own data is offered while it is not in the plan
+  await plan.getByRole('button', { name: 'Quadeck mitsichern' }).click()
+  await expect(plan.getByRole('list', { name: 'Was', exact: true })).toContainText('/var/lib/quadeck-helper')
+  await expect(plan.getByTestId('backup-own')).toHaveCount(0)
   await plan.getByRole('tab', { name: 'Wann' }).click()
   await expect(plan.getByRole('radio', { name: '1 Jahr (empfohlen)' })).toHaveAttribute('aria-checked', 'true')
   await expect(plan.getByTestId('retention-reach')).toContainText('bis zu 11 Monate')

@@ -322,6 +322,9 @@ export function agentReply(c: BackupClient, kind: AgentKind, body: string, appen
 
 const NO_REPO = /Is there a repository|does not exist|no such file or directory|unable to open config|NoSuchBucket|NoSuchKey|404/i
 
+/** Quadeck's own data: desktop, settings, users of the app (web app) and the histories of files and changes (helper). */
+const OWN_DATA = ['/var/lib/quadeck', '/var/lib/quadeck-helper']
+
 export class SystemBackup implements BackupBackend {
   readonly dir: string
   private unitDir: string
@@ -446,7 +449,10 @@ export class SystemBackup implements BackupBackend {
   }
 
   async backupSuggest() {
-    return suggestBackup(await this.quadlets())
+    return suggestBackup(
+      await this.quadlets(),
+      OWN_DATA.filter((d) => existsSync(d)),
+    )
   }
 
   /** `volume:<name>` → its directory on the host. */
@@ -1170,7 +1176,7 @@ export class FixtureBackup implements BackupBackend {
   }
 
   async backupSuggest() {
-    return suggestBackup(await this.quadlets())
+    return suggestBackup(await this.quadlets(), OWN_DATA)
   }
 
   async backupSizes(paths: string[], excludes: string[]): Promise<BackupSizes> {

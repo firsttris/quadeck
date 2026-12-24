@@ -20,7 +20,7 @@ Worked off from top to bottom, one commit each.
 - [x] Services list: search field and sorting
 - [x] Change the password in the app, list and end sessions
 - [x] Log of changes: who did what and when
-- [ ] Suggest Quadeck's own data for the backup
+- [x] Suggest Quadeck's own data for the backup
 - [ ] The dock covers content in app windows
 - [ ] Reverse proxy and notifications are hard to find
 - [ ] Light color theme

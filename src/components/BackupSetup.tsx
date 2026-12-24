@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { pickMsg } from '~/i18n'
 import { api } from '~/lib/api'
 import { kindLabel, presetLabel } from '~/lib/backup-labels'
@@ -8,6 +8,7 @@ import {
   type BackupPlan,
   type BackupSizes,
   type BackupState,
+  type BackupSuggestion,
   backupActive,
   backupPathProblem,
   defaultPlan,
@@ -64,6 +65,15 @@ export function BackupSetup({ state, tab: first = 'what', onClose, onSaved }: { 
   // The first folders of a plan that had none: the first backup can start right away.
   const firstFolders = !!state.plan && !backupActive(state.plan) && backupActive(plan)
   const [startNow, setStartNow] = useState(true)
+
+  // Quadeck's own data is easily forgotten; offered while no chosen folder holds it.
+  const [own, setOwn] = useState<string[]>([])
+  useEffect(() => {
+    api<BackupSuggestion>('/api/backup?suggest', { method: 'GET' })
+      .then((s) => setOwn(s.paths.filter((p) => p.from === 'Quadeck').map((p) => p.path)))
+      .catch(() => {})
+  }, [])
+  const ownMissing = own.filter((d) => !plan.paths.some((p) => p === '/' || d === p || d.startsWith(`${p}/`)))
 
   const set = (p: Partial<BackupPlan>) => setPlan({ ...plan, ...p })
   const toggle = <T,>(list: T[], v: T, on: boolean) => (on ? [...list.filter((x) => x !== v), v] : list.filter((x) => x !== v))
@@ -245,6 +255,14 @@ export function BackupSetup({ state, tab: first = 'what', onClose, onSaved }: { 
                   )
                 })}
               </ul>
+              {ownMissing.length > 0 && (
+                <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-muted" data-testid="backup-own">
+                  <span className="min-w-[220px] grow basis-0">{m.backup_setup_own()}</span>
+                  <button type="button" className="btn sm" onClick={() => set({ paths: [...plan.paths, ...ownMissing] })}>
+                    {m.backup_setup_addOwn()}
+                  </button>
+                </p>
+              )}
             </Section>
 
             <Section
