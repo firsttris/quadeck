@@ -9,7 +9,7 @@ import { HttpError } from '~/server/auth'
 import { type BackupClient, type BackupPlan, backupActive, CLIENT_NAME, clientConnected, clientOnline, defaultPlan, holdsRepo, parseBackupPlan, parseSecrets, REPO_SECRETS } from '~/shared/backup'
 import { type ClientPlan, parseClientPlan } from '~/shared/backup-client'
 import { localize, localizeDeep } from '~/shared/i18n'
-import type { BackupBackend } from './backend'
+import type { BackupBackend } from './contract'
 
 export interface BackupCliDeps {
   backup: BackupBackend & { runBackup?: () => Promise<{ status: string }>; runCheck?: () => Promise<{ status: string }> }

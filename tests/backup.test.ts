@@ -2,7 +2,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { accessPassword, clientRepoStatus, LinkStore, parseEnvFile, SystemBackup } from '~/server/backup/backend'
+import { SystemBackup } from '~/server/backup/backend'
+import { parseEnvFile } from '~/server/backup/files'
+import { accessPassword, LinkStore } from '~/server/backup/links'
+import { clientRepoStatus } from '~/server/backup/target'
 import { run } from '~/server/exec'
 import { parseJobSpec } from '~/server/packages/job'
 import {

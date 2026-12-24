@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { verifyPassword } from '../auth'
-import { FixtureBackup, quadletContents, SystemBackup } from '../backup/backend'
+import { quadletContents, SystemBackup } from '../backup/backend'
+import { FixtureBackup } from '../backup/demo'
 import { FixtureBoot, SystemBoot } from '../boot/backend'
 import { CaddyManager, FixtureCaddyHost, SystemCaddyHost } from '../caddy/backend'
 import { config } from '../config'
