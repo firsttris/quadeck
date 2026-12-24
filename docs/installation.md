@@ -184,6 +184,8 @@ Put them in `/etc/quadeck/quadeck.env`, one `KEY=value` per line, then
 | Variable | Default | Meaning |
 |---|---|---|
 | `QUADECK_HOST` / `QUADECK_PORT` | `0.0.0.0` / `8484` | address and port |
+| `QUADECK_HTTPS_PORT` | `8485` | the same app over HTTPS, `off` switches it off (see [HTTPS](#https)) |
+| `QUADECK_TLS_CERT` / `QUADECK_TLS_KEY` | – | own certificate and key (PEM, readable by the `quadeck` user) for that port |
 | `QUADECK_DATA_DIR` | `/var/lib/quadeck` | SQLite database, icon cache, setup token |
 | `QUADECK_READONLY` | `false` | no changes to the server at all (units, packages, files, …); dashboard layout and links stay editable |
 | `QUADECK_PODMAN_SOCKET` | `/run/podman/podman.sock` | Podman API |
@@ -245,6 +247,19 @@ to date and restarts the services. `--force` reinstalls the same version.
 - **Unit files you edited** are never overwritten; the update says so and leaves them. Put your own
   settings in a drop-in instead (`systemctl edit quadeck.service`), or run the install script, which
   writes both units anew.
+
+## HTTPS
+
+Quadeck answers on two ports: plain HTTP on 8484 and HTTPS on **8485**, `https://<host>:8485`. For HTTPS it
+makes its own certificate on the first start. Nobody vouches for that certificate, so the browser warns once
+per device; the connection is encrypted all the same. To be sure it is your server, compare the SHA-256
+fingerprint in the browser's certificate details with the one in `journalctl -u quadeck`.
+
+Over plain HTTP the login, the first setup and the unlock say that the password can be read on the network and
+link to the encrypted address. If a firewall runs on the server, port 8485 has to be open like 8484.
+
+Without the warning, and with passkeys: a [reverse proxy](#behind-a-reverse-proxy) with a certificate your
+devices trust, or your own files in `QUADECK_TLS_CERT` and `QUADECK_TLS_KEY`.
 
 ## Behind a reverse proxy
 

@@ -5,6 +5,7 @@
     "": {
       "name": "quadeck",
       "dependencies": {
+        "@peculiar/x509": "^2.2.0",
         "@simplewebauthn/browser": "^14.0.0",
         "@simplewebauthn/server": "^14.0.0",
         "@tanstack/react-router": "^1.170.41",

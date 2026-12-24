@@ -54,6 +54,15 @@ as root in one process (installations from before the helper).
 - Logout ends this session; setting a new password (`quadeck passwd`, then `/setup`) ends every
   session. Open live streams of an ended session close within 15 seconds.
 
+## Encryption on the network
+
+The unlock password is the one of a Linux administrator, so it should not cross the network in the clear.
+Quadeck also serves HTTPS, on port 8485 with its own certificate
+(see [HTTPS](installation.md#https)); pages that ask for a password over plain HTTP say so and link to it.
+A reverse proxy with a trusted certificate does the same without the browser's warning. The web app passes the
+unlock password on to the helper: someone who has taken over the web app cannot act without it, but could
+read one typed in afterwards.
+
 ## Requests
 
 - Every write request must come from Quadeck's own origin and carry the session's CSRF token.

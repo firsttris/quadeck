@@ -13,7 +13,7 @@ Worked off from top to bottom, one commit each.
 - [x] Show open problems without a notification channel too
 - [x] Update of a single container image: roll back when the new one does not run
 - [x] Self-update: renew the systemd units, and a way back when the new version does not start
-- [ ] Warn on plain HTTP before a password is typed; HTTPS out of the box
+- [x] Warn on plain HTTP before a password is typed; HTTPS out of the box
 
 ### Everyday use
 

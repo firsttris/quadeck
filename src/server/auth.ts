@@ -17,6 +17,11 @@ import { db, schema } from './db'
 import { deleteSetting, getSetting, setSetting } from './settings'
 
 export const SESSION_COOKIE = 'qd_session'
+/**
+ * Its name over HTTPS. Cookies do not know ports: with one name, a login on https://nas:8485 would
+ * leave a Secure cookie that a login on http://nas:8484 may not replace, and that one would loop.
+ */
+export const SECURE_COOKIE = 'qd_session_s'
 const SESSION_TTL_MS = 7 * 24 * 3600 * 1000
 const PASSWORD_KEY = 'auth.password_hash'
 
@@ -143,19 +148,28 @@ export function parseCookies(header: string | null): Record<string, string> {
 }
 
 export function getSession(request: Request): Session | undefined {
-  const token = parseCookies(request.headers.get('cookie'))[SESSION_COOKIE]
-  if (!token) return undefined
-  const row = db()
-    .select()
-    .from(schema.sessions)
-    .where(and(eq(schema.sessions.id, sha256(token)), gt(schema.sessions.expiresAt, Date.now())))
-    .get()
-  return row ? { id: row.id, csrf: row.csrf, expiresAt: row.expiresAt } : undefined
+  const cookies = parseCookies(request.headers.get('cookie'))
+  for (const token of [cookies[SECURE_COOKIE], cookies[SESSION_COOKIE]]) {
+    if (!token) continue
+    const row = db()
+      .select()
+      .from(schema.sessions)
+      .where(and(eq(schema.sessions.id, sha256(token)), gt(schema.sessions.expiresAt, Date.now())))
+      .get()
+    if (row) return { id: row.id, csrf: row.csrf, expiresAt: row.expiresAt }
+  }
+  return undefined
 }
 
 export function destroySession(request: Request) {
-  const s = getSession(request)
-  if (s) db().delete(schema.sessions).where(eq(schema.sessions.id, s.id)).run()
+  // both, so that the other cookie does not log the browser straight in again
+  const cookies = parseCookies(request.headers.get('cookie'))
+  for (const token of [cookies[SECURE_COOKIE], cookies[SESSION_COOKIE]])
+    if (token)
+      db()
+        .delete(schema.sessions)
+        .where(eq(schema.sessions.id, sha256(token)))
+        .run()
 }
 
 export function isHttps(request: Request) {
@@ -163,7 +177,8 @@ export function isHttps(request: Request) {
 }
 
 export function sessionCookie(request: Request, token: string, maxAgeSec = SESSION_TTL_MS / 1000) {
-  return [`${SESSION_COOKIE}=${token}`, 'Path=/', 'HttpOnly', 'SameSite=Strict', `Max-Age=${Math.floor(maxAgeSec)}`, ...(isHttps(request) ? ['Secure'] : [])].join('; ')
+  const https = isHttps(request)
+  return [`${https ? SECURE_COOKIE : SESSION_COOKIE}=${token}`, 'Path=/', 'HttpOnly', 'SameSite=Strict', `Max-Age=${Math.floor(maxAgeSec)}`, ...(https ? ['Secure'] : [])].join('; ')
 }
 
 export function clearedSessionCookie(request: Request) {

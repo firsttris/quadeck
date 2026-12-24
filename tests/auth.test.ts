@@ -90,6 +90,11 @@ describe('setup, password and sessions', () => {
     expect(auth.sessionCookie(req('GET'), 't')).not.toContain('Secure')
     expect(auth.sessionCookie(req('GET', { 'x-forwarded-proto': 'https' }), 't')).toContain('Secure')
     expect(auth.sessionCookie(req('GET'), 't')).toContain('HttpOnly; SameSite=Strict')
+    // names of their own: a login over HTTP must work although a Secure cookie of the same host exists
+    expect(auth.sessionCookie(req('GET', { 'x-forwarded-proto': 'https' }), 't')).toMatch(/^qd_session_s=/)
+    const { token } = auth.createSession()
+    expect(auth.getSession(req('GET', { cookie: `qd_session_s=expired; qd_session=${token}` }))).toBeDefined()
+    expect(auth.getSession(req('GET', { cookie: `qd_session_s=${token}` }))).toBeDefined()
   })
 })
 

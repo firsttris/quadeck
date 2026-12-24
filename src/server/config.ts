@@ -6,6 +6,10 @@ const env = (k: string) => process.env[k]?.trim() || undefined
 export interface Config {
   host: string
   port: number
+  /** Port of the HTTPS listener with Quadeck's own certificate; 0 switches it off. */
+  httpsPort: number
+  /** Own certificate files instead of the self-signed one. */
+  tls?: { cert: string; key: string }
   dataDir: string
   readonly: boolean
   podmanSocket: string
@@ -28,6 +32,8 @@ export function config(): Config {
   cached = {
     host: env('QUADECK_HOST') ?? '0.0.0.0',
     port: Number(env('QUADECK_PORT') ?? 8484),
+    httpsPort: /^(off|none|0)$/i.test(env('QUADECK_HTTPS_PORT') ?? '') ? 0 : Number(env('QUADECK_HTTPS_PORT') ?? 8485),
+    tls: env('QUADECK_TLS_CERT') && env('QUADECK_TLS_KEY') ? { cert: env('QUADECK_TLS_CERT')!, key: env('QUADECK_TLS_KEY')! } : undefined,
     dataDir: env('QUADECK_DATA_DIR') ?? env('STATE_DIRECTORY') ?? '/var/lib/quadeck',
     readonly: /^(1|true|yes)$/i.test(env('QUADECK_READONLY') ?? ''),
     podmanSocket: env('QUADECK_PODMAN_SOCKET') ?? '/run/podman/podman.sock',
