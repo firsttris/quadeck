@@ -181,7 +181,9 @@ export function paletteItems(s: Omit<Snapshot, 'system'>, readonly: boolean): Pa
     ...THEMES.map((theme) => ({
       id: `theme:${theme}`,
       section: 'Seiten' as const,
-      label: msg(m.theme_paletteItem, { theme: msg({ quadeck: m.theme_quadeck, nord: m.theme_nord, ocean: m.theme_ocean, amethyst: m.theme_amethyst, copper: m.theme_copper }[theme]) }),
+      label: msg(m.theme_paletteItem, {
+        theme: msg({ quadeck: m.theme_quadeck, nord: m.theme_nord, ocean: m.theme_ocean, amethyst: m.theme_amethyst, copper: m.theme_copper, light: m.theme_light }[theme]),
+      }),
       keywords: `farbschema farben theme design aussehen color scheme appearance ${theme}`,
       action: { kind: 'theme' as const, theme },
     })),

@@ -102,7 +102,7 @@ export function MenuPanel({
             type="button"
             {...(it.checked === undefined ? { role: 'menuitem' } : { role: 'menuitemcheckbox', 'aria-checked': it.checked })}
             disabled={it.disabled}
-            className={`flex w-full items-center gap-2 px-3 py-[7px] text-left text-[13px] outline-none hover:bg-white/5 focus-visible:bg-accent/12 disabled:opacity-40 pointer-coarse:py-[11px] ${it.danger ? 'text-bad-fg' : 'text-fg'}`}
+            className={`flex w-full items-center gap-2 px-3 py-[7px] text-left text-[13px] outline-none hover:bg-tint/5 focus-visible:bg-accent/12 disabled:opacity-40 pointer-coarse:py-[11px] ${it.danger ? 'text-bad-fg' : 'text-fg'}`}
             onClick={() => {
               onClose(false)
               it.onSelect()

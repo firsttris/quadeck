@@ -103,7 +103,7 @@ export function FolderPicker({
             <li>
               <button
                 type="button"
-                className="flex w-full items-center gap-2 border-b border-line px-3 py-[6px] text-left text-[13px] text-muted hover:bg-white/3"
+                className="flex w-full items-center gap-2 border-b border-line px-3 py-[6px] text-left text-[13px] text-muted hover:bg-tint/3"
                 onClick={() => onChange(parentOf(root, shown))}
               >
                 <span aria-hidden="true">↑</span> {m.folders_up()}

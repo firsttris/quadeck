@@ -143,7 +143,7 @@ function Gauge({ live, idle }: { live: Live | null; idle?: SpeedResult }) {
           </feMerge>
         </filter>
       </defs>
-      <path d={ARC} fill="none" stroke="rgba(255,255,255,.07)" strokeWidth="14" strokeLinecap="round" />
+      <path d={ARC} fill="none" stroke="var(--color-tint)" strokeOpacity={0.07} strokeWidth="14" strokeLinecap="round" />
       <path
         d={ARC}
         fill="none"
@@ -161,7 +161,7 @@ function Gauge({ live, idle }: { live: Live | null; idle?: SpeedResult }) {
         const [tx, ty] = point(pos(t), R - 30)
         return (
           <g key={t}>
-            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgba(255,255,255,.25)" strokeWidth="1.5" />
+            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--color-tint)" strokeOpacity={0.25} strokeWidth="1.5" />
             <text x={tx} y={ty + 3} fill="var(--color-muted)" style={{ textAnchor: 'middle', fontSize: 8, fontFamily: 'ui-monospace, monospace' }}>
               {t >= 1000 ? `${t / 1000}G` : t}
             </text>

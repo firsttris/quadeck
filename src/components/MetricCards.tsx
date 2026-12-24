@@ -168,7 +168,7 @@ export function MetricCard({ id, snapshot, history, now, onOpen }: { id: MetricC
   return (
     <button
       type="button"
-      className="no-drag @container flex h-full min-h-[120px] w-full cursor-pointer flex-col rounded-[inherit] text-left transition-colors duration-200 hover:bg-white/[.025]"
+      className="no-drag @container flex h-full min-h-[120px] w-full cursor-pointer flex-col rounded-[inherit] text-left transition-colors duration-200 hover:bg-tint/[.025]"
       aria-label={m.overview_metrics_openHistory({ label: metricLabel(id) })}
       data-testid={`metric-card-${id}`}
       onClick={() => {

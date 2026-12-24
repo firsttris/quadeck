@@ -70,8 +70,9 @@ describe('color themes', () => {
       for (const s of ['ok', 'warn', 'bad']) expect(contrast(c[s]!, c.panel!), `${t} ${s}`).toBeGreaterThanOrEqual(4)
       // the second chart color differs from the accent
       expect(c['accent-2']).not.toBe(c.accent)
-      // the status colors are never redefined
-      for (const s of ['ok', 'warn', 'bad']) expect(p[t]![s], `${t} ${s}`).toBe(t === 'quadeck' ? status[s] : undefined)
+      // the status colors are only redefined on light surfaces, all of them
+      if (t === 'light') for (const s of ['ok', 'warn', 'bad', 'ok-fg', 'warn-fg', 'bad-fg']) expect(contrast(p[t]![s]!, c.bg!), `${t} ${s}`).toBeGreaterThanOrEqual(4.5)
+      else for (const s of ['ok', 'warn', 'bad']) expect(p[t]![s], `${t} ${s}`).toBe(t === 'quadeck' ? status[s] : undefined)
     }
   })
 

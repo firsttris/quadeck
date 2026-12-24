@@ -23,7 +23,7 @@ Worked off from top to bottom, one commit each.
 - [x] Suggest Quadeck's own data for the backup
 - [x] The dock covers content in app windows
 - [x] Reverse proxy and notifications are hard to find
-- [ ] Light color theme
+- [x] Light color theme
 
 ### Faster and leaner
 

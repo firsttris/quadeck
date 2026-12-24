@@ -23,7 +23,7 @@ export function TopBar({ start, onSearch }: { start: boolean; onSearch: () => vo
       </Link>
       <Link
         to="/hardware"
-        className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-[13px] text-subtle no-underline hover:bg-white/8 hover:text-fg"
+        className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-[13px] text-subtle no-underline hover:bg-tint/8 hover:text-fg"
         title={[h.os, h.systemdVersion && `systemd ${h.systemdVersion}`, h.podmanVersion && `Podman ${h.podmanVersion}`].filter(Boolean).join(' · ')}
       >
         <Dot tone={connected ? 'ok' : 'warn'} label={connected ? m.shell_bar_connected() : m.shell_bar_connecting()} />

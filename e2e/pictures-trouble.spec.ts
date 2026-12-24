@@ -105,20 +105,23 @@ test('keyboard: "Mehr laden" keeps the focus', async ({ page }) => {
 })
 
 for (const theme of THEMES)
-  test(`widgets: small text is readable on a white picture (${theme})`, async ({ page }) => {
+  test(`widgets: small text is readable on a ${theme === 'light' ? 'black' : 'white'} picture (${theme})`, async ({ page }) => {
     await login(page)
     await page.evaluate((t) => localStorage.setItem('quadeck-theme', t), theme)
     await page.goto('/settings')
-    const white = await page.evaluate(() => {
-      const c = document.createElement('canvas')
-      c.width = 1920
-      c.height = 1080
-      const g = c.getContext('2d')!
-      g.fillStyle = '#fff'
-      g.fillRect(0, 0, c.width, c.height)
-      return c.toDataURL('image/png').split(',')[1]!
-    })
-    await upload(page, 'white.png', 'image/png', Buffer.from(white, 'base64'))
+    const picture = await page.evaluate(
+      (color) => {
+        const c = document.createElement('canvas')
+        c.width = 1920
+        c.height = 1080
+        const g = c.getContext('2d')!
+        g.fillStyle = color
+        g.fillRect(0, 0, c.width, c.height)
+        return c.toDataURL('image/png').split(',')[1]!
+      },
+      theme === 'light' ? '#000' : '#fff',
+    )
+    await upload(page, 'plain.png', 'image/png', Buffer.from(picture, 'base64'))
     await expect(page.locator('html')).toHaveAttribute('data-wallpaper', 'own')
     await page.goto('/')
     await page.getByRole('img', { name: 'live verbunden' }).waitFor()

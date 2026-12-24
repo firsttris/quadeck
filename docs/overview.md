@@ -90,10 +90,11 @@ Appearance* (and on the login page) overrides it and is remembered in a cookie. 
 messages use the language last picked there. The documentation uses the English labels.
 
 **Color themes** in *Settings › Appearance* (also in the command palette, "color theme") change the
-accent and the tint of the dark surfaces, per browser: *Quadeck* (teal, the default), *Nord* (frost
-blue on slate), *Ocean* (blue on navy), *Amethyst* (violet) and *Copper* (warm orange). Gauges,
+accent and the tint of the surfaces, per browser: *Quadeck* (teal, the default), *Nord* (frost
+blue on slate), *Ocean* (blue on navy), *Amethyst* (violet), *Copper* (warm orange) and *Light* (dark text on
+white). Gauges,
 charts, buttons and the logo follow. Ok, warning and error keep their green, yellow
-and red in every theme, and every theme is checked for readable contrast. The terminal stays black.
+and red in every theme (darker shades in *Light*), and every theme is checked for readable contrast. The terminal stays black.
 
 **Wallpaper** in *Settings › Appearance*, or in the bar that appears while you customize the start
 page: *Harbour* (the default), *Mountains* or *Calm*, which is drawn from the colors of the theme. The
