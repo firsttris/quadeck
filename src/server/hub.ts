@@ -31,6 +31,7 @@ import { iconIndex } from './icons'
 import { bilingual, localize, outsideRequest } from './lang'
 import { metricRows, pruneHistory, SAMPLE_EVERY_MS, smartBaselines } from './metrics'
 import { notifier } from './notify'
+import { Pace } from './pace'
 import { privileged } from './privileged'
 import type { UnitAction } from './privileged/actions'
 import { assertUnitName } from './privileged/actions'
@@ -86,6 +87,7 @@ export class Hub {
   private listeners = new Set<(e: HubEvent) => void>()
   private timers: ReturnType<typeof setInterval>[] = []
   private lastSampleAt = 0
+  private wake = () => {}
 
   async start() {
     // Each job runs at most once at a time (a hung socket must not pile up runs),
@@ -109,12 +111,20 @@ export class Hub {
       this.timers.push(setInterval(job, ms))
       return job
     }
-    every(2000, async () => {
+    // What the open pages show live: less often while no browser is connected. 15 s is what the
+    // sparklines and the usage averages need.
+    const live = (ms: number, idleMs: number, fn: () => Promise<unknown>) => {
+      const pace = new Pace(ms, idleMs)
+      const job = guarded(fn)
+      this.timers.push(setInterval(() => pace.due(this.listeners.size > 0) && void job(), ms))
+      return job
+    }
+    live(2000, 10_000, async () => {
       this.collectSystem()
       // nothing to send before the first sample worked (e.g. /proc unreadable)
       if (this.system) this.emit({ type: 'system', data: this.system })
     })
-    const fast = every(5000, async () => {
+    const fast = live(5000, 15_000, async () => {
       await Promise.allSettled([this.collectPodman(), this.collectSystemd()])
       this.publish()
     })
@@ -133,7 +143,14 @@ export class Hub {
       this.host = { ...this.host, ...this.source.hostNow() }
       this.publish()
     })
-    const gpu = every(5000, async () => this.collectGpus())
+    const gpu = live(5000, 15_000, async () => this.collectGpus())
+    // Someone opens a page after a quiet time: current values now, not with the next tick.
+    this.wake = () => {
+      // CPU and network are differences: two samples right after each other would only be noise
+      if (Date.now() - (this.system?.ts ?? 0) > 1500) this.collectSystem()
+      void gpu()
+      void fast()
+    }
     every(3600_000, async () => {
       pruneHistory(db())
       // expired logins: their rows, unlock tokens and terminal entries
@@ -500,6 +517,7 @@ export class Hub {
 
   subscribe(fn: (e: HubEvent) => void) {
     this.listeners.add(fn)
+    if (this.listeners.size === 1) this.wake()
     return () => this.listeners.delete(fn)
   }
 
