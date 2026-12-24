@@ -27,7 +27,7 @@ Built on Podman Quadlets and systemd, on the Linux distribution you already run.
 🧪 **Try it with demo data**: a made-up server, nothing of your machine is touched. The log shows the link to open.
 
 ```bash
-docker run --rm -p 8484:8484 ghcr.io/firsttris/quadeck-demo
+docker run --rm -p 8484:8484 tristanteu/quadeck-demo
 ```
 
 🤖 **Let an agent set it up**: give Claude Code or another coding agent this repository and SSH access to your server, see [Quick start](#quick-start)

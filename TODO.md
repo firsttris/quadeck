@@ -62,7 +62,7 @@ the host's; `--privileged` alone does not change that.
 
 **To do:**
 
-- [x] demo image first (`Dockerfile.demo`, ghcr.io/firsttris/quadeck-demo with every release; Docker Hub still open): the app with the built-in demo data (`QUADECK_FIXTURES`), no host
+- [x] demo image first (`Dockerfile.demo`, Docker Hub `tristanteu/quadeck-demo` and ghcr.io with every release): the app with the built-in demo data (`QUADECK_FIXTURES`), no host
       access at all – `docker run -p 8484:8484 …/quadeck:demo` to try it without risk; almost free
       and the best way to be found
 - [ ] `quadeck:latest` image: Dockerfile with the release binaries, entrypoint script (~30 lines)
@@ -71,7 +71,7 @@ the host's; `--privileged` alone does not change that.
       updated instead – and say so in the UI
 - [ ] a ready-made Quadlet file (`quadeck.container`) so Quadeck can install itself as a Quadlet
 - [ ] CI: build and push both images on every release (multi-arch); needs a Docker Hub account and
-      a token as a GitHub secret (`DOCKERHUB_TOKEN`)
+      a token as a GitHub secret (`DOCKER_PAT`, there since the demo image)
 - [ ] docs: installation page section and the Docker Hub description, test on the distros of the
       install CI
 
