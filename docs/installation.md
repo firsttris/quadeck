@@ -5,22 +5,71 @@ description: >-
 
 # Installation
 
-Quadeck is one static binary that runs directly on the host. There is no container image on
-purpose: the dashboard needs the Podman socket, D-Bus, the journal, `/proc`, `/sys`, the package
-manager and several config files, and mounting all of that into a container would give the
-container more access than the two hardened services get.
+One command installs Quadeck on your Linux server: one static binary, directly on the host. There is
+no container image on purpose, as it would need more access to the host than Quadeck's services get.
 
 ## Requirements
 
 - Linux on **x64 or arm64**, glibc 2.17+ or musl (Alpine needs `libstdc++` and `libgcc`; the
-  install script adds them).
-- **systemd** for services, timers, the journal and Quadlets. Without systemd (Alpine, Void,
-  Devuan) the dashboard runs, but those parts stay empty and the install script sets up no service.
-- **Podman** with its API socket for the container view: `systemctl enable --now podman.socket`.
-  Quadeck works without it, you just do not see containers. **Quadlets need Podman 4.4** or newer.
+  install script adds them). See [Supported distributions](#supported-distributions).
+- **systemd** for services, timers, the journal and Quadlets. Without it (Alpine, Void, Devuan) the
+  dashboard runs, but those parts stay empty and no service is set up.
+- **Podman** with its API socket for the container view. Quadeck works without it, you just do not
+  see containers. **Quadlets need Podman 4.4** or newer.
 - Optional: **Caddy** for automatic service URLs, **smartmontools** for SMART, **Samba** and the
-  **NFS server** for shares, **OpenSSH** for the SSH page. The pages show an install button with
-  the command for your distribution when a tool is missing.
+  **NFS server** for shares, **OpenSSH** for the SSH page. A page offers the install command for your
+  distribution when its tool is missing.
+
+## Install script
+
+```bash
+sudo systemctl enable --now podman.socket
+curl -fsSL https://raw.githubusercontent.com/firsttris/quadeck/main/install.sh | sudo sh
+```
+
+The script prints a setup link, `http://<host>:8484/setup?token=…`. Open it and set the admin
+password. That is the Quadeck login; server changes are unlocked with your Linux administrator
+password instead (see [Security](security.md)).
+
+The script:
+
+1. downloads the latest release for your machine to `/usr/local/bin/quadeck`,
+2. verifies it against the release's `SHA256SUMS`,
+3. creates the system user and group `quadeck` (no home, no shell), in `systemd-journal`,
+4. writes `quadeck-helper.service` and `quadeck.service` to `/etc/systemd/system` (from
+   `quadeck print-unit`), enables and starts both.
+
+Variables for the script: `QUADECK_VERSION=v0.3.0` installs a specific release,
+`QUADECK_BIN_DIR` changes the binary location.
+
+Running it again updates binary and unit files, and moves an old installation that ran as root to
+the two services (the data goes to the `quadeck` user).
+
+## Manual installation
+
+```bash
+curl -fsSLo /usr/local/bin/quadeck https://github.com/firsttris/quadeck/releases/latest/download/quadeck-linux-x64-baseline
+chmod +x /usr/local/bin/quadeck
+groupadd --system quadeck
+useradd --system --gid quadeck --home-dir /var/lib/quadeck --no-create-home --shell /usr/sbin/nologin quadeck
+usermod -aG systemd-journal quadeck
+quadeck print-unit helper > /etc/systemd/system/quadeck-helper.service
+quadeck print-unit web > /etc/systemd/system/quadeck.service
+systemctl daemon-reload
+systemctl enable --now quadeck-helper.service quadeck.service
+quadeck setup-token
+```
+
+Pick the binary for your machine:
+
+| Binary | For |
+|---|---|
+| `quadeck-linux-x64-baseline` | every x86-64 server, including NAS CPUs without AVX2 |
+| `quadeck-linux-arm64` | Raspberry Pi 4/5, ARM servers |
+| `quadeck-linux-x64-musl` | Alpine and other musl distributions |
+| `quadeck-linux-arm64-musl` | Alpine on ARM |
+
+Without systemd, start it by hand: `QUADECK_DATA_DIR=/var/lib/quadeck quadeck serve`.
 
 ## Supported distributions
 
@@ -57,24 +106,18 @@ container more access than the two hardened services get.
 | [Explained update errors](updates.md#when-a-job-fails) | ✅ | 🟡 ⁵ | 🟡 ⁵ | 🟡 ⁵ | 🟡 ⁵ | 🟡 ⁵ | 🟡 ⁵ | 🟡 ⁵ | – |
 | [Boot entries](updates.md#boot-and-reboot) | 🟡 ⁶ | 🟡 ⁶ | 🟡 ⁶ | 🟡 ⁶ | 🟡 ⁶ | 🟡 ⁶ | 🟡 ⁶ | – | – |
 
-¹ Podman older than 4.4 · ² no systemd · ³ goes into a new snapshot or deployment, active after a
-reboot · ⁴ only with a local apk cache (`/etc/apk/cache`) · ⁵ full explanations for pacman and
-yay/paru, for apt the lock and an interrupted dpkg; otherwise the error lines are marked and the
-terminal is offered · ⁶ with systemd-boot; with GRUB the boot tab shows the reboot and the kernel
-parameters only · – not applicable
+- ¹ Podman older than 4.4
+- ² no systemd
+- ³ goes into a new snapshot or deployment, active after a reboot
+- ⁴ only with a local apk cache (`/etc/apk/cache`)
+- ⁵ full explanations for pacman and yay/paru, for apt the lock and an interrupted dpkg; otherwise the
+  error lines are marked and the terminal is offered
+- ⁶ with systemd-boot; with GRUB the boot tab shows only the reboot and the kernel parameters
+- – not applicable
 
-Limits on every distribution:
+Rootless Podman works only in part, see [Rootless containers](#rootless-containers).
 
-- **Rootless Podman only in part.** Quadeck talks to the system socket `/run/podman/podman.sock` and edits
-  Quadlets in `/etc/containers/systemd`. The containers of single users can be shown, started and
-  stopped ([Rootless containers](#rootless-containers)); user Quadlets (`~/.config/containers/systemd`)
-  cannot be edited.
-- **Boot entries need systemd-boot.** With GRUB the boot tab shows the reboot and the kernel
-  parameters only.
-- The package manager is detected from the installed tools; `QUADECK_PACKAGE_MANAGER` (`pacman`,
-  `apt`, `dnf`, `zypper`, `transactional-update`, `apk`, `rpm-ostree`) overrides it.
-
-`quadeck doctor` prints what Quadeck finds and what that means:
+`quadeck doctor` prints what Quadeck finds on your machine and what that means:
 
 ```text
 $ quadeck doctor
@@ -86,62 +129,6 @@ Podman:          4.3.1  – Quadlets need Podman 4.4 or newer
 Coreutils:       gnu
 Boot loader:     other  – boot entries need systemd-boot (reboot and kernel parameters work)
 ```
-
-CI starts the release binary in a bare container of Fedora, Debian 12 and 13, Ubuntu 22.04 and
-24.04, Arch, openSUSE Tumbleweed, Rocky Linux 9, a simulated MicroOS and Alpine, and checks that it
-finds the distribution and package manager and serves the web app.
-
-## Install script
-
-```bash
-sudo systemctl enable --now podman.socket
-curl -fsSL https://raw.githubusercontent.com/firsttris/quadeck/main/install.sh | sudo sh
-```
-
-The script
-
-1. detects architecture and libc and downloads the matching binary from the latest GitHub release
-   to `/usr/local/bin/quadeck`,
-2. verifies its SHA-256 checksum against the `SHA256SUMS` of the release,
-3. creates the system group and user `quadeck` (no home, no shell) and adds it to
-   `systemd-journal` so the web app can read the journal,
-4. writes `quadeck-helper.service` and `quadeck.service` to `/etc/systemd/system` (from
-   `quadeck print-unit`), enables and starts both,
-5. prints the setup link `http://<host>:8484/setup?token=…`.
-
-Open the link and set the admin password. That is the Quadeck login; the unlock for server changes
-uses your Linux administrator password, not this one (see [Security](security.md)).
-
-Variables for the script: `QUADECK_VERSION=v0.3.0` installs a specific release,
-`QUADECK_BIN_DIR` changes the binary location.
-
-Running the script again on an existing installation updates the binary and the unit files and
-migrates installations from before the root helper (everything ran as root then) to the two
-services; the data directory is handed over to the `quadeck` user.
-
-## Manual installation
-
-```bash
-curl -fsSLo /usr/local/bin/quadeck https://github.com/firsttris/quadeck/releases/latest/download/quadeck-linux-x64-baseline
-chmod +x /usr/local/bin/quadeck
-groupadd --system quadeck
-useradd --system --gid quadeck --home-dir /var/lib/quadeck --no-create-home --shell /usr/sbin/nologin quadeck
-usermod -aG systemd-journal quadeck
-quadeck print-unit helper > /etc/systemd/system/quadeck-helper.service
-quadeck print-unit web > /etc/systemd/system/quadeck.service
-systemctl daemon-reload
-systemctl enable --now quadeck-helper.service quadeck.service
-quadeck setup-token
-```
-
-| Binary | For |
-|---|---|
-| `quadeck-linux-x64-baseline` | every x86-64 server, including NAS CPUs without AVX2 |
-| `quadeck-linux-arm64` | Raspberry Pi 4/5, ARM servers |
-| `quadeck-linux-x64-musl` | Alpine and other musl distributions |
-| `quadeck-linux-arm64-musl` | Alpine on ARM |
-
-Without systemd, start it by hand: `QUADECK_DATA_DIR=/var/lib/quadeck quadeck serve`.
 
 ## Commands
 
@@ -158,16 +145,12 @@ quadeck version
 quadeck help
 ```
 
-`setup-token` and `passwd` touch the database and therefore switch to the owner of the data
-directory (the `quadeck` user) when run as root, so root never creates files the web app cannot
-open.
-
-`quadeck job …` exists too; it is started by the helper for updates, installs, removals, image updates,
-kernel and file jobs and not meant to be called by hand.
+`quadeck job …` is for the helper only; don't call it by hand.
 
 ## Services
 
-`quadeck print-unit web` and `quadeck print-unit helper` print the two units. In short:
+`quadeck print-unit web` and `quadeck print-unit helper` print the two units. Both restart on
+failure.
 
 | | `quadeck.service` | `quadeck-helper.service` |
 |---|---|---|
@@ -177,13 +160,12 @@ kernel and file jobs and not meant to be called by hand.
 | hardening | `ProtectSystem=strict`, `ProtectHome=read-only`, `NoNewPrivileges`, `PrivateTmp`, kernel and cgroup protection | `PrivateTmp`, kernel protection; it must write to `/etc` and run package managers |
 | environment | `/etc/quadeck/quadeck.env` (optional) | the same file |
 
-Both restart on failure. The web app waits for the helper (`After=quadeck-helper.service`), the
-helper for `podman.socket`.
+The web app waits for the helper (`After=quadeck-helper.service`), the helper for `podman.socket`.
 
 ## Environment variables
 
-Put them in `/etc/quadeck/quadeck.env`, one `KEY=value` per line, then
-`systemctl restart quadeck-helper quadeck`. Everything has a working default.
+Everything has a working default. To change one, put it in `/etc/quadeck/quadeck.env`, one
+`KEY=value` per line, then `systemctl restart quadeck-helper quadeck`.
 
 ### Web app
 
@@ -226,46 +208,45 @@ Put them in `/etc/quadeck/quadeck.env`, one `KEY=value` per line, then
 | `QUADECK_JOB_LAUNCHER` | `systemd-run` when available | `spawn`: run jobs as child processes instead of transient units |
 | `QUADECK_HELPER_GROUP` | `quadeck` | group that may open the socket |
 
-`QUADECK_FIXTURES` is for development and the demo only: it reads host data from JSON files instead of the host
-(see [Development](development.md)).
+`QUADECK_FIXTURES` is only for the demo and [Development](development.md): host data comes from JSON
+files.
 
 ## Rootless containers
 
-Containers a user runs without root can be listed with the others. Name the users in
-`/etc/quadeck/quadeck.env` and restart both services:
+Containers that users run without root can be listed with the others. Name only users you trust:
+what their Podman reports is shown to everyone who signs in.
 
-```bash
-echo 'QUADECK_ROOTLESS_USERS=tristan' | sudo tee -a /etc/quadeck/quadeck.env
-```
+1. Name the users and restart both services:
 
-```bash
-sudo systemctl restart quadeck-helper quadeck
-```
+   ```bash
+   echo 'QUADECK_ROOTLESS_USERS=tristan' | sudo tee -a /etc/quadeck/quadeck.env
+   sudo systemctl restart quadeck-helper quadeck
+   ```
 
-Each of these users switches on their own Podman socket; with lingering it is there without a login:
+2. Each of these users switches on their own Podman socket:
 
-```bash
-systemctl --user enable --now podman.socket
-```
+   ```bash
+   systemctl --user enable --now podman.socket
+   ```
 
-```bash
-sudo loginctl enable-linger tristan
-```
+3. With lingering, the socket is there without a login:
 
-The containers appear under *Services* as `name@user`, with status, CPU, memory and history. Start,
-stop and restart go through the user's systemd when the container comes from a Quadlet (systemd 248
-or newer), otherwise through the user's Podman. An app behind Caddy is matched through its published
-port. Not there yet: user Quadlets, logs, the terminal, image updates and the Podman cleanup. Name only users
-you trust: what their Podman reports is shown to everyone who signs in.
+   ```bash
+   sudo loginctl enable-linger tristan
+   ```
+
+The containers appear under *Services* as `name@user`, with status, CPU, memory and history. Apps
+behind Caddy are matched by published port. Start, stop and restart go through the user's systemd for
+Quadlets (systemd 248 or newer), otherwise through their Podman.
+
+Not there yet: user Quadlets (`~/.config/containers/systemd`; Quadeck edits only
+`/etc/containers/systemd`), logs, the terminal, image updates and the Podman cleanup.
 
 ## Updating
 
-From the app: **Updates** shows the running version and, once a newer release is out, **Update to
-x.y.z**. It runs as a [job](updates.md#jobs) through the root helper with the steps below, then
-Quadeck restarts by itself and the page reloads with the new version. The newest release is looked
-up at most once an hour (and on *Check now*). The button is not offered in development, when the
-binary is in `/usr/bin`, `/bin` or `/usr/sbin` (it then belongs to a package, which updates it), or
-with `QUADECK_SELF_UPDATE=off`.
+From the app: **Updates** offers **Update to x.y.z** for a newer release. It runs as a
+[job](updates.md#jobs), then Quadeck restarts. No button appears for a binary in `/usr/bin`, `/bin`
+or `/usr/sbin` (its package updates it) or with `QUADECK_SELF_UPDATE=off`.
 
 On the shell:
 
@@ -273,33 +254,33 @@ On the shell:
 sudo quadeck update
 ```
 
-Fetches the latest release from GitHub, compares versions, downloads the binary for this
-platform, verifies the SHA-256 checksum, replaces the binary atomically, brings the two unit files up
-to date and restarts the services. `--force` reinstalls the same version.
+It downloads the latest release, verifies the SHA-256 checksum, replaces the binary, brings the two
+unit files up to date and restarts the services. `--force` reinstalls the same version.
 
-- **When the new version does not start** (it must answer within 90 seconds), Quadeck goes back to the
-  previous one by itself: the binary is kept as `/usr/local/bin/quadeck.previous`, and changed unit
-  files are restored. `journalctl -u 'quadeck-restart-*'` says what happened.
-- **Unit files you edited** are never overwritten; the update says so and leaves them. Put your own
-  settings in a drop-in instead (`systemctl edit quadeck.service`), or run the install script, which
-  writes both units anew.
+- **The new version does not start** (no answer within 90 seconds): Quadeck goes back to the previous
+  one by itself, using `/usr/local/bin/quadeck.previous`, and restores changed unit files.
+  `journalctl -u 'quadeck-restart-*'` says what happened.
+- **Unit files you edited** are never overwritten; the update says so. Put your settings in a drop-in
+  instead (`systemctl edit quadeck.service`). The install script writes both units anew.
 
 ## HTTPS
 
-Quadeck answers on two ports: plain HTTP on 8484 and HTTPS on **8485**, `https://<host>:8485`. For HTTPS it
-makes its own certificate on the first start. Nobody vouches for that certificate, so the browser warns once
-per device; the connection is encrypted all the same. To be sure it is your server, compare the SHA-256
-fingerprint in the browser's certificate details with the one in `journalctl -u quadeck`.
+Quadeck answers on plain HTTP on port 8484 and on HTTPS on **8485**, `https://<host>:8485`. If a
+firewall runs on the server, open 8485 like 8484.
 
-Over plain HTTP the login, the first setup and the unlock say that the password can be read on the network and
-link to the encrypted address. If a firewall runs on the server, port 8485 has to be open like 8484.
+Quadeck makes its own certificate, so the browser warns once per device; the connection is still
+encrypted. To be sure it is your server, compare the SHA-256 fingerprint in the
+browser's certificate details with the one in `journalctl -u quadeck`.
 
-Without the warning, and with passkeys: a [reverse proxy](#behind-a-reverse-proxy) with a certificate your
-devices trust, or your own files in `QUADECK_TLS_CERT` and `QUADECK_TLS_KEY`.
+Over plain HTTP the password can be read on the network; login, setup and unlock say so and link to
+the encrypted address.
+
+For no warning, and for passkeys, use a [reverse proxy](#behind-a-reverse-proxy) with a certificate
+your devices trust, or your own files in `QUADECK_TLS_CERT` and `QUADECK_TLS_KEY`.
 
 ## Behind a reverse proxy
 
-Quadeck works fine behind Caddy, nginx or Traefik on your LAN. Two things to set:
+Quadeck works behind Caddy, nginx or Traefik on your LAN. Two settings:
 
 - `QUADECK_TRUSTED_PROXIES`: the IP prefixes of the proxy, so the login rate limit sees the real
   client address instead of the proxy. For Caddy in rootful Podman that is the Podman network, e.g.
@@ -317,15 +298,15 @@ The session cookie is marked `Secure` automatically when the request arrived ove
 
 ## Read-only mode
 
-`QUADECK_READONLY=true` turns off every action on the server: no unit actions, no package jobs,
-no file changes, no editors. The dashboard itself (layout, links, overrides) stays editable. Useful
-for a screen in the hallway or a second, unprivileged instance.
+`QUADECK_READONLY=true` turns off every action on the server: unit actions, package jobs, file
+changes, editors. Dashboard layout, links and overrides stay editable. Useful for a screen in the
+hallway or a second, unprivileged instance.
 
 ## Uninstall
 
-If you use the [backups](backups.md), first make sure that you have the repository password somewhere
-else: the commands below delete it, and nobody can read the backups without it. The backups
-themselves stay where they are.
+> [!WARNING]
+> If you use the [backups](backups.md), first store the repository password somewhere else: these
+> commands delete it, and nobody can read the backups without it. The backups themselves stay.
 
 ```bash
 systemctl disable --now quadeck quadeck-helper
@@ -336,11 +317,15 @@ rm -r /var/lib/quadeck /var/lib/quadeck-helper /var/cache/quadeck /etc/quadeck  
 userdel quadeck && groupdel quadeck
 ```
 
-Quadeck leaves behind what you created with it: timers and units in `/etc/systemd/system`,
-overrides in `*.d/` directories, drop-ins `50-quadeck.conf` for timer schedules,
-`/etc/ssh/sshd_config.d/01-quadeck.conf`, `/etc/exports.d/quadeck.exports`, your Quadlet
-files, mount entries in `/etc/fstab`, boot entries it created and the edits to your Caddyfile. They keep working without Quadeck, except for the backup timer
-(`quadeck-backup.timer`), which runs the deleted program. Delete what you no longer want.
+What you created with Quadeck stays and keeps working:
+
+- timers and units in `/etc/systemd/system`, overrides in `*.d/` directories, timer drop-ins
+  `50-quadeck.conf`
+- `/etc/ssh/sshd_config.d/01-quadeck.conf`, `/etc/exports.d/quadeck.exports`
+- your Quadlet files, mount entries in `/etc/fstab`, boot entries and your Caddyfile edits
+
+The exception is the backup timer (`quadeck-backup.timer`): it runs the deleted program. Delete what
+you no longer want.
 
 ## Troubleshooting
 
