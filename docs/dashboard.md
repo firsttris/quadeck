@@ -5,32 +5,58 @@ description: >-
 
 # Start page and apps
 
-**Start** is the first page, the desktop: the apps right on the wallpaper, gauges for the host, storage, the next timers and your shares, plus whatever you add from the
-[widget catalog](#adding-widgets). Everything on it is discovered; the layout, the widgets, the
-tiles and the links are the only things you edit.
+**Start** is your desktop: the apps of your server on the wallpaper, gauges, storage, the next timers, your shares and any
+[widgets](#adding-widgets) you add. It finds everything by itself; you only edit layout, widgets, tiles and links.
 
 <img src="screenshot-dashboard.png" alt="Start page: the apps on the wallpaper, gauges and the Updates and Backups widgets, the dock" width="900">
 
+## Desktop, dock and windows
+
+- The **dock** at the bottom of every page has Quadeck's own apps. A red number counts what needs attention: failed
+  services, disks with a finding, failed or overdue backups.
+- An app opens as a **window** with its sections in the header; below 1280 px it fills the screen between top bar and dock.
+  × or the Quadeck logo lead back. Bookmarks and the back button work as usual.
+- The **top bar** has the host and its connection (click: *Hardware*), the search (**Ctrl+K**), a running job, the unlock and
+  the time.
+
+| Dock app | What is in it |
+|---|---|
+| **Files** | [file explorer](disks.md#file-explorer), [Shares](shares.md) |
+| **Services** | [every service](quadlets.md), Podman (images, volumes, secrets, settings), [Journal](#journal) |
+| **Disks** | [SMART, space, mounting](disks.md) |
+| **Backups** | [restic backups](backups.md) of the server and of clients |
+| **Updates** | [updates and installed packages](updates.md) |
+| **Network** | [interfaces, devices, ports, firewall, speed test](network.md), reverse proxy |
+| **Terminal** | a [shell on the server](terminal.md) |
+| **Settings** | General (appearance, [plugins](plugins.md), account, log of changes), [Notifications](notifications.md), Access ([users](users.md), [SSH](ssh.md)), [Hardware](hardware.md) (with boot and restart) |
+
+On a phone the dock has four apps: Files, Services, Disks and Backups. The others are icons on the start page, movable like
+your own apps.
+
+### Add to your home screen
+
+Quadeck then opens like an app, without the browser's bars:
+
+| Device | How |
+|---|---|
+| Android (Chrome) | menu → *Install app* or *Add to home screen* |
+| iPhone, iPad (Safari) | share menu → *Add to Home Screen* |
+| Computer | install icon in the address bar |
+
+Chrome offers the install only over HTTPS, so use a [reverse proxy](installation.md#behind-a-reverse-proxy) with a domain;
+over plain `http://` you get a shortcut that opens in the browser. Without a connection to the server the app shows the
+browser's error page.
+
 ## How services are discovered
 
-A service tile needs a name, a URL, an icon and a health state. Quadeck collects them from several
-places and merges them in a fixed order; later sources override earlier ones.
+Quadeck builds each tile from these sources; later ones override earlier ones:
 
-1. **Caddy** supplies the public URL of every service. Quadeck reads Caddy's configuration from the
-   admin API (`GET /config/` on `http://localhost:2019`), otherwise through `caddy adapt`, otherwise
-   with its own Caddyfile reader (for Caddy inside a container, where the admin API is not reachable
-   from the host). Every route with a host and a reverse proxy becomes a candidate.
-2. **Containers**: the upstream of the route (`jellyfin:8096`, `localhost:8096`, `10.88.0.5:8096`)
-   is matched to a Podman container by container name, network alias, container IP or published
-   port. Targets that do not match a container stay as external tiles; nothing is guessed.
-   When a container behind a route is **deleted** – the container and its unit are gone, e.g.
-   *Delete Quadlet …* – the route no longer makes a tile, even though it is still in the
-   Caddyfile; the tile disappears right after the deletion. A **stopped** Quadlet keeps its tile,
-   shown as down, because its unit is still there and can be started again. Routes to hosts that
-   never were a container (another machine on the LAN) are not affected.
-3. **Unit**: the label `PODMAN_SYSTEMD_UNIT` that Quadlet sets on every container links it to its
-   unit, so the tile knows its journal and can be restarted through systemd.
-4. **Labels in the Quadlet file** refine or override the discovery:
+1. **Caddy** supplies the public URL: every route with a host and a reverse proxy is a candidate. Caddy in a container works too.
+2. **Containers**: the route's upstream (`jellyfin:8096`, `localhost:8096`, `10.88.0.5:8096`) is matched to a Podman
+   container by name, network alias, IP or published port. Unmatched targets, such as another machine on the LAN, stay
+   external tiles.
+3. **Unit**: each Quadlet container is linked to its unit, for the journal and restarts.
+4. **Labels in the Quadlet file**:
 
    ```ini
    [Container]
@@ -41,243 +67,209 @@ places and merges them in a fixed order; later sources override earlier ones.
    Label=quadeck.hidden=true
    ```
 
-   A container with `quadeck.url` but no Caddy route gets a tile too. Only `http(s)` URLs are
-   accepted.
-5. **Overrides** from the UI (name, group, URL, icon, pinned, hidden) have the highest priority.
-   Empty fields keep following the discovery.
+   `quadeck.url` also gives a container without a Caddy route a tile. Only `http(s)` URLs are accepted.
+5. **Your edits** in the UI win. Empty fields keep following the discovery.
 
-Names come from the label, the container name or the Caddy host, in title case. Groups come from
-`quadeck.group`, otherwise from a built-in list of known applications (media, downloads, home
-automation, …); everything else lands in *Apps*, manual links in *Links*.
+Without a label, the name comes from the container or the Caddy host. Without `quadeck.group`, known applications are sorted
+into groups (media, downloads, home automation …), the rest into *Apps*, manual links into *Links*.
+
+A **stopped** Quadlet keeps its tile, shown as down, so you can start it. A **deleted** one (container and unit gone) loses
+its tile at once, even while its route is still in the Caddyfile.
 
 ### App tiles
 
-An app is its icon with the name below it, no frame until the pointer is on it. A
-dot on the icon means something is wrong and says what on hover: red when the container is
-stopped or its health check fails, yellow when the container runs but its address does not
-answer. A healthy app has no dot. A right click (on a phone: hold it) opens its menu: open, edit,
-move, hide.
+A tile is the icon with its name. A dot means something is wrong (hover to see what):
 
-A group has as many columns as it covers on the desktop, so apps are equally far apart in every
-group and beside them: a wider group gets more apps side by side, not more space between them, and
-one pulled down to two columns holds exactly two. Its height follows while you pull.
+- **red**: container stopped, health check failing, or a link that does not answer;
+- **yellow**: health check still starting, or the address is slow or does not answer although the container runs.
 
-Rows line up across groups too: the name and the padding of a group take exactly the height of one
-row of apps. So two groups with one row, one below the other, end level with a group of three rows,
-and their apps are level with its apps, at every icon size (not on phones, to save room).
-
-Each number of columns keeps its own arrangement; one you have not arranged yet starts with the order of the
-widest one you did. A tile you drag trades places: the others move aside, to the left or right.
-Moving one to an empty spot can leave a hole, because tiles only move up by themselves:
-**Close gaps** (*Customize › View*) moves every tile left and up into the holes, in reading order.
-
-The page *Services & links* of earlier versions is gone; `/services` leads to
-the start page.
+A right click (phone: hold) opens the menu: open, edit, move, hide.
 
 ### Manual links
 
-Devices without a Quadlet (router, printer, another host, a NAS) are added with **Add link**
-(*Customize › Link*, or a right click on the wallpaper): name, URL, group, icon (with the same search over dashboard-icons as when editing) and whether the URL is health-checked. They lie
-between the discovered services and are edited in the same dialog.
+For devices without a Quadlet (router, printer, NAS, another host) use **Add link** (*Customize › Link*, or right click on
+the wallpaper): name, URL, group, icon, and whether the URL is health-checked.
 
 ### Editing a service
 
-**Edit** in the menu of an app (or a click on it while customizing) opens **Edit <name>**: name,
-group, URL and icon (with a search over the dashboard-icons collection) override the discovery,
-empty fields follow it. Tiles can be pinned (always first in their group) and hidden; hidden
-services are listed under *Customize › View* so they can be shown again.
+**Edit** in an app's menu (or a click while customizing) changes name, group, URL and icon; empty fields follow the
+discovery. You can also pin a tile (first in its group) or hide it. Bring hidden ones back under *Customize › View*.
 
 ### Icons
 
-Icons come from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons). Candidates are
-built from the image name, the unit name and the Caddy host, including aliases such as `ha` →
-`home-assistant`. Icons are cached under `/var/lib/quadeck/icons`, so the dashboard works offline
-after the first load. Without a hit, the favicon of the service is used: the icon its start page
-links to (`<link rel="icon">`, same origin only), else `/favicon.svg`, else `/favicon.ico`. Until
-the server has found it, and for an hour after it found none, the tile shows a neutral category
-glyph. `quadeck.icon=glyph:name` forces one of the built-in glyphs. An icon picked in the UI shows
-right away, also when the automatic one could not be loaded.
+Icons come from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons), matched by image, unit and host name
+(aliases such as `ha` → `home-assistant` work). They are cached in `/var/lib/quadeck/icons`, so they work offline.
 
-### Wallpaper
-
-*Customize › View*, the menu of the wallpaper and *Settings › Appearance* have the wallpapers that come
-with Quadeck, a picture of your own, and **Find pictures**: a search at
-[Wallhaven](https://wallhaven.cc), [Openverse](https://openverse.org) (free pictures, many from Flickr)
-and [Wikimedia Commons](https://commons.wikimedia.org), by words or by topic. None needs an account. A
-click makes a picture the wallpaper.
-
-- Quadeck's server asks the sources, never your browser, and only while you search. The chosen picture is
-  stored on the server and comes from there afterwards. Its author, license and source are shown below
-  the wallpapers.
-- Only pictures Wallhaven marks as safe for work are shown. Who holds the rights to them is often not
-  stated there; Openverse and Wikimedia Commons name the license.
-- Openverse allows ten searches a day without an account. Quadeck keeps the answers for a day, so the
-  same search does not count twice.
-
-**Groups** (in the same places) are panes of clear glass, or have **no frame**: only the name and the apps
-on the picture; the pane then shows while you point at a group or customize.
-
-**Icon size** (Small, Medium, Large) is in *Customize › View* and in the menu of the wallpaper and
-applies to all tiles at once; the tiles stay as they are, so nothing moves. It is
-stored with the layout, and *Reset to auto layout* sets it back to Medium.
+Without a match Quadeck takes the service's favicon (`<link rel="icon">` from the same origin, else `/favicon.svg`, else
+`/favicon.ico`), otherwise a neutral symbol. `quadeck.icon=glyph:name` forces a built-in glyph.
 
 ### Health
 
-A running container with a Podman healthcheck shows that result (healthy, unhealthy, starting).
-Without a healthcheck, Quadeck sends `HEAD` to the service URL every 60 seconds. When `HEAD` fails
-(the connection drops, or the answer is 405 or 5xx, as some devices such as loggers, printers or a
-CCU3 do), it asks once more with `GET` and that answer counts; the body is never read, and both
-requests share one 8-second limit. When the public URL is not reachable from the server itself
-(split DNS), the direct upstream from the Caddy route is probed instead. Manual links are probed
-unless health checking is switched off for them; a manual link on a site that Caddy serves (same host and port) gets
-the same fallback, with its path and query on the upstream (`https://ccu3.home/addons/mui/` →
-`http://192.168.178.26/addons/mui/`). A stopped container is "bad" regardless of the probe.
-
-## Gauges and history
-
-CPU, RAM, CPU temperature, network, GPU and power (estimated, see [Hardware → Power](hardware.md#power)) show the current value in a ring and the last hour as
-a sparkline. A click opens the detail view with 1 h, 6 h, 24 h or 7 days, values under the mouse
-and min/average/max. Samples are stored every 30 seconds in SQLite and kept for seven days; gaps
-show when Quadeck was not running.
-
-### GPU
-
-The GPU card appears when a graphics card is detected; no root is needed for it.
-
-| GPU | Source | Values |
-|---|---|---|
-| NVIDIA | `nvidia-smi` | utilisation, VRAM, temperature, power, clock |
-| AMD (amdgpu) | sysfs | utilisation, VRAM, temperature, power |
-| Intel (i915, xe) | sysfs | clock relative to the maximum clock (a real utilisation is only readable by root), VRAM on Arc |
-
-### Temperature
-
-The CPU temperature comes from hwmon (`coretemp`, `k10temp`, `cpu_thermal` on ARM). Without a
-sensor the card says so instead of showing zero.
-
-## Failed units
-
-The red number on **Services** in the dock counts the units in the `failed` state. The services page lists them with the reason systemd recorded:
-OOM kill with the memory limit that was hit, exit code, signal, timeout, start limit. To see problems
-on the start page as well, add the **Notifications** widget.
-
-## Storage card
-
-Every mounted data file system with usage, and for every disk the SMART verdict as a dot (green,
-yellow, red; grey for disks without SMART). The dot links to the [disks page](disks.md).
-
-The disk temperature comes from the kernel (`nvme` sensors, `drivetemp` for SATA). When the kernel
-has no sensor for a disk, the value from the last SMART read is shown instead (every 30 minutes;
-the tooltip says so). For live values on SATA disks load the module:
-`sudo modprobe drivetemp` and, to keep it after a reboot,
-`echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf`.
-
-## Timers card
-
-The next six active timers with their schedule in plain words and the time until the next run; a
-red dot means the last run of the triggered service failed. **All** opens the timer editor on the
-[units page](systemd.md#timers).
+- With a Podman healthcheck, the tile shows its result (healthy, unhealthy, starting).
+- Without one, Quadeck sends `HEAD` to the URL every 60 seconds. If the connection drops or the answer is 405 or 5xx, it
+  tries `GET`, which counts. Both share an 8-second limit.
+- If the server cannot reach the public URL (split DNS), it checks the Caddy route's upstream instead. This includes manual
+  links to sites Caddy serves (same host and port).
+- Manual links are checked unless you switch that off. A stopped container is always down.
 
 ## Arranging the start page
 
-The start page works like a desktop. Apps, groups, folders and widgets lie in one grid and can go
-anywhere in it. A **right click** (on a phone: hold for half a second) on anything shows what can be
-done with it:
+Apps, groups, folders and widgets share one grid. **Right click** (phone: hold half a second) shows what you can do:
 
 | On | |
 |---|---|
-| an app | open, edit, move to another group, to a new one or by itself onto the desktop, hide |
-| the name of a group | rename, show as folder, dissolve, put on another desktop, hide |
+| an app | open, edit, move to a group, to a new one or by itself onto the desktop, hide |
+| a group's name | rename, show as folder, dissolve, put on another desktop, hide |
 | a widget | settings, move and resize, put on another desktop, remove |
-| the name of a desktop | rename |
-| the wallpaper | add a widget or a link, new desktop, wallpaper, icon size, close gaps, customize |
+| a desktop's name | rename |
+| the wallpaper | add widget or link, new desktop, wallpaper, icon size, close gaps, customize |
 
-Shift + right click still opens the browser's own menu.
+Shift + right click opens the browser's own menu.
 
-**Customize** in the top bar (or `E`, or *Edit the overview* in the command palette) is for moving
-things. Nothing shifts when it starts; every widget and app gets a small ×, and a bar above the dock
-has **Widget**, **Link**, **View** (wallpaper, icon size, hidden apps, close gaps, reset) and
-**Done**, which is also where *Customize* was in the top bar.
+**Customize** (top bar, `E`, or *Edit the overview* in the command palette) is for moving things. Widgets and apps get a small
+×, and a bar above the dock has **Widget**, **Link**, **View** (wallpaper, groups, icon size, hidden apps, close gaps, reset)
+and **Done**.
 
-- **Groups** are as wide as their apps need, so small ones lie side by side. Drag a group by its
-  name; it is never lower than its apps need, and can be
-  pulled wider and taller, so that it ends level with the ones beside it. A click on the name renames it.
-- **Folders**: a group can be shown as one icon that opens. It stays the same group.
-- **Apps** move within their group, onto another group (it lights up), or out of it onto the
-  wallpaper, where they lie by themselves. One such app dropped onto another makes a new group.
-  Only the group is saved (for a detected service as its override, for your own link in the link
-  itself). **Reset to automatic** in the app's dialog brings a detected service back to the group
-  from its `quadeck.group` label.
-- **Widgets** are dragged anywhere on them (on touch screens by their grip, so a finger still scrolls) and resized at the bottom-right corner. The metric
-  widgets (CPU, RAM, temperature, network, GPU, power) can be as small as two columns and square;
-  the history chart fills whatever height they have.
+- **Groups**: drag by the name, click the name to rename. You can pull a group wider and taller, but not smaller than its apps.
+- **Folders**: a group can be shown as one icon that opens.
+- **Apps** move within a group, onto another one, or out onto the wallpaper. Drop one lone app onto another to make a new
+  group. **Reset to automatic** in the app's dialog returns a detected service to its `quadeck.group`.
+- **Widgets**: drag anywhere (touch: by the grip), resize at the bottom-right corner. Metric widgets can be as small as two
+  columns.
+- **Gaps**: dragged tiles trade places, and tiles only move up by themselves. **Close gaps** fills holes in reading order.
 
-The layout is stored per screen width (desktop from 960 px content width with 12 columns, tablet
-with 6, phone with 4) in SQLite. Large screens get more columns, 14 from 1760 px up to 28 from
-3600 px, so the desktop reaches both edges and nothing gets wider. One you have not arranged yet
-starts with the arrangement of the next smaller screen: apps stay on the left, the widgets go to
-the right edge. Metric widgets start at a fixed height; the others size their
-height to their content until you resize them yourself. **Reset to auto layout** restores the default
-positions and the icon size, opens folders and brings hidden groups and removed built-in widgets
-back; widgets added from the catalog stay, with their content. Layouts of earlier versions carry
-over: the groups start where the apps card was.
+### Groups and icon size
+
+Under *Customize › View* and in the wallpaper's menu:
+
+- **Groups**: *Glass* panes, or **No frame** (only name and apps; the pane appears on pointing or customizing).
+- **Icon size**: Small, Medium (default) or Large, for all tiles; nothing moves.
+
+### Layout and screen sizes
+
+Each screen width has its own layout: phone 4 columns, tablet 6, desktop (content from 960 px) 12, large screens 14 (from
+1760 px) up to 28 (from 3600 px). A width you have not arranged starts from the next smaller one.
+
+**Reset to auto layout** restores default positions and Medium icons, opens folders and brings back hidden groups and removed
+built-in widgets. Catalog widgets and desktops stay.
 
 ### Several desktops
 
-The **+** above the dock while customizing (or *New desktop* in the menu of the wallpaper) adds
-another desktop, up to eight. With more than one, their names stay above the dock on the start page:
+The **+** above the dock while customizing (or *New desktop* in the wallpaper's menu) adds a desktop, up to eight. Their names
+show above the dock.
 
-- **Switch** with a click on the name, the arrow keys left and right, or a swipe on a touch screen.
-  Each browser remembers which one was open.
-- **Move** a widget, a group or an app by dropping it on the name while customizing, or with
-  *To another desktop* in its menu. An app from a group then lies there on its own. New widgets go
-  on the desktop that is open.
-- **Rename** or **delete** one: click the name of the open one while customizing. What was on a
-  deleted desktop goes back to the first, which always stays.
+- **Switch**: click the name, use the arrow keys, or swipe. Each browser remembers the open one.
+- **Move**: drop a widget, group or app on a name while customizing, or use *To another desktop* in its menu.
+- **Rename or delete**: click the open one's name while customizing. Its content goes back to the first desktop, which always
+  stays.
 
-The desktops and what is on them are the same in every browser. *Reset to auto layout* keeps them.
+Desktops and their content are the same in every browser.
 
 ### Adding widgets
 
 <img src="screenshot-widgets.png" alt="The widget catalog: categories, search, every widget with what it shows, which are already on the overview, and Add buttons" width="900">
 
-**Add widget** (*Customize › Widget*, or a right click on the wallpaper) opens the gallery beside the
-desktop, on phones at the bottom: every widget with what it shows, by category (system, storage, containers and services, network, other) and with a search.
-Built-in widgets that are already on the overview are marked; a removed one comes back from here.
-Widgets marked **MULTIPLE** can be added more than once, each with its own settings (⚙ in edit
-mode). **+** puts a widget below the others; on a computer it can also be dragged to where it should
-go. Position and size are kept per
-width.
+**Add widget** (*Customize › Widget*, or right click on the wallpaper) opens the gallery with categories and search. **+** adds
+a widget at the bottom; on a computer you can also drag it into place. A removed built-in widget comes back from here.
+**MULTIPLE** widgets can be added several times, each with its own settings (⚙ while customizing).
 
 | Widget | Shows | |
 |---|---|---|
-| Updates | pending system, AUR and container image updates, the reboot hint, when it was last checked | |
-| Backups | the last server backup with its result, clients of the backup target that are overdue | |
-| Disk | one mounted file system: usage, 30-day trend and "full in …", SMART state, temperature (⚙: which mount point) | multiple |
-| Top containers | the five running containers using the most memory or CPU (⚙: which) | multiple |
-| Notifications | the last five notifications and how many problems are open | |
-| Service | one systemd service up close: state, since when, CPU and memory of its container, start / stop / restart (after the unlock), its journal (⚙: which unit) | multiple |
-| Network devices | how many devices are online, new devices, **Wake** for offline devices you gave a name | |
-| Speed test | the server's last internet test (down, up, ping) with the last twelve as bars | |
-| Logins | the last five SSH logins (open connections marked) and failed attempts | |
-| Link group | your own bookmarks with a heading, up to 20; only http(s) addresses are accepted (⚙: edit) | multiple |
-| Note | free text with a heading, up to 4000 characters; http(s) links become clickable, nothing else is interpreted | multiple |
+| Updates | pending system, AUR and container image updates, reboot hint, last check | |
+| Backups | last server backup and result, overdue clients of the backup target | |
+| Disk | one file system: usage, 30-day trend and "full in …", SMART state, temperature (⚙: mount point) | multiple |
+| Top containers | five running containers using the most memory or CPU (⚙: which) | multiple |
+| Notifications | last five notifications, number of open problems | |
+| Service | one systemd service: state, CPU and memory, start/stop/restart (after the unlock), journal (⚙: unit) | multiple |
+| Network devices | devices online, new ones, **Wake** for offline devices you named | |
+| Speed test | last internet test (down, up, ping), the last twelve as bars | |
+| Logins | last five SSH logins (open ones marked) and failed attempts | |
+| Link group | your bookmarks under a heading, up to 20, `http(s)` only (⚙: edit) | multiple |
+| Note | text under a heading, up to 4000 characters; `http(s)` links are clickable | multiple |
 
-A fresh install starts with **Updates** and **Backups** on the overview; an existing dashboard is
-not changed by an update of Quadeck, the new widgets wait in the catalog.
+A fresh install starts with **Updates** and **Backups**; Quadeck updates don't change an existing dashboard. The pencil edits
+a note, also outside edit mode. Removing a note with text or a link group with links asks first. Widgets never change the
+host, so they work in read-only mode too.
 
-A note opens for writing when it is added; the pencil edits it later, also outside edit mode.
-Removing a note with text or a link group with links asks first. Widgets only change the dashboard, never the host, so they
-work in read-only mode too.
+## Appearance
+
+The UI is in German and English. It follows the browser's language; the switch in *Settings › Appearance* (and on the login
+page) overrides it. E-mails and push messages use the language last picked there. The documentation uses the English labels.
+
+**Color themes** (*Settings › Appearance*, or "color theme" in the command palette) are per browser: *Quadeck* (teal,
+default), *Nord*, *Ocean*, *Amethyst*, *Copper* and *Light*. Ok, warning and error stay green, yellow and red; the terminal
+stays black.
+
+<img src="screenshot-themes.png" alt="The overview in the five color themes: Quadeck, Nord, Ocean, Amethyst and Copper" width="900">
+
+Animations are short; the system's *reduce motion* setting turns them off (spinners keep turning).
+
+### Wallpaper
+
+Pick it in *Settings › Appearance*, *Customize › View* or the wallpaper's menu. The choice is per browser; behind an open app
+the picture is blurred.
+
+- **Built in**: *Harbour* (default), *Mountains*, *Calm* (drawn from the theme's colors).
+- **Your own picture**: anything your browser can show. It is scaled to at most 3840 px, camera data such as the location is
+  removed, and it is stored on the server for your other devices.
+- **Find pictures**: search [Wallhaven](https://wallhaven.cc), [Openverse](https://openverse.org) and
+  [Wikimedia Commons](https://commons.wikimedia.org) by words or topic, without an account.
+
+About the search:
+
+- Your server asks the sources, never your browser. The chosen picture is stored there; author, license and source are shown
+  below the wallpapers.
+- Wallhaven results are limited to safe for work, and often don't state who holds the rights. Openverse and Commons name the
+  license.
+- Openverse allows ten searches a day; a repeated search within a day does not count twice.
+
+## Gauges and history
+
+CPU, RAM, CPU temperature, network, GPU and power ([estimated](hardware.md#power)) show the current value and the last hour.
+Click one for 1 h, 6 h, 24 h or 7 days with min/average/max. History is kept for seven days; gaps mean Quadeck was not
+running.
+
+### GPU
+
+The card appears when a graphics card is detected; no root needed.
+
+| GPU | Source | Values |
+|---|---|---|
+| NVIDIA | `nvidia-smi` | utilisation, VRAM, temperature, power, clock |
+| AMD (amdgpu) | sysfs | utilisation, VRAM, temperature, power |
+| Intel (i915, xe) | sysfs | clock relative to maximum (real utilisation needs root), VRAM on Arc |
+
+### Temperature
+
+The CPU temperature needs a hwmon sensor (`coretemp`, `k10temp`, `cpu_thermal` on ARM); without one the card says so.
+
+## Failed units
+
+The red number on **Services** counts units in the `failed` state. The services page shows why: out of memory (with the
+limit), exit code, signal, timeout or start limit. To see problems on the start page, add the **Notifications** widget.
+
+## Storage card
+
+Usage of every data file system, and a SMART dot per disk (green, yellow, red; grey without SMART) that links to the
+[disks page](disks.md).
+
+Without a kernel sensor, the disk temperature is the last SMART reading (every 30 minutes, the tooltip says so). For live
+values on SATA disks, load the [`drivetemp` module](disks.md#temperature-sensor).
+
+## Timers card
+
+The next six active timers with schedule and time to the next run; a red dot means the last run failed. **All** opens the
+[timer editor](systemd.md#timers).
 
 ## Command palette
 
-**Ctrl+K** (⌘K) or **Search** in the top bar: open services, jump to pages, restart or stop units
-(with the usual confirmation) and open their journal. It also switches the overview to edit mode
-(*Edit the overview*), and sets the color theme (*Color theme: Nord* …). Typing filters across all of it.
+**Ctrl+K** (⌘K) or **Search** in the top bar: open services, jump to pages, start, stop or restart units (with the usual
+confirmation), open their journal, *Edit the overview* or pick a *Color theme*. Just type to filter.
 
 ## Journal
 
-The **Journal** page streams `journalctl` live: filter by unit (the units of the overview are
-offered as chips), by priority (errors, warnings, everything) and by text. The journal link on a
-unit, a tile or a failed unit opens the page already filtered.
+**Journal** (under **Services**) has two views:
+
+- **Live** follows `journalctl`: filter by unit, priority (errors, warnings, all) and text. The journal link on a unit, tile
+  or failed unit opens it already filtered.
+- **Search the system** searches the whole journal by time, boot, kernel or logins, unit or program, and full text.
