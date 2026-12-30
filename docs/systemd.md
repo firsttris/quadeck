@@ -5,134 +5,106 @@ description: >-
 
 # systemd editor and timers
 
-Quadeck edits systemd the way `systemctl edit` and `systemctl cat` do, with a form, a check before
-saving and a history, and treats timers as what they are: the cron replacement.
+Change systemd units and schedule jobs in the browser, with a check before saving and a history. Quadeck works like
+`systemctl edit` and `systemctl cat`, and uses timers as the cron replacement.
 
 <img src="screenshot-unit-editor.png" alt="Unit editor: smb.service with its vendor file and an override edited as a form" width="900">
 
 ## Unit editor
 
-**Edit unit** on a non-Quadlet unit in the units list opens `/systemd?unit=<name>`. The page
-shows every file that makes up the unit, as `systemctl cat` would:
+Open **Services**, then **Edit unit** in the row menu of a unit that is not a Quadlet (or its **Configuration** tab). You
+see the files that make up the unit:
 
-- the **main file** (fragment), with its origin: *from package* (vendor, `/usr/lib/systemd/system`),
-  *own* (`/etc/systemd/system`), *generated* (a generator, for example Quadlet), *transient*
-  (`systemd-run`);
-- the **overrides** (drop-ins in `<unit>.d/`) in the order systemd applies them, later ones win.
+- the **main file**, marked *from package* (`/usr/lib/systemd/system`), *own* (`/etc/systemd/system`), *generated* (e.g.
+  by Quadlet) or *transient* (`systemd-run`);
+- the **overrides** (drop-ins in `<unit>.d/`) in the order systemd applies them; later ones win.
 
 ### Vendor files stay vendor files
 
-A file from a package is shown read-only. Settings are changed through an **override**:
-**+ Add override** creates `/etc/systemd/system/<unit>.d/override.conf` with only the keys you
-set. Package updates leave it alone, **Remove override** restores the package default. Own units
-in `/etc/systemd/system` are edited directly; only those can be deleted.
+Package files are read-only. Change them with an override: **+ Add override** creates
+`/etc/systemd/system/<unit>.d/override.conf` with only the keys you set. Package updates leave it alone, **Remove
+override** restores the default. Own units in `/etc/systemd/system` are edited directly, and only those can be deleted.
 
-Quadlet-generated units get the same treatment: the generated file is read-only, overrides are
-possible, and the page points to the Quadlet file for changes to the container itself.
-
-Instances of templates (`foo@bar.service`) show the shared template file; an override there applies
-to the instance only.
+- Quadlet-generated units work the same; change the container itself in the Quadlet file (the page points to it).
+- For template instances (`foo@bar.service`), an override applies to that instance only.
+- Quadeck's own units (`quadeck.service`, `quadeck-helper.service`, `quadeck-job-*`) are read-only.
 
 ### Form and text
 
-The form covers the keys that are usually worth changing, each with an explanation: description,
-dependencies, conditions; command, user, group, working directory, environment, restart policy,
-timeouts, memory and CPU limits, nice level, hardening (`NoNewPrivileges`, `ProtectSystem`,
-`ProtectHome`, `PrivateTmp`, `ReadWritePaths`); for timers the schedule keys; `WantedBy`. In an
-override every field shows what currently applies from the earlier files ("currently: …"). Keys the
-form does not know are listed and stay as they are; **Text** edits the whole file.
+The form explains the keys usually worth changing: description, dependencies, conditions, command, user, group, working
+directory, environment, restart, timeouts, memory and CPU limits, nice, hardening (`NoNewPrivileges`, `ProtectSystem`,
+`ProtectHome`, `PrivateTmp`, `ReadWritePaths`), timer schedule and `WantedBy`. In an override each field shows the
+current value ("currently: …"). Other keys are listed and kept; **Text** edits the whole file.
 
 ### Verification
 
-Before saving, the file is checked twice: a syntax check in the browser (a key before the first
-section, a line that is neither section nor `Key=Value`, a main file without any section), then
-`systemd-analyze verify` on a copy in a temporary directory together with the main file. Errors
-come back with line numbers and block saving; hints such as unknown keys, a missing program or a
-missing dependency are shown but do not block.
+Saving is checked twice: a syntax check in the browser, then `systemd-analyze verify` on a copy. Errors show line numbers
+and block saving; hints (unknown key, missing program or dependency) do not.
 
-One hint deserves a word: `ExecStart=`, `OnCalendar=` and `ListenStream=` are lists in systemd. An
-override that sets `ExecStart=/new/command` *adds* a second command, which systemd refuses for a
-simple service. The editor explains that an empty `ExecStart=` line must come first to reset the
-list, and the templates do it that way.
+> [!NOTE]
+> `ExecStart=`, `OnCalendar=` and `ListenStream=` are lists. An override with `ExecStart=/new/command` *adds* a second
+> command, which systemd refuses for a simple service. Put an empty `ExecStart=` line first to reset the list.
 
 ### Saving, history, enable
 
-**Save …** shows the diff, offers a restart when the unit is active, writes atomically through
-the helper and runs `daemon-reload`. A file that was changed on disk since it was loaded (another
-tab, a package update, an edit on the shell) is not overwritten: the save is refused. Every version (the original before the first change, every
-save, the content before a deletion) is kept under `/var/lib/quadeck-helper/unit-history`, up to
-30 per file, and can be loaded back into the editor from **History**. **Start at boot**
-switches `systemctl enable`/`disable`, like the **Autostart** switch in the unit's row.
-
-Quadeck's own units (`quadeck.service`, `quadeck-helper.service`, `quadeck-job-*`) are read-only:
-editing them could cut the branch Quadeck sits on.
+- **Save …** shows the diff, offers a restart if the unit is active and runs `daemon-reload`.
+- A file changed on disk since you loaded it is not overwritten: the save is refused.
+- **History** keeps up to 30 versions per file in `/var/lib/quadeck-helper/unit-history` (also the original and deleted
+  content) to load again.
+- **Start at boot** runs `systemctl enable`/`disable`, like **Autostart** in the unit's row.
 
 ### New units
 
-**+ New unit** on the units page creates a unit in `/etc/systemd/system` from a template: a
-permanent service with restart on failure, a one-shot script at boot, a hardened service
-(`User=nobody`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `ReadWritePaths`), or an
-empty skeleton. The template follows the name you type until you edit the text. **Create** verifies
-the file, writes it, reloads systemd and, if chosen, enables and starts it right away (`start`
-only when the unit has no `[Install]` section).
+**New service → systemd service …** on the **Services** page creates a unit in `/etc/systemd/system` from a template:
+
+- a permanent service that restarts on failure;
+- a one-shot script at boot;
+- a hardened service (`User=nobody`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `ReadWritePaths`);
+- an empty skeleton.
+
+**Create** verifies, writes, reloads systemd and, if chosen, enables and starts it (only `start` without an `[Install]`
+section).
 
 ## Timers
 
-Timers replace cron on a systemd host: a `.timer` starts a `.service` on a schedule, the output
-goes to the journal, `Persistent=true` catches up on runs that were missed while the server was
-off, and you can see when a timer last ran and when it runs next. **Units → Timers** is Quadeck's
-schedule editor.
+A `.timer` starts a `.service` on a schedule. Output goes to the journal, `Persistent=true` catches up on runs missed
+while the server was off, and you see the last and next run. You find them under **Services → Scheduled**.
 
 <img src="screenshot-timers.png" alt="Timers: schedule, next and last run, result and command per timer" width="900">
 
 ### The list
 
-Every timer with its schedule in plain words ("daily 03:30", "Mon–Fri 07:00", "every 15 minutes"),
-the next run, the last run with its result (ok, running, failed with exit code, never), whether it
-is enabled, the service it triggers and the command behind that service (`ExecStart` of the
-service). Timers Quadeck created carry a *Quadeck* chip.
+Each timer shows its schedule in plain words ("daily 03:30"), next run, last run and result (ok, running, failed with
+exit code, never), the service and its command. Timers made by Quadeck carry a *Quadeck* chip.
 
-Per timer: **Run now** starts the service once right now, the switch enables or disables
-the timer, **Journal** opens the service's journal, a click on the name shows the unit files
-(`systemctl cat` of timer and service) with links into the unit editor.
+You can **Run now**, switch it on or off, open the **Journal**, or click the name to see the unit files.
 
 ### New schedule
 
-**+ New schedule** creates a timer and its service in one go:
+**+ New schedule** creates a timer and its service:
 
-- **Name** (becomes `<name>.service` and `<name>.timer`), description.
-- **Command**: run with `/bin/sh -c`, several lines allowed, quoting is handled (`$`, `%`, quotes
-  and backslashes are escaped for the unit file).
-- **Schedule** with the builder: every N minutes, hourly at a minute, daily at a time, weekdays
-  at a time, monthly on a day, or a custom `OnCalendar=` expression. While you type, the next five
-  runs are computed by `systemd-analyze calendar` and shown; an invalid expression is reported.
-- **Import from cron**: a crontab line such as `30 3 * * 1-5 /usr/local/bin/backup.sh` is
-  translated to `OnCalendar=` (ranges, steps, names, `@daily` and friends included); the command
-  is taken over. When both a day of month and a weekday are set, a hint explains that cron means
-  *or* and systemd means *and*. `@reboot` is refused with a pointer to a plain unit.
-- **As user**, **Working directory**, and the options *Catch up on missed runs* (`Persistent=true`),
-  *Wait for network* (`network-online.target`), *Low priority* (`Nice=10`, idle I/O) and *Start
-  randomly up to … minutes later* (`RandomizedDelaySec`).
-- **Template**: run a script, rsync backup, Podman image cleanup, SnapRAID sync and scrub,
-  healthcheck ping.
-- The **Unit files** tab shows the two files that will be written.
+- **Name** (becomes `<name>.service` and `<name>.timer`) and description.
+- **Command**: run with `/bin/sh -c`, several lines allowed; quoting is handled for you.
+- **Schedule**: every N minutes, hourly, daily, weekdays, monthly, or your own `OnCalendar=`. The next five runs are
+  shown as you type.
+- **Import from cron**: paste a line such as `30 3 * * 1-5 /usr/local/bin/backup.sh`; `@daily` and friends work. With
+  both day of month and weekday set, note that cron means *or*, systemd *and*. `@reboot` is refused: use a plain unit.
+- **As user** and **Working directory**.
+- Options: *Catch up on missed runs* (`Persistent=true`), *Wait for network* (`network-online.target`), *Low priority*
+  (`Nice=10`, idle I/O), *Start randomly up to … minutes later* (`RandomizedDelaySec`).
+- **Template**: run a script, rsync backup, Podman image cleanup, SnapRAID sync and scrub, healthcheck ping.
 
-Saving verifies both files with `systemd-analyze verify` (on failure the previous files are
-restored), reloads systemd and enables the timer (`enable --now`) unless *Timer active* is off.
-The settings are stored as a comment in the service file, so the form can show them again.
-If the files are later edited by hand, Quadeck notices and offers only the schedule override for
-that timer from then on.
+The **Unit files** tab previews both files. Saving verifies them (on failure the previous files are restored), reloads
+systemd and runs `enable --now` unless *Timer active* is off. If you later edit the files by hand, Quadeck only offers to
+change the schedule.
 
 ### Other timers
 
-Timers from packages or written by hand keep their files. **Change schedule …** changes only the schedule,
-as a drop-in `<timer>.d/50-quadeck.conf` that resets `OnCalendar=` and sets the new one; monotonic
-triggers (`OnBootSec=` and friends) stay. **Restore default** removes the drop-in. Only
-timers Quadeck created can be deleted here.
+Timers from packages or written by hand keep their files. **Change schedule …** adds a drop-in
+`<timer>.d/50-quadeck.conf` that replaces `OnCalendar=`; triggers like `OnBootSec=` stay. **Restore default** removes it.
+Only timers Quadeck created can be deleted.
 
 ### Schedule expressions
-
-Some `OnCalendar=` values the builder produces, for reference:
 
 | Builder | `OnCalendar=` |
 |---|---|
