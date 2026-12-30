@@ -1,3 +1,8 @@
+---
+description: >-
+  The Quadeck start page: how apps are discovered, tiles, icons, health, gauges, widgets, several desktops and the command palette.
+---
+
 # Start page and apps
 
 **Start** is the first page, the desktop: the apps right on the wallpaper, gauges for the host, storage, the next timers and your shares, plus whatever you add from the

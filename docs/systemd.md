@@ -1,3 +1,8 @@
+---
+description: >-
+  Edit systemd units through overrides and schedule jobs with timers in Quadeck, checked before saving, with a history.
+---
+
 # systemd editor and timers
 
 Quadeck edits systemd the way `systemctl edit` and `systemctl cat` do, with a form, a check before

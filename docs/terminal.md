@@ -1,3 +1,8 @@
+---
+description: >-
+  A shell on the server and in containers in the browser: off by default, home network only, and what is logged.
+---
+
 # Terminal
 
 **Terminal** (in the dock) is a shell on the server in the browser – like SSH,

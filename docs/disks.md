@@ -1,3 +1,8 @@
+---
+description: >-
+  Disks in Quadeck: SMART verdicts, self-tests, standby, disk usage, an fstab editor with checks and a two-pane file explorer.
+---
+
 # Disks and files
 
 The **Disks** page has three tabs: **SMART** for the health of every drive, **Space** for the

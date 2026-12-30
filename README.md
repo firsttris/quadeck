@@ -11,7 +11,7 @@ Built on Podman Quadlets and systemd, on the Linux distribution you already run.
 [![CI](https://github.com/firsttris/quadeck/actions/workflows/ci.yml/badge.svg)](https://github.com/firsttris/quadeck/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/firsttris/quadeck?logo=github&label=release)](https://github.com/firsttris/quadeck/releases/latest)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Fquadeck-4f46e5?logo=zensical&logoColor=white)](https://firsttris.github.io/quadeck/)
+[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Fquadeck-4f46e5?logo=readthedocs&logoColor=white)](https://firsttris.github.io/quadeck/)
 [![Platforms](https://img.shields.io/badge/platform-x64%20%7C%20arm64%20%7C%20musl-lightgrey)](https://github.com/firsttris/quadeck/releases/latest)
 [![Podman](https://img.shields.io/badge/Podman-Quadlets-892ca0?logo=podman&logoColor=white)](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html)
 
@@ -294,7 +294,7 @@ platform comes from `bun build --compile`. Architecture, tests and releases:
 | `src/routes`, `src/components` | Pages, API routes and the UI |
 | `fixtures/demo` | The demo host for development, tests and screenshots |
 | `tests`, `e2e` | Vitest and Playwright |
-| `docs`, `overrides` | The documentation, built with Zensical; `docs/index.md` is the home page with the tour in pictures |
+| `docs`, `website` | The documentation and the website built from it; `docs/index.md` is the home page with the tour in pictures |
 
 ## Contributing
 

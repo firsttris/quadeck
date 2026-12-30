@@ -1,3 +1,8 @@
+---
+description: >-
+  All pages of the Quadeck documentation at a glance, and how Quadeck works on your server.
+---
+
 # Quadeck documentation
 
 Quadeck is a dashboard for a Podman home server that runs Quadlets. It runs directly on the host as

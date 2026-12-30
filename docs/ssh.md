@@ -1,3 +1,8 @@
+---
+description: >-
+  SSH in Quadeck: authorized keys, hardening with a lock-out guard, login history and connecting a new device.
+---
+
 # SSH
 
 The **SSH** page helps with access to the server: who can get in, with which keys, how the server is

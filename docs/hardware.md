@@ -1,3 +1,8 @@
+---
+description: >-
+  The Quadeck hardware page: CPU, memory, GPUs, USB, sensors, PCIe and SATA links, warnings and power.
+---
+
 # Hardware
 
 **Hardware** in the *Settings* app (or a click on the host name in the top bar) opens a

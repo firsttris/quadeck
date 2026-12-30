@@ -1,3 +1,8 @@
+---
+description: >-
+  Write a Quadeck plugin: a folder with plugin.json that puts your own widgets on the start page from a command or a URL.
+---
+
 # Plugins
 
 A plugin adds widgets to the start page: the state of a UPS, the numbers of Pi-hole, anything a

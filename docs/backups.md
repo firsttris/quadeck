@@ -1,3 +1,8 @@
+---
+description: >-
+  Back up your server and your other Linux computers with restic in Quadeck: targets, schedule, retention, restore and notifications.
+---
+
 # Backups
 
 The **Backups** page (in the dock) backs up the server with

@@ -1,3 +1,8 @@
+---
+description: >-
+  Install Quadeck on your Linux server: requirements, supported distributions, commands, settings, updates, reverse proxy and uninstall.
+---
+
 # Installation
 
 Quadeck is one static binary that runs directly on the host. There is no container image on

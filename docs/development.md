@@ -1,3 +1,8 @@
+---
+description: >-
+  Develop Quadeck: setup with demo data, architecture, tests, releases, screenshots and the documentation website.
+---
+
 # Development
 
 Requires [Bun](https://bun.sh/) 1.3 or newer. Everything else is installed with `bun install`.
@@ -135,23 +140,20 @@ Playwright image and commits the ones that changed.
 
 ## Documentation website
 
-`docs/` is also published as a website at <https://firsttris.github.io/quadeck/>, built with
-[Zensical](https://zensical.org), the successor of MkDocs Material, which reads `mkdocs.yml` as it
-is. `.github/workflows/docs.yml` builds it in every pull request that touches the docs and publishes
-it on every push to `main`. The pages stay plain Markdown that reads the same on GitHub: relative
-links, images as `<img>` with relative paths. A new page also goes into `nav` in `mkdocs.yml`.
-
-The home page (`docs/index.md`) is the product page: a hero, one row per area with its screenshot,
-cards and the install command, styled by `docs/assets/stylesheets/startseite.css`. The former
-overview with the table of all pages is `docs/overview.md`. `overrides/main.html` adds the preview
-when a link is shared (Open Graph with `docs/social-preview.png`) to every page and structured data
-(JSON-LD) to the home page. Locally:
+`docs/` is also the website <https://firsttris.github.io/quadeck/>: `website/` builds it with Astro
+Starlight and [@speicherstadt/docs](https://github.com/Speicherstadt/bausteine/tree/main/packages/docs).
+`.github/workflows/docs.yml` checks it in pull requests and publishes it from `main`.
 
 ```sh
-pip install -r requirements-docs.txt
-zensical serve          # http://127.0.0.1:8000, reloads on save
-zensical build --strict # what CI runs: broken links fail the build
+cd website
+bun install
+bun run dev        # preview that reloads on save
+bun run build && bun run typecheck && bun run check:dist   # what CI runs
 ```
+
+- A new page gets a `description:` in its front matter and an entry in `website/src/nav.ts`.
+- The pages must still read well on GitHub: relative links, images with relative paths.
+- The start page (`index.md`) and the overview (`overview.md`) also exist in German in `docs/de/`.
 
 ## Conventions
 

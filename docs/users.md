@@ -1,3 +1,8 @@
+---
+description: >-
+  Manage the Linux accounts of your server in Quadeck: groups, passwords, locking, Samba passwords, keys and logins.
+---
+
 # Users
 
 **Users** manages the accounts on the server: the people who log in over SSH or at the

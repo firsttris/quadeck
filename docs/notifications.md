@@ -1,3 +1,8 @@
+---
+description: >-
+  Quadeck notifications by mail, ntfy, Gotify, Telegram or webhook: channels, rules, no spam and retries.
+---
+
 # Notifications
 
 **Notifications** makes the server report problems instead of waiting for you to look at the

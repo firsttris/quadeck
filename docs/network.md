@@ -1,3 +1,8 @@
+---
+description: >-
+  Network in Quadeck: interfaces, devices and Wake-on-LAN, ports, firewall, routes and DNS, Caddy reverse proxy and speed test.
+---
+
 # Network
 
 The **Network** page shows the network side of the server: interfaces, listening ports with who

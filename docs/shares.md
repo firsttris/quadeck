@@ -1,3 +1,8 @@
+---
+description: >-
+  Create and change SMB shares and NFS exports in Quadeck, with checks, backups of the config files and service control.
+---
+
 # Shares
 
 The shares card on the overview lists SMB shares and NFS exports; **Manage** opens the

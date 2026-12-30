@@ -1,3 +1,8 @@
+---
+description: >-
+  Package and container image updates in Quadeck: AUR, reboot hints, jobs, installed packages, boot entries and reboot.
+---
+
 # Updates and packages
 
 The **System** page shows available updates and installed packages for the host and new images for

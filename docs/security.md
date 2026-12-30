@@ -1,3 +1,8 @@
+---
+description: >-
+  How Quadeck is secured: two separate processes, unlock, login with password or passkey, hardening, data and secrets.
+---
+
 # Security
 
 Quadeck controls a server, so its design starts from the question "what can go wrong when the web
