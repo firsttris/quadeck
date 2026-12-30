@@ -251,6 +251,7 @@ Existing files are kept unless you tick **Overwrite existing files**.
 `zip`/`unzip`; the dialog offers to install them.
 
 Both run as the **owner of the target folder**, not as root. `unzip` needs that owner to be able to read the archive.
+Owners and permissions stored in the archive are not taken over.
 
 <details><summary>What makes Quadeck refuse an archive</summary>
 
