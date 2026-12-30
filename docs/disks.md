@@ -218,6 +218,8 @@ system.
 - **New folder**, **New file** (both get the parent folder's owner), **Rename**, **Copy / Cut / Paste**, **Delete**.
 - Keys: Ctrl+C/X/V, F7, Shift+F7, Del, F2.
 
+Deleting a folder never reaches into a file system mounted inside it.
+
 Every change needs the [unlock](security.md#unlock). Overwriting asks first; copying a folder into itself or deleting an area
 is refused. **There is no trash: deleted is deleted.**
 

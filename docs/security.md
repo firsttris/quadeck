@@ -30,7 +30,7 @@ dashboard can do; for changes it still needs the unlock.
 ## Unlock
 
 Every change on the server (start, stop, save, install, delete) needs an unlock with the password of
-a **Linux administrator** (root or a member of `wheel` or `sudo`).
+a **Linux administrator** (root or a member of `wheel`, `sudo` or `admin`).
 
 - The helper checks it against `/etc/shadow` with the system's `crypt(3)`, so the web app never sees
   the password hash. The unlock token is bound to your session.
@@ -44,7 +44,7 @@ root in one process.
 
 ### Log of changes
 
-*Settings › Changes* lists every change made through Quadeck, and every unlock, also failed ones:
+*Settings › Changes* lists every change made on the server through Quadeck, and every unlock, also failed ones:
 time, the Linux account that unlocked, action, target and error.
 
 - Only names are logged, never contents, passwords or keys.

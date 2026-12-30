@@ -14,10 +14,10 @@ files with checks and history.
 plain services, scheduled jobs and containers without a unit. A timer or socket that starts a listed
 service is part of its row, not a row of its own.
 
-- **Columns:** *Kind* (container, network, volume, service, one-shot …), *Starts* (*at boot*, *by
-  hand*, the schedule such as *daily 03:30*, or *on connection*), *Status* (for a container with a
-  healthcheck its health), RAM, and on wider screens CPU over 15 minutes and the time since the last
-  change.
+- **Columns:** *Status* (for a container with a healthcheck its health) and RAM. Wider screens add
+  *Kind* (container, network, volume, service, one-shot …), *Starts* (*at boot*, *by hand*, the
+  schedule such as *daily 03:30*, or *on connection*), CPU over 15 minutes and the time since the
+  last change.
 - **Filters:** *All*, *Containers* (with every unit a Quadlet file makes), *System services*,
   *Scheduled* (opens the [timer editor](systemd.md#timers)) and *Problems only*.
 - **Search** by name, image, file or description, within the filter.
@@ -64,7 +64,7 @@ the rest.
 The timer view works the same way: **Run now** plus a menu for the schedule, the journal and the
 unit files.
 
-**Autostart** is the switch in the *Starts* column:
+**Autostart** is the switch in the *Starts* column and, on narrow screens, on the service's page:
 
 - On a normal unit it runs `systemctl enable/disable`. Units without an install section have no
   switch (`static`: another unit starts them).

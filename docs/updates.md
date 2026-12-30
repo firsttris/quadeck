@@ -160,8 +160,8 @@ from the boot partition, each `options` parameter explained; other lines stay as
 
 ### Second kernel (Arch)
 
-`linux`, `linux-lts`, `linux-zen` and `linux-hardened` can be installed side by side. You cannot install an older
-version of the same kernel, so a second flavour is your way back.
+`linux`, `linux-lts`, `linux-zen` and `linux-hardened` can be installed side by side. An older version of the same
+kernel cannot be installed beside the newer one, so a second flavour is your way back.
 
 1. **Install** (with `-headers` when DKMS modules such as NVIDIA or ZFS are installed).
 2. **Create boot entry …**: classic systemd-boot `.conf` entries don't appear by themselves. It copies the default

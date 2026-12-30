@@ -33,6 +33,7 @@ by the `quadeck` user) and never shown again.
 - Encryption: **SSL/TLS** (port 465), **STARTTLS** (port 587, required: never falls back to plain text), or **none**,
   only for a relay in your own network (e.g. a local Postfix) without a password.
 - The subject carries the hostname and 🔴/🟠/✅; the body is plain text.
+- A rejected login points to the app password, a TLS mismatch to the port/encryption pair.
 
 ### Language and priority
 
@@ -50,7 +51,7 @@ Each rule can be switched off:
 | Container unhealthy | a healthcheck reports unhealthy, or a container without a unit exited with an error, for over 2 minutes |
 | Disk reports problems (SMART) | the [SMART verdict](disks.md#the-verdict) is warning or critical |
 | Disk almost full | usage above the threshold (50–99 %, default 90 %), or at the last 30 days' pace full in fewer than N days (default 14, 0 = off) |
-| Backup failed or too old | the last [server backup](backups.md) failed, none succeeded for some days (default 2), or a [client](backups.md#backup-target-for-clients) is past its warning days |
+| Backup failed or too old | the last [server backup](backups.md) failed, none succeeded for some days (default 2), or a [client](backups.md#backup-target-for-clients) is past its warning days; on by default |
 | New device in the network | an unknown device appears in the LAN after the first scan ([Devices](network.md#devices)); naming it or marking it as known ends the alert, without all-clear; off by default |
 | Internet slow or down | needs the automatic [speed test](network.md#speed-test): two runs in a row below the limit (relative or fixed Mbit/s) or Cloudflare unreachable; off by default |
 | Updates available (daily) | once a day from the chosen hour, if the package and container image updates differ from the last message |

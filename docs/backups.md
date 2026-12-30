@@ -21,7 +21,7 @@ schedule, with snapshots you can browse and restore. It can also take the backup
 An existing repository is opened, never replaced: if it cannot be opened (a wrong password, for example), saving stops with
 restic's message.
 
-Later, **Edit plan …** opens the same three tabs: **Where**, **What** and **When**.
+**Choose** and, later, **Edit plan …** open the plan with three tabs: **Where**, **What** and **When**.
 
 ### Where
 
@@ -65,8 +65,8 @@ Backblaze B2 or a restic REST server.
 
 <img src="screenshot-backup-wizard.png" alt="The backup plan on When: the schedule with the next run, and apart from it how long to keep, with presets, a timeline of the snapshots that stay and how far back they reach" width="760">
 
-Containers are not stopped during the backup. A plan that still lists units to stop shows them; saving it on the page clears
-them.
+Containers are not stopped during the backup. An older plan (or one set with the CLI) can still list units to stop: they are
+stopped for the backup and for an in-place restore. The page shows them; saving the plan there clears them.
 
 ## The repository password
 
@@ -105,7 +105,7 @@ restic restore latest --target /tmp/restore --include /srv/immich/upload
 - **Restore …** runs as a job with live output, to one of two places:
   - **Into a new folder** (default `/srv/restore/<date>`): the files land there with their full path.
   - **In place**: overwrites today's files with the snapshot's. It asks first, stops the containers whose folders are
-    restored, and starts them again afterwards.
+    restored and the units the plan lists, and starts them again afterwards.
 
 ## How it runs
 
@@ -243,7 +243,7 @@ Run it as the normal user, not root. It is POSIX `sh` and:
    computer,
 4. connects (gives up after 30 seconds, with the reason) and creates the repository on the first run (`restic init`),
 5. installs `~/.local/bin/quadeck-backup` and two user timers: `quadeck-backup` for the backups and `quadeck-backup-agent`,
-   which asks Quadeck every 10 minutes,
+   which asks Quadeck every 10 minutes (a backup missed while the computer was off is caught up),
 6. tells Quadeck it is set up and sends the folder list in the background.
 
 > [!WARNING]

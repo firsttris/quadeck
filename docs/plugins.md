@@ -73,5 +73,6 @@ JSON paths start at `$`: `$.queries.total`, `$.disks[0].temp`.
 
 - Plugins run on the server; the browser only draws the finished values. A plugin cannot run code in
   the page or use your session.
+- A widget's source is asked at most once per interval, however many browsers are open.
 - `exec` runs as Quadeck's web user and never as root: if Quadeck itself runs as root, script widgets
   refuse to run.

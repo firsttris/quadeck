@@ -130,7 +130,7 @@ Shift + right click opens the browser's own menu.
 ×, and a bar above the dock has **Widget**, **Link**, **View** (wallpaper, groups, icon size, hidden apps, close gaps, reset)
 and **Done**.
 
-- **Groups**: drag by the name, click the name to rename. You can pull a group wider and taller, but not smaller than its apps.
+- **Groups**: drag by the name, click the name to rename. You can resize a group, but not make it lower than its apps need.
 - **Folders**: a group can be shown as one icon that opens.
 - **Apps** move within a group, onto another one, or out onto the wallpaper. Drop one lone app onto another to make a new
   group. **Reset to automatic** in the app's dialog returns a detected service to its `quadeck.group`.
@@ -160,8 +160,8 @@ show above the dock.
 
 - **Switch**: click the name, use the arrow keys, or swipe. Each browser remembers the open one.
 - **Move**: drop a widget, group or app on a name while customizing, or use *To another desktop* in its menu.
-- **Rename or delete**: click the open one's name while customizing. Its content goes back to the first desktop, which always
-  stays.
+- **Rename or delete**: click the open one's name while customizing. A deleted desktop's content goes back to the first one,
+  which always stays.
 
 Desktops and their content are the same in every browser.
 

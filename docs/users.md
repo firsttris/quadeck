@@ -19,8 +19,8 @@ not, and last login. System accounts such as `http` or `quadeck` are left alone.
 - **Administrator**: member of the admin group, which allows sudo and unlocking Quadeck.
 - **Groups**, each with what it gives: `video` and `render` for hardware transcoding, `systemd-journal` to read all logs,
   `storage`, serial devices for Zigbee sticks (`uucp`/`dialout`), `libvirt`, and your own groups (gid 1000 and up, such as a
-  `family` group for shared folders). New groups apply from the next login.
-- **Login**: **Set password** (at least 8 characters), **Lock** / **Unlock**. Locking puts `!` before the password and
+  `family` group for shared folders). Personal groups (named like a user) are not offered. New groups apply from the next login.
+- **Login**: whether a password is set and how many SSH keys there are; **Set password** (at least 8 characters), **Lock** / **Unlock**. Locking puts `!` before the password and
   expires the account (`usermod -L -e 1`), so neither password nor SSH key gets in. Running sessions continue.
 - **Samba** (if installed): SMB shares need a separate password, **Set Samba password** (`smbpasswd -a`). Without it a user
   reaches shares only as a guest.

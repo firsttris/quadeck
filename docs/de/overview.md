@@ -33,7 +33,7 @@ du brauchst. Die verlinkten Seiten sind auf Englisch.
 
 - **Zwei Prozesse.** Die Web-App läuft ohne Root. Ein kleiner Root-Helfer mit einer festen Liste von Aktionen macht
   jede Änderung am Server ([Sicherheit](../security.md)).
-- **Lesen ist frei, Ändern braucht Entsperren.** Das Passwort eines Linux-Administrators (root, `wheel` oder `sudo`)
+- **Lesen ist frei, Ändern braucht Entsperren.** Das Passwort eines Linux-Administrators (root, `wheel`, `sudo` oder `admin`)
   entsperrt für 15 Minuten.
 - **systemd hat das letzte Wort.** Container aus Quadlet-Units werden über systemd gesteuert.
 - **Keine Konfiguration nötig.** Apps, ihre Adressen und Symbole kommen aus Caddy, Podman und den Quadlet-Dateien.

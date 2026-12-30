@@ -195,7 +195,7 @@ Everything has a working default. To change one, put it in `/etc/quadeck/quadeck
 | `QUADECK_UNLOCK_MINUTES` | `15` | how long an unlock lasts |
 | `QUADECK_SELF_UPDATE` | – | `off`: no update from the app (the shell command still works) |
 | `QUADECK_PACKAGE_MANAGER` | detected | force `pacman`, `apt`, `dnf`, `zypper`, `transactional-update`, `apk` or `rpm-ostree` |
-| `QUADECK_AUR_USER` | first member of `wheel`/`sudo` | user that runs `yay`/`paru` |
+| `QUADECK_AUR_USER` | first member of `wheel`/`sudo`/`admin` | user that runs `yay`/`paru` |
 | `QUADECK_QUADLET_DIR` | `/etc/containers/systemd` | Quadlet files |
 | `QUADECK_UNIT_DIR` | `/etc/systemd/system` | where own units, timers and overrides are written |
 | `QUADECK_UNIT_HISTORY` | `/var/lib/quadeck-helper/unit-history` | earlier versions of edited unit files |
@@ -335,7 +335,7 @@ you no longer want.
 | "systemd not reachable" | the web app needs D-Bus: `busctl` must work for the `quadeck` user; inside a container this cannot work |
 | no journal entries | the `quadeck` user must be in `systemd-journal` (`install.sh` does that); `systemctl restart quadeck` after changing groups |
 | "Root helper not reachable" | `systemctl status quadeck-helper`; the socket must be `root:quadeck` 0660 |
-| unlock refuses the password | the user must be root or in `wheel`/`sudo`; the helper reads `/etc/shadow`, so it must run as root |
+| unlock refuses the password | the user must be root or in `wheel`/`sudo`/`admin`; the helper reads `/etc/shadow`, so it must run as root |
 | no icons | the CDN is not reachable; icons are cached in `/var/lib/quadeck/icons`, favicons and glyphs are used meanwhile |
 | login blocked | after 5 failed attempts the client waits 30 s, doubling up to 15 min; the limit is per client IP (see trusted proxies) |
 | forgot the password | `sudo quadeck passwd`, then open the printed `/setup` link |

@@ -57,7 +57,7 @@ jobs:
       - run: grep -q 'class="showcase-hero"' website/dist/index.html
       - run: test -f website/dist/overview.html
       # Preview when a link is shared, on every page (website/astro.config.ts)
-      - run: test -z "$(grep -L 'property="og:image"' website/dist/*.html)"
+      - run: test -z "$(grep -rL --include='*.html' 'property="og:image"' website/dist)"
       - run: test -f website/dist/social-preview.png
       - run: grep -q 'application/ld+json' website/dist/index.html
       - uses: actions/upload-pages-artifact@v5

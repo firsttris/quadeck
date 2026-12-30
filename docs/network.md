@@ -35,7 +35,7 @@ add a note, mark it as known, or be told when an unknown one turns up.
 - The neighbour table is read every 5 minutes (no traffic); a ping sweep runs every 30 minutes (15 min to 6 h, or off:
   *Scan automatically*). *Scan now* sweeps at once. *Online* means seen in the last 10 minutes.
 - Only your own private IPv4 subnets (10/8, 172.16/12, 192.168/16 on LAN, Wi-Fi, bridge and bond) are pinged, never VPN,
-  container networks or the internet. Subnets wider than /22 are narrowed to the /24 around the server.
+  container networks or the internet. Subnets wider than /22 are narrowed to the /24 around the server, so a scan is at most 1022 pings.
 - Devices that block ping still show up if they answer ARP. `fping` makes the sweep faster.
 
 **Per device**
@@ -100,7 +100,7 @@ The page **Reverse proxy** shows the Caddyfile as one row per site block (domain
 |---|---|
 | **Domain(s)** | several separated by commas |
 | **Target** | containers with a published port are suggested (`localhost:<port>`); several separated by spaces are load-balanced |
-| **Only reachable from the home network** | others get 403 (`@outside not remote_ip private_ranges` + `respond @outside 403`) |
+| **Only reachable from the home network** | requests from outside private address ranges (LAN, VPN) get 403 (`@outside not remote_ip private_ranges` + `respond @outside 403`) |
 | **Password protection** | `basic_auth`, one user; only the bcrypt hash is written, kept unless you type a new password |
 | **Compression** | `encode zstd gzip` |
 | **Target uses HTTPS with its own certificate** | for Proxmox, UniFi and the like: `transport http { tls_insecure_skip_verify }` |

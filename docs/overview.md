@@ -32,7 +32,7 @@ Also as a website with search: **<https://firsttris.github.io/quadeck/>**
 
 - **Two processes.** The web app runs without root. A small root helper with a fixed list of actions makes every change
   to the server ([Security](security.md)).
-- **Reading is free, changing needs an unlock.** The password of a Linux administrator (root, `wheel` or `sudo`)
+- **Reading is free, changing needs an unlock.** The password of a Linux administrator (root, `wheel`, `sudo` or `admin`)
   unlocks for 15 minutes.
 - **systemd is the truth.** Containers from Quadlet units are controlled through systemd.
 - **Zero config.** Apps, their addresses and icons are found through Caddy, Podman and the Quadlet files.

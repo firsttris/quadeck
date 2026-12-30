@@ -118,7 +118,7 @@ Schema changes: edit `src/server/db/schema.ts`, then `bun run db:generate`; migr
 
 `bun run test` runs the unit tests, `bun run test:e2e` the Playwright suite.
 
-CI runs Biome, typecheck, both suites, the binary builds and a smoke test on the supported
+CI runs Biome, typecheck, both suites, the binary builds and a smoke test on a matrix of
 distributions. The E2E files share one server, so CI splits them by file across four runners
 (`--shard`); `e2e/global-setup.ts` sets the password on the shards without `dashboard.spec.ts`, which
 tests the first start.
