@@ -25,6 +25,8 @@ export default defineConfig(
     nav,
     // The pages use the anchors pymdownx.slugs made (same as GitHub's)
     anchors: 'unicode',
+    // The tour through the app moved to the start page and apps page
+    movedAnchors: { overview: { "which-page-does-what": "dashboard#desktop-dock-and-windows" } },
     footer,
     // What the old site served from docs/; banner.png and .svg (README only) stay out
     files: ['screenshot-*.png', 'social-preview.png', 'assets/icon.svg'],
