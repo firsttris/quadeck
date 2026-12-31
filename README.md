@@ -154,7 +154,7 @@ with HTTPS you can add passkeys and log in with your fingerprint, face or device
 
 > [!IMPORTANT]
 > The admin password is only the Quadeck login. Changes to the server (start, stop, save, install) are unlocked with
-> the password of a **Linux administrator** (root or a member of `wheel` or `sudo`), checked by the root helper against
+> the password of a **Linux administrator** (root or a member of `wheel`, `sudo` or `admin`), checked by the root helper against
 > `/etc/shadow`, see [Unlock](https://firsttris.github.io/quadeck/security.html#unlock).
 
 ### Runs on
