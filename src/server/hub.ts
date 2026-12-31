@@ -38,7 +38,7 @@ import { assertUnitName } from './privileged/actions'
 import type { ServiceCandidate } from './providers/types'
 import { goneContainers, localHostSet, mergeServices, rememberContainers } from './registry'
 import { speedCheck, speedTick } from './speedtest'
-import { pruneTerminals } from './terminal/web'
+import { closeLeftovers, pruneTerminals } from './terminal/web'
 import { pruneUnlockTokens } from './unlock-sessions'
 
 type Source = keyof Snapshot['sources']
@@ -151,13 +151,16 @@ export class Hub {
       void gpu()
       void fast()
     }
-    every(3600_000, async () => {
-      pruneHistory(db())
-      // expired logins: their rows, unlock tokens and terminal entries
+    every(3600_000, async () => pruneHistory(db()))
+    // Expired logins and `quadeck passwd`: their rows, unlock tokens and terminal entries.
+    const logins = every(60_000, async () => {
       const live = pruneSessions()
       void pruneUnlockTokens(live, (token) => this.priv.lock(token))
       pruneTerminals(live)
+      await closeLeftovers((id) => this.priv.terminalClose(id))
     })
+    // Right away too: terminals from before a restart.
+    void logins()
     const updates = every(15 * 60_000, () => notifier().checkUpdates(this.host.hostname, this.priv))
     // Automatic speed test (Network → Speed test), when switched on.
     every(60_000, async () => {
