@@ -44,5 +44,6 @@ not, and last login. System accounts such as `http` or `quadeck` are left alone.
 - Passwords go to `chpasswd` and `smbpasswd` on stdin, never on a command line (where `ps` could show them). Quadeck does not
   store or log them.
 - **Lock-out guard**: locking, deleting or demoting the last administrator (or root) with a password and an unlocked account
-  is refused. Without one, Quadeck could not be unlocked and sudo would not work.
+  is refused. Without one, Quadeck could not be unlocked and sudo would not work. The same goes for the last one in `wheel`
+  or `sudo` (or root), as `admin` alone may not give sudo.
 - root cannot be deleted.

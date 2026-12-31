@@ -185,4 +185,18 @@ describe('every group the unlock accepts counts as administrator', () => {
     const only = { ...s, accounts: s.accounts.filter((a) => a.name === 'root' || a.name === 'adminer') }
     expect(changeProblem(only, { kind: 'lock', name: 'adminer' })).toMatch(/niemand mehr/)
   })
+
+  it('keeps an administrator in wheel or sudo: the admin group alone may not give sudo', async () => {
+    const s = await fixture().usersState()
+    const two = { ...s, accounts: s.accounts.filter((a) => ['root', 'wheeler', 'adminer'].includes(a.name)) }
+    for (const c of [{ kind: 'delete', name: 'wheeler', removeHome: false }, { kind: 'lock', name: 'wheeler' }, update('wheeler', false)] as const)
+      expect(changeProblem(two, c)).toMatch(/wheel oder sudo/)
+    // the other way round, and where there was none before, nothing is in the way
+    expect(changeProblem(two, { kind: 'delete', name: 'adminer', removeHome: false })).toBeUndefined()
+    const without = { ...s, accounts: s.accounts.filter((a) => ['adminer', 'plain'].includes(a.name)) }
+    expect(changeProblem(without, { kind: 'delete', name: 'plain', removeHome: false })).toBeUndefined()
+    // root with a password can still do everything
+    const withRoot = { ...two, accounts: two.accounts.map((a) => (a.name === 'root' ? { ...a, locked: false, hasPassword: true } : a)) }
+    expect(changeProblem(withRoot, { kind: 'delete', name: 'wheeler', removeHome: false })).toBeUndefined()
+  })
 })

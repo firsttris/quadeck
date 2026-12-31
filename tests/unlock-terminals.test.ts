@@ -9,7 +9,9 @@ process.env.QUADECK_UNLOCK = 'quadeck'
 process.env.QUADECK_UNLOCK_MINUTES = '0.02' // an unlock runs out after 1.2 s
 
 const auth = await import('~/server/auth')
-const { setTerminalSettings } = await import('~/server/terminal/web')
+const { closeLeftovers, pruneTerminals, setTerminalSettings } = await import('~/server/terminal/web')
+const { HttpError } = auth
+const streamRoute = (await import('~/routes/api/terminal/stream')).Route
 const { privileged } = await import('~/server/privileged')
 const { pruneUnlockTokens } = await import('~/server/unlock-sessions')
 const unlockRoute = (await import('~/routes/api/unlock')).Route
@@ -28,7 +30,7 @@ function login() {
     expect(res.status).toBe(expected)
     return res.json()
   }
-  return { session, call }
+  return { session, call, headers: { cookie: `${auth.SESSION_COOKIE}=${token}` } }
 }
 
 /** A terminal opened under an unlock that has run out meanwhile, and a second unlock after it. */
@@ -100,5 +102,49 @@ describe('terminals of an earlier unlock end with the later one', () => {
     await pruneUnlockTokens(new Set(), (token) => privileged().lock(token))
     await gone(t.id)
     spy.mockRestore()
+  })
+})
+
+describe('a terminal the helper could not be reached for stays known', () => {
+  beforeAll(() => {
+    setTerminalSettings({ enabled: true, localOnly: false, idleMinutes: 15 })
+  })
+
+  async function open() {
+    const me = login()
+    await me.call(unlockRoute, 'POST', { password: PASSWORD })
+    const { id } = (await me.call(terminalRoute, 'POST', { action: 'open', target: { kind: 'shell' } })) as { id: string }
+    return { ...me, id }
+  }
+  const away = () => new HttpError(503, 'helper away')
+  /** The login is gone, and the app's clean-up runs: as after the minute. */
+  const cleanUp = async () => {
+    pruneTerminals(new Set())
+    await closeLeftovers((id) => privileged().terminalClose(id))
+  }
+
+  it('after a failed stream', async () => {
+    const t = await open()
+    const spy = vi.spyOn(privileged(), 'terminalStream').mockRejectedValueOnce(away())
+    const handler = (streamRoute.options as unknown as { server: { handlers: Record<string, Handler> } }).server.handlers.GET!
+    const res = await handler({ request: new Request(`http://nas:8484/api/terminal/stream?id=${t.id}`, { headers: t.headers }) })
+    expect(res.status).toBe(503)
+    spy.mockRestore()
+    await cleanUp()
+    await gone(t.id)
+  })
+
+  it.each([
+    ['×', 'close'],
+    ['switching the terminal off', 'settings'],
+  ])('after a failed close by %s', async (_how, action) => {
+    const t = await open()
+    const spy = vi.spyOn(privileged(), 'terminalClose').mockRejectedValue(away())
+    await t.call(terminalRoute, 'POST', action === 'close' ? { action, id: t.id } : { action, enabled: false })
+    spy.mockRestore()
+    // no login has to end: the next clean-up retries
+    await closeLeftovers((id) => privileged().terminalClose(id))
+    await gone(t.id)
+    setTerminalSettings({ enabled: true, localOnly: false, idleMinutes: 15 })
   })
 })

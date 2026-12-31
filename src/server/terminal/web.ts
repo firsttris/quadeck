@@ -56,20 +56,25 @@ export function forget(id: string) {
     )
 }
 
+/** Gone by the helper's word; any other failure (the helper away) says nothing about the terminal. */
+export const isGone = (e: unknown) => (e as { status?: number }).status === 404
+
+/** Ends a terminal. One that cannot be closed now loses its owner, so that closeLeftovers retries. */
+export async function end(id: string, close: (id: string) => Promise<void>) {
+  try {
+    await close(id)
+  } catch (e) {
+    if (!isGone(e)) return void owners.delete(id)
+  }
+  forget(id)
+}
+
 /**
  * Ends the terminals nobody can reach any more: opened before a restart, or by a login that is
  * gone. Only ids this app stored itself. One that cannot be closed now stays for the next call.
  */
 export async function closeLeftovers(close: (id: string) => Promise<void>) {
-  for (const id of stored()) {
-    if (owners.has(id)) continue
-    try {
-      await close(id)
-    } catch (e) {
-      if ((e as { status?: number }).status !== 404) continue // not gone: try again later
-    }
-    forget(id)
-  }
+  for (const id of stored()) if (!owners.has(id)) await end(id, close)
 }
 export const ownedBy = (session: string) => [...owners.values()].filter((o) => o.session === session).map((o) => o.info)
 export const allTerminals = () => [...owners.keys()]

@@ -3511,6 +3511,7 @@
   "users_error_shellNotListed": "Shell {shell} is not listed in /etc/shells",
   "users_error_groupNotFound": "Group {group} does not exist",
   "users_error_lastAdmin": "Afterwards nobody could log in as administrator anymore – Quadeck could not be unlocked and sudo would no longer work. Give another administrator a password first.",
+  "users_error_lastSudoAdmin": "Afterwards no administrator with a password would be in wheel or sudo: sudo might no longer work. Give another one a password first.",
   "users_error_primaryAdmin": "{group} is the primary group of this account, so it stays an administrator. Change the primary group first (usermod -g).",
   "users_describe_setPassword": "Sets a new password for {name}. Running sessions stay logged in.",
   "users_describe_lock": "Locks {name}: no more logins, not even with an SSH key. Running sessions and services of the account keep running.",
