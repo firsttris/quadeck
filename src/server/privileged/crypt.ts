@@ -4,6 +4,7 @@
 
 import { CString, dlopen, FFIType, type Pointer } from 'bun:ffi'
 import { readFileSync } from 'node:fs'
+import { ADMIN_GROUPS } from '~/shared/users'
 
 const LIBS = ['libcrypt.so.2', 'libcrypt.so.1', 'libcrypt.so', 'libc.musl-x86_64.so.1', 'libc.musl-aarch64.so.1']
 type CryptFn = (key: Buffer, setting: Buffer) => Pointer | null
@@ -56,8 +57,6 @@ export function groupMembers(groupFile: string, group: string): string[] {
   }
   return []
 }
-
-export const ADMIN_GROUPS = ['wheel', 'sudo', 'admin']
 
 export interface SystemAuthFiles {
   shadow: string

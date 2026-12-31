@@ -12,8 +12,12 @@ export interface Account {
   shell: string
   /** Supplementary groups (without the primary group). */
   groups: string[]
-  /** Member of wheel/sudo (or root): may use sudo and unlock Quadeck. */
+  /** root or in one of ADMIN_GROUPS: may unlock Quadeck. */
   admin: boolean
+  /** The admin groups the account is in, the primary one included. */
+  adminGroups?: string[]
+  /** An admin group that is the primary group: switching "Administrator" off cannot take it away. */
+  primaryAdminGroup?: string
   /** Password locked or account expired: nobody gets in, not even with a key. */
   locked: boolean
   hasPassword: boolean
@@ -62,6 +66,20 @@ export type UserChange =
   | { kind: 'unlock'; name: string }
   | { kind: 'samba-password'; name: string; password: string }
   | { kind: 'delete'; name: string; removeHome: boolean }
+
+/** Members may unlock Quadeck. Which of them may also use sudo is up to the distribution. */
+export const ADMIN_GROUPS = ['wheel', 'sudo', 'admin']
+
+/**
+ * The groups to write for a change. Switched on, an account that is no administrator yet joins
+ * `adminGroup` (never `admin`); one that is keeps what it has. Switched off, it leaves all of them.
+ */
+export function withAdminGroups(groups: string[], admin: boolean, current: string[], adminGroup: string): string[] {
+  const rest = groups.filter((g) => !ADMIN_GROUPS.includes(g))
+  if (!admin) return rest
+  const kept = current.filter((g) => ADMIN_GROUPS.includes(g))
+  return [...rest, ...(kept.length ? kept : [adminGroup])]
+}
 
 export const USER_NAME = /^[a-z_][a-z0-9_-]{0,31}$/
 export const MIN_PASSWORD = 8
@@ -218,6 +236,7 @@ export function changeProblem(state: Pick<UsersState, 'accounts' | 'shells' | 'g
   }
   if (acc?.protected && (c.kind === 'delete' || (c.kind === 'update' && !c.admin && acc.uid === 0))) return acc.protected
   if (c.kind === 'samba-password') return undefined
+  if (c.kind === 'update' && !c.admin && acc!.primaryAdminGroup && acc!.uid !== 0) return msg(m.users_error_primaryAdmin, { group: acc!.primaryAdminGroup })
   const before = adminsWithPassword(state.accounts)
   const after = adminsWithPassword(afterChange(state.accounts, c))
   if (before.length && !after.length) return msg(m.users_error_lastAdmin)

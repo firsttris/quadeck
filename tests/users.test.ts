@@ -127,3 +127,62 @@ describe('demo machine', () => {
     await expect(u.applyUser({ kind: 'lock', name: 'tristan' })).rejects.toThrow(/niemand mehr/)
   })
 })
+
+describe('every group the unlock accepts counts as administrator', () => {
+  const fixture = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'qd-admins-'))
+    const names = ['wheeler', 'sudoer', 'adminer', 'primary', 'plain']
+    writeFileSync(
+      join(dir, 'users.json'),
+      JSON.stringify({
+        passwd: ['root:x:0:0::/root:/bin/bash', ...names.map((n, i) => `${n}:x:${1000 + i}:${n === 'primary' ? 10 : 1000 + i}::/home/${n}:/bin/bash`)].join('\n'),
+        group: 'root:x:0:\nwheel:x:10:wheeler\nsudo:x:27:sudoer\nadmin:x:1200:adminer,root\nvideo:x:44:\n',
+        shadow: ['root:!:1::::::', ...names.map((n) => `${n}:$y$a$b:1::::::`)].join('\n'),
+        shells: '/bin/bash\n',
+        keys: {},
+        samba: [],
+        history: [],
+      }),
+    )
+    return new FixtureUsers(dir)
+  }
+  const update = (name: string, admin: boolean, groups: string[] = []) => ({ kind: 'update' as const, name, fullName: '', shell: '/bin/bash', groups, admin })
+  const of = async (u: FixtureUsers, name: string) => (await u.usersState()).accounts.find((a) => a.name === name)!
+
+  it('shows members of wheel, sudo and admin, also by primary group', async () => {
+    const s = await fixture().usersState()
+    expect(adminsWithPassword(s.accounts)).toEqual(['wheeler', 'sudoer', 'adminer', 'primary'])
+  })
+
+  it('adds only wheel or sudo, and nothing to someone who already is an administrator', async () => {
+    const u = fixture()
+    await u.applyUser(update('plain', true))
+    expect((await of(u, 'plain')).groups).toEqual(['wheel'])
+    await u.applyUser(update('adminer', true, ['video']))
+    expect((await of(u, 'adminer')).groups.sort()).toEqual(['admin', 'video'])
+  })
+
+  it('takes every admin group away when switched off', async () => {
+    const u = fixture()
+    await u.applyUser(update('adminer', false, ['admin']))
+    expect(await of(u, 'adminer')).toMatchObject({ groups: [], admin: false })
+    await u.applyUser(update('sudoer', false))
+    expect(await of(u, 'sudoer')).toMatchObject({ groups: [], admin: false })
+  })
+
+  it('leaves the admin groups of root alone', async () => {
+    const u = fixture()
+    await u.applyUser(update('root', true, ['video']))
+    expect((await of(u, 'root')).groups.sort()).toEqual(['admin', 'video'])
+  })
+
+  it('refuses what it cannot take away: the primary group', async () => {
+    await expect(fixture().applyUser(update('primary', false))).rejects.toThrow(/wheel ist die Hauptgruppe/)
+  })
+
+  it('counts an admin member for the lock-out guard', async () => {
+    const s = await fixture().usersState()
+    const only = { ...s, accounts: s.accounts.filter((a) => a.name === 'root' || a.name === 'adminer') }
+    expect(changeProblem(only, { kind: 'lock', name: 'adminer' })).toMatch(/niemand mehr/)
+  })
+})

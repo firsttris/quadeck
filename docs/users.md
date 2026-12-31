@@ -10,16 +10,18 @@ lock and delete them, and set their groups, passwords and keys. Every change nee
 
 ## The list
 
-Root and regular users (uid 1000 and up), with full name, administrator (member of `wheel`, or `sudo` on Debian), locked or
+Root and regular users (uid 1000 and up), with full name, administrator (member of `wheel`, `sudo` or `admin`), locked or
 not, and last login. System accounts such as `http` or `quadeck` are left alone.
 
 ## An account
 
 - **Full name**, **Shell** (from `/etc/shells`).
-- **Administrator**: member of the admin group, which allows sudo and unlocking Quadeck.
+- **Administrator**: may [unlock](security.md#unlock) Quadeck. Switching it on adds the account to `wheel`, or to `sudo`
+  where there is no `wheel`, the group that usually allows sudo too. Switching it off removes it from `wheel`, `sudo` and `admin`; if one of
+  them is the primary group, change that first (`usermod -g`). Quadeck never adds anyone to `admin`.
 - **Groups**, each with what it gives: `video` and `render` for hardware transcoding, `systemd-journal` to read all logs,
   `storage`, serial devices for Zigbee sticks (`uucp`/`dialout`), `libvirt`, and your own groups (gid 1000 and up, such as a
-  `family` group for shared folders). Personal groups (named like a user) are not offered. New groups apply from the next login.
+  `family` group for shared folders). Personal groups (named like a user) and the administrator groups are not offered. New groups apply from the next login.
 - **Login**: whether a password is set and how many SSH keys there are; **Set password** (at least 8 characters), **Lock** / **Unlock**. Locking puts `!` before the password and
   expires the account (`usermod -L -e 1`), so neither password nor SSH key gets in. Running sessions continue.
 - **Samba** (if installed): SMB shares need a separate password, **Set Samba password** (`smbpasswd -a`). Without it a user

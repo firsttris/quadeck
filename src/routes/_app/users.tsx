@@ -14,7 +14,7 @@ import { dateTime, relative } from '~/lib/format'
 import { m } from '~/paraglide/messages'
 import { msg } from '~/shared/i18n'
 import type { SshState } from '~/shared/ssh'
-import { type Account, changeProblem, describeChange, fullNameProblem, nameProblem, passwordProblem, USER_NAME, type UserChange, type UsersState } from '~/shared/users'
+import { type Account, ADMIN_GROUPS, changeProblem, describeChange, fullNameProblem, nameProblem, passwordProblem, USER_NAME, type UserChange, type UsersState } from '~/shared/users'
 
 export const Route = createFileRoute('/_app/users')({
   validateSearch: (s: Record<string, unknown>): { user?: string } => ({ user: typeof s.user === 'string' && USER_NAME.test(s.user) ? s.user : undefined }),
@@ -192,7 +192,7 @@ function AccountDetail({
   const [fullName, setFullName] = useState(a.fullName)
   const [shell, setShell] = useState(a.shell)
   const [admin, setAdmin] = useState(a.admin)
-  const [groups, setGroups] = useState(a.groups.filter((g) => g !== state.adminGroup))
+  const [groups, setGroups] = useState(a.groups.filter((g) => !ADMIN_GROUPS.includes(g)))
   const [removeHome, setRemoveHome] = useState(false)
   const dirty =
     fullName !== a.fullName ||
@@ -200,10 +200,10 @@ function AccountDetail({
     admin !== a.admin ||
     [...groups].sort().join() !==
       a.groups
-        .filter((g) => g !== state.adminGroup)
+        .filter((g) => !ADMIN_GROUPS.includes(g))
         .sort()
         .join()
-  const offered = state.groups.filter((g) => g.name !== state.adminGroup)
+  const offered = state.groups.filter((g) => !ADMIN_GROUPS.includes(g.name))
   const history = state.history.filter((h) => h.user === a.name)
   const shells = state.shells.includes(a.shell) ? state.shells : [a.shell, ...state.shells]
   const label = fieldLabel
@@ -236,7 +236,7 @@ function AccountDetail({
         <label className="flex items-start gap-2 text-[13px]">
           <input type="checkbox" className="mt-[3px]" checked={admin || a.uid === 0} disabled={readonly || a.uid === 0} onChange={(e) => setAdmin(e.target.checked)} />
           <span>
-            <span className="font-medium">{m.users_detail_administrator()}</span> <span className="text-muted">{m.users_detail_group({ g: state.adminGroup })}</span>
+            <span className="font-medium">{m.users_detail_administrator()}</span> <span className="text-muted">{m.users_detail_group({ g: a.adminGroups?.join(', ') || state.adminGroup })}</span>
             <span className="block text-[12px] text-muted">{m.users_detail_adminHelp()}</span>
           </span>
         </label>
@@ -376,7 +376,7 @@ function ConfirmChange({
   const problem = changeProblem(state, pending.change)
   return (
     <Modal open onClose={onClose} title={pending.title} busy={busy}>
-      <p className="m-0 text-[13px]">{describeChange(pending.change, state.adminGroup)}</p>
+      <p className="m-0 text-[13px]">{describeChange(pending.change, state.accounts.find((x) => x.name === pending.change.name)?.adminGroups?.join(', ') || state.adminGroup)}</p>
       {problem && (
         <p role="alert" className="m-0 rounded-[10px] border border-bad-edge bg-bad-soft p-3 text-[13px] text-bad-fg">
           {problem}
@@ -523,12 +523,12 @@ function CreateDialog({ state, onClose, onCreate }: { state: UsersState; onClose
             ))}
           </select>
         </label>
-        {state.groups.filter((g) => g.name !== state.adminGroup).length > 0 && (
+        {state.groups.filter((g) => !ADMIN_GROUPS.includes(g.name)).length > 0 && (
           <fieldset className="m-0 flex flex-col gap-1.5 rounded-[10px] border border-edge p-3">
             <legend className="px-1 text-[12px] font-medium text-muted">{m.users_create_moreGroups()}</legend>
             <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
               {state.groups
-                .filter((g) => g.name !== state.adminGroup)
+                .filter((g) => !ADMIN_GROUPS.includes(g.name))
                 .map((g) => (
                   <label key={g.name} className="flex items-start gap-2 text-[13px]">
                     <input
