@@ -4,7 +4,7 @@ import { HttpError } from '~/server/auth'
 import { config } from '~/server/config'
 import { authed, readJson } from '~/server/http'
 import { privileged } from '~/server/privileged'
-import { clearUnlockToken, setUnlockToken, unlockToken } from '~/server/unlock-sessions'
+import { setUnlockToken, takeUnlockTokens, unlockToken } from '~/server/unlock-sessions'
 import { msg } from '~/shared/i18n'
 
 // Unlock privileged actions for this session (admin password, checked where
@@ -27,8 +27,7 @@ export const Route = createFileRoute('/api/unlock')({
         return Response.json({ ok: true, until: expiresAt })
       }),
       DELETE: authed(async (_ctx, session) => {
-        await privileged().lock(unlockToken(session.id))
-        clearUnlockToken(session.id)
+        for (const token of takeUnlockTokens(session.id)) await privileged().lock(token)
         return Response.json({ ok: true })
       }),
     },

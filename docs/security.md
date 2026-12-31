@@ -25,7 +25,8 @@ Every change goes from the web app to the helper over the socket:
 - no "run this command" route, and processes are started with argument arrays, never through a shell.
 
 A compromised web app can therefore read what the dashboard shows and ask the helper for what the
-dashboard can do; for changes it still needs the unlock.
+dashboard can do; for changes it still needs the unlock. The exception is an open
+[terminal](terminal.md): it can read and type into one, also after that unlock has run out.
 
 ## Unlock
 
