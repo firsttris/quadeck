@@ -39,8 +39,9 @@ Switching it off ends every open session.
 - On a phone an extra bar has **Esc, Ctrl, Tab and the arrow keys** (Ctrl applies to the next key).
 - At most 8 sessions per unlock.
 
-A session ends on `exit`, on ×, after the time without input, when the terminal is switched off and
-when you **lock**. An unlock that simply runs out does not end a session in use.
+A session ends on `exit`, on ×, after the time without input, when the terminal is switched off, when
+you **lock** and when your login ends (logout, ended or expired). An unlock that simply runs out does
+not end a session in use.
 
 ## What is logged
 

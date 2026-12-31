@@ -93,8 +93,8 @@ The unlock password is a Linux administrator's, so it should not cross the netwo
   [HTTPS](installation.md#https)). Pages that ask for a password over plain HTTP say so and link to it.
 - A reverse proxy with a trusted certificate does the same without the browser's warning.
 
-The web app passes the unlock password on to the helper. Someone who has taken over the web app
-cannot act without it, but could read one typed in afterwards.
+The web app passes the unlock password on to the helper, so someone who has taken over the web app
+could read one typed in afterwards.
 
 ## Requests
 
