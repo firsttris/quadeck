@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { authed } from '~/server/http'
 import { privileged } from '~/server/privileged'
-import { assertTerminalAllowed, forget, owned } from '~/server/terminal/web'
+import { assertTerminalAllowed, forget, isGone, owned } from '~/server/terminal/web'
 
 // GET ?id=…: the terminal's output as server-sent events (screen so far, then live; `exit` at the end).
 export const Route = createFileRoute('/api/terminal/stream')({
@@ -17,7 +17,7 @@ export const Route = createFileRoute('/api/terminal/stream')({
           const body = res.body?.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({ flush: () => void forget(id) }))
           return new Response(body, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } })
         } catch (e) {
-          forget(id)
+          if (isGone(e)) forget(id)
           throw e
         }
       }),

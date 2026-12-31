@@ -9,6 +9,7 @@ import { m } from '~/paraglide/messages'
 import { msg } from '~/shared/i18n'
 import {
   type Account,
+  ADMIN_GROUPS,
   changeProblem,
   type GroupInfo,
   isHuman,
@@ -21,6 +22,7 @@ import {
   passwordState,
   type UserChange,
   type UsersState,
+  withAdminGroups,
 } from '~/shared/users'
 import { HttpError } from '../auth'
 import { run } from '../exec'
@@ -68,6 +70,8 @@ export function buildUsersState(
     const sh = shadow.get(p.name)
     const st = passwordState(sh?.password, sh?.expire)
     const member = groups.filter((g) => g.members.includes(p.name) && g.gid !== p.gid).map((g) => g.name)
+    const primary = groups.find((g) => g.gid === p.gid && ADMIN_GROUPS.includes(g.name))?.name
+    const adminGroups = [...(primary ? [primary] : []), ...member.filter((g) => ADMIN_GROUPS.includes(g))]
     const last = extra.history.filter((h) => h.user === p.name).reduce((m, h) => Math.max(m, h.start), 0)
     return {
       name: p.name,
@@ -76,7 +80,9 @@ export function buildUsersState(
       home: p.home,
       shell: p.shell,
       groups: member,
-      admin: p.uid === 0 || member.includes(adminGroup),
+      admin: p.uid === 0 || adminGroups.length > 0,
+      adminGroups,
+      primaryAdminGroup: primary,
       ...st,
       keys: extra.keys(p.name, p.home),
       samba: extra.samba ? extra.samba.has(p.name) : undefined,
@@ -93,6 +99,14 @@ export function buildUsersState(
     .map((g) => ({ name: g.name, gid: g.gid, text: known[g.name] }))
     .sort((a, b) => Number(b.name === adminGroup) - Number(a.name === adminGroup) || a.name.localeCompare(b.name))
   return { accounts, groups: offered, shells: parseShells(files.shells), adminGroup, sambaAvailable: !!extra.samba, history: extra.history.slice(0, 50) }
+}
+
+/** Supplementary groups after an edit; root is administrator by itself, so its admin groups stay. */
+function groupsAfter(acc: Account, groups: string[], admin: boolean, adminGroup: string): string[] {
+  const current = acc.groups.filter((g) => ADMIN_GROUPS.includes(g))
+  if (acc.uid === 0) return [...groups.filter((g) => !ADMIN_GROUPS.includes(g)), ...current]
+  // an admin group as primary group already counts: nothing to add for it
+  return withAdminGroups(groups, admin, acc.primaryAdminGroup ? [acc.primaryAdminGroup, ...current] : current, adminGroup).filter((g) => g !== acc.primaryAdminGroup)
 }
 
 /** userdel/usermod messages in plain words. */
@@ -145,10 +159,9 @@ export class SystemUsers implements UsersBackend {
     const state = await this.usersState()
     const problem = changeProblem(state, c)
     if (problem) throw new HttpError(409, problem)
-    const withAdmin = (groups: string[], admin: boolean) => [...new Set([...groups.filter((g) => g !== state.adminGroup), ...(admin ? [state.adminGroup] : [])])]
     switch (c.kind) {
       case 'create': {
-        const groups = withAdmin(c.groups, c.admin)
+        const groups = withAdminGroups(c.groups, c.admin, [], state.adminGroup)
         await this.tool(['useradd', '-m', '-c', c.fullName, '-s', c.shell, ...(groups.length ? ['-G', groups.join(',')] : []), '--', c.name])
         try {
           // Without a password: "*" = no password, but not locked – SSH keys keep working.
@@ -162,7 +175,7 @@ export class SystemUsers implements UsersBackend {
       }
       case 'update': {
         const acc = state.accounts.find((a) => a.name === c.name)!
-        const groups = acc.uid === 0 ? c.groups : withAdmin(c.groups, c.admin)
+        const groups = groupsAfter(acc, c.groups, c.admin, state.adminGroup)
         await this.tool(['usermod', '-c', c.fullName, '-s', c.shell, '-G', groups.join(','), '--', c.name])
         break
       }
@@ -247,7 +260,6 @@ export class FixtureUsers implements UsersBackend {
           return [g[0]!, g[1]!, g[2]!, members.join(',')]
         }),
       )
-    const admin = (groups: string[], on: boolean) => [...new Set([...groups.filter((g) => g !== state.adminGroup), ...(on ? [state.adminGroup] : [])])]
     switch (c.kind) {
       case 'create': {
         const uid =
@@ -260,12 +272,12 @@ export class FixtureUsers implements UsersBackend {
         this.f.passwd += `${c.name}:x:${uid}:${uid}:${c.fullName}:/home/${c.name}:${c.shell}\n`
         this.f.group += `${c.name}:x:${uid}:\n`
         this.f.shadow += `${c.name}:${c.password ? '$6$demo$hash' : '*'}:20000:0:99999:7:::\n`
-        setGroups(c.name, admin(c.groups, c.admin))
+        setGroups(c.name, withAdminGroups(c.groups, c.admin, [], state.adminGroup))
         break
       }
       case 'update':
         this.edit('passwd', (rows) => rows.map((p) => (p[0] === c.name ? [p[0]!, p[1]!, p[2]!, p[3]!, c.fullName, p[5]!, c.shell] : p)))
-        setGroups(c.name, c.name === 'root' ? c.groups : admin(c.groups, c.admin))
+        setGroups(c.name, groupsAfter(state.accounts.find((a) => a.name === c.name)!, c.groups, c.admin, state.adminGroup))
         break
       case 'password':
         this.edit('shadow', (rows) => rows.map((s) => (s[0] === c.name ? [s[0]!, '$6$demo$new', ...s.slice(2)] : s)))

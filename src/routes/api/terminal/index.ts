@@ -4,7 +4,7 @@ import { HttpError } from '~/server/auth'
 import { assertWritable } from '~/server/guard'
 import { authed, readJson } from '~/server/http'
 import { privileged } from '~/server/privileged'
-import { allTerminals, assertTerminalAllowed, forget, owned, ownedBy, remember, setTerminalSettings, terminalSettings } from '~/server/terminal/web'
+import { allTerminals, assertTerminalAllowed, end, owned, ownedBy, remember, setTerminalSettings, terminalSettings } from '~/server/terminal/web'
 import { unlockToken } from '~/server/unlock-sessions'
 import { msg } from '~/shared/i18n'
 import { CONTAINER_NAME } from '~/shared/terminal'
@@ -28,11 +28,7 @@ export const Route = createFileRoute('/api/terminal/')({
             const before = terminalSettings()
             const s = setTerminalSettings({ ...before, ...b })
             // switched off: every open terminal ends
-            if (!s.enabled)
-              for (const id of allTerminals()) {
-                await p.terminalClose(id).catch(() => {})
-                forget(id)
-              }
+            if (!s.enabled) for (const id of allTerminals()) await end(id, (t) => p.terminalClose(t))
             return Response.json({ settings: s, sessions: ownedBy(session.id) })
           }
           case 'open': {
@@ -59,8 +55,7 @@ export const Route = createFileRoute('/api/terminal/')({
             return Response.json({ ok: true })
           case 'close': {
             const id = owned(b.id, session.id)
-            await p.terminalClose(id).catch(() => {})
-            forget(id)
+            await end(id, (t) => p.terminalClose(t))
             return Response.json({ ok: true })
           }
           default:
