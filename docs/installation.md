@@ -202,6 +202,8 @@ Everything has a working default. To change one, put it in `/etc/quadeck/quadeck
 | `QUADECK_BOOT_HISTORY` | `/var/lib/quadeck-helper/boot-history` | earlier versions of edited boot entries |
 | `QUADECK_CADDY_HISTORY` | `/var/lib/quadeck-helper/caddy-history` | earlier versions of the edited Caddyfile |
 | `QUADECK_CADDY_STATE` | `/var/lib/quadeck-helper/caddy.json` | Caddyfile path picked in the UI |
+| `QUADECK_POWER_RULES` | `/etc/udev/rules.d/69-quadeck-power.rules` | udev rules file for [disk standby](disks.md#energy-saving-standby); udev reads it at boot only from a rules folder |
+| `QUADECK_POWER_HISTORY` | `/var/lib/quadeck-helper/power-history` | earlier versions of that rules file |
 | `QUADECK_FSTAB` | `/etc/fstab` | the fstab the mount editor works on |
 | `QUADECK_FSTAB_HISTORY` | `/var/lib/quadeck-helper/fstab-history` | earlier versions of `/etc/fstab` |
 | `QUADECK_FILE_ROOTS` | `/mnt,/srv,/media,/home,/data` + data mounts | areas the file explorer may show, comma-separated |

@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { setUnlockToken, unlockToken } from '~/server/unlock-sessions'
 
 const dir = mkdtempSync(join(tmpdir(), 'quadeck-test-'))
@@ -35,7 +35,7 @@ describe('expired logins are cleaned up', () => {
     remember({ id: 't2', target: { kind: 'shell' } } as never, 'gone')
     const live = auth.pruneSessions()
     expect(live.has(session.id)).toBe(true)
-    pruneUnlockTokens(live)
+    await pruneUnlockTokens(live, async () => {})
     pruneTerminals(live)
     expect(unlockToken(session.id)).toBe('tok')
     expect(unlockToken('gone')).toBeUndefined()
@@ -107,8 +107,13 @@ describe('setup, password and sessions', () => {
     expect(list()).toHaveLength(3)
     expect(list()[0]).toMatchObject({ current: true, userAgent: 'Firefox Linux', address: '192.168.1.5' })
     setUnlockToken(other.session.id, 'unlocked')
+    // as with a helper that answers: a token is forgotten once it is locked
+    const { privileged } = await import('~/server/privileged')
+    const lock = vi.spyOn(privileged(), 'lock').mockResolvedValue()
     auth.endSession(other.session.id)
-    expect(unlockToken(other.session.id)).toBeUndefined()
+    await vi.waitFor(() => expect(unlockToken(other.session.id)).toBeUndefined())
+    expect(lock).toHaveBeenCalledWith('unlocked')
+    lock.mockRestore()
     expect(auth.getSession(req('GET', { cookie: `qd_session=${other.token}` }))).toBeUndefined()
     // changing the password keeps the session it was changed from
     await auth.setPassword('ein-neues-passwort', mine.session.id)

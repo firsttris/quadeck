@@ -4,6 +4,7 @@ import { m } from '~/paraglide/messages'
 import { Glyph } from './Glyph'
 import { InsecureHint } from './InsecureHint'
 import { Modal } from './Modal'
+import { useToast } from './Toast'
 
 type Mode = 'system' | 'quadeck' | 'none' | 'readonly'
 
@@ -66,10 +67,16 @@ export function UnlockProvider({ children }: { children: ReactNode }) {
     return new Promise<boolean>((resolve) => waiters.current.push(resolve))
   }, [])
 
+  // A failed lock keeps the button, for another try.
+  const say = useToast()
   const lock = useCallback(async () => {
-    await api('/api/unlock', { method: 'DELETE' }).catch(() => {})
-    setState((s) => ({ ...s, until: null }))
-  }, [])
+    try {
+      await api('/api/unlock', { method: 'DELETE' })
+      setState((s) => ({ ...s, until: null }))
+    } catch (e) {
+      say((e as Error).message, 'bad')
+    }
+  }, [say])
 
   const markLocked = useCallback(() => setState((s) => ({ ...s, until: null })), [])
 

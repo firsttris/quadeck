@@ -39,8 +39,11 @@ Switching it off ends every open session.
 - On a phone an extra bar has **Esc, Ctrl, Tab and the arrow keys** (Ctrl applies to the next key).
 - At most 8 sessions per unlock.
 
-A session ends on `exit`, on ×, after the time without input, when the terminal is switched off and
-when you **lock**. An unlock that simply runs out does not end a session in use.
+A session ends on `exit`, on ×, after the time without input, when the terminal is switched off, when
+you **lock**, and when you log out or end the login under *Settings › Account*. After a login expires
+or after `quadeck passwd`, this can take up to an hour. An unlock that simply runs out does not end a
+session in use. With `QUADECK_UNLOCK=none` there is no unlock to take back, so logging out ends no
+session.
 
 ## What is logged
 
