@@ -10,7 +10,7 @@ lock and delete them, and set their groups, passwords and keys. Every change nee
 
 ## The list
 
-Root and regular users (uid 1000 and up), with full name, administrator (member of `wheel`, `sudo` or `admin`), locked or
+Root and regular users (uid 1000 and up), with full name, administrator, locked or
 not, and last login. System accounts such as `http` or `quadeck` are left alone.
 
 ## An account

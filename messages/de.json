@@ -2163,7 +2163,7 @@
   "users_detail_shell": "Shell",
   "users_detail_administrator": "Administrator",
   "users_detail_group": "(Gruppe {g})",
-  "users_detail_adminHelp": "Darf sudo benutzen und Quadeck entsperren.",
+  "users_detail_adminHelp": "Darf Quadeck entsperren und in der Regel sudo nutzen.",
   "users_detail_groups": "Gruppen",
   "users_detail_changeTitle": "{name} ändern?",
   "users_detail_save": "Speichern",

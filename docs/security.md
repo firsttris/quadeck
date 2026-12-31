@@ -81,7 +81,8 @@ password.
 - Sessions last 7 days. The cookie is `HttpOnly`, `SameSite=Strict`, `Secure` behind HTTPS; the
   database stores only a hash of the session token.
 - *Settings › Account* lists the sessions with browser, address and last use. Ending one, or logging
-  out, also takes back its unlock. Open live streams of an ended session close within 15 seconds.
+  out, also takes back its unlock. Open live streams of an ended session close within 15 seconds, a
+  [terminal](terminal.md#sessions) within a minute.
 - After 5 failed attempts a client waits 30 seconds, doubling up to 15 minutes. The client address
   comes from `X-Forwarded-For` only for proxies in `QUADECK_TRUSTED_PROXIES` (default: this machine).
 
