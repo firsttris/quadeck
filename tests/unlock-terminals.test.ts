@@ -21,11 +21,11 @@ type Handler = (ctx: { request: Request }) => Promise<Response>
 
 function login() {
   const { token, session } = auth.createSession()
-  const call = async (route: { options: unknown }, method: 'POST' | 'DELETE', body?: unknown) => {
+  const call = async (route: { options: unknown }, method: 'POST' | 'DELETE', body?: unknown, expected = 200) => {
     const handler = (route.options as { server: { handlers: Record<string, Handler> } }).server.handlers[method]!
     const headers = { cookie: `${auth.SESSION_COOKIE}=${token}`, 'x-csrf-token': session.csrf, 'content-type': 'application/json' }
     const res = await handler({ request: new Request('http://nas:8484/api', { method, headers, body: body ? JSON.stringify(body) : undefined }) })
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(expected)
     return res.json()
   }
   return { session, call }
@@ -71,7 +71,34 @@ describe('terminals of an earlier unlock end with the later one', () => {
 
   it('when the login session has expired', async () => {
     const t = await terminalOfAnEarlierUnlock()
-    for (const token of pruneUnlockTokens(new Set())) await privileged().lock(token)
+    await pruneUnlockTokens(new Set(), (token) => privileged().lock(token))
     await gone(t.id)
+  })
+
+  /** The helper does not answer the first lock. */
+  const failOnce = () => vi.spyOn(privileged(), 'lock').mockRejectedValueOnce(new Error('helper away'))
+
+  it('after a failed Lock, which reports it, a second one still locks everything', async () => {
+    const t = await terminalOfAnEarlierUnlock()
+    const spy = failOnce()
+    await t.call(unlockRoute, 'DELETE', undefined, 500)
+    // the other token was still tried
+    expect(spy).toHaveBeenCalledTimes(2)
+    await t.call(unlockRoute, 'DELETE')
+    await gone(t.id)
+    expect(spy).toHaveBeenCalledTimes(3)
+    spy.mockRestore()
+  })
+
+  it.each(['logout', 'ended session'])('%s tries every token although one lock fails', async (how) => {
+    const t = await terminalOfAnEarlierUnlock()
+    const spy = failOnce()
+    if (how === 'logout') await t.call(logoutRoute, 'POST')
+    else auth.endSession(t.session.id)
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(2))
+    // the one that failed is still known: the hourly clean-up locks it
+    await pruneUnlockTokens(new Set(), (token) => privileged().lock(token))
+    await gone(t.id)
+    spy.mockRestore()
   })
 })

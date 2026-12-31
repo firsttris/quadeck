@@ -155,7 +155,7 @@ export class Hub {
       pruneHistory(db())
       // expired logins: their rows, unlock tokens and terminal entries
       const live = pruneSessions()
-      for (const token of pruneUnlockTokens(live)) void this.priv.lock(token).catch(() => {})
+      void pruneUnlockTokens(live, (token) => this.priv.lock(token))
       pruneTerminals(live)
     })
     const updates = every(15 * 60_000, () => notifier().checkUpdates(this.host.hostname, this.priv))

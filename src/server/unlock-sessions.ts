@@ -10,12 +10,23 @@ export function setUnlockToken(sessionId: string, token: string) {
   tokens.set(sessionId, [...(tokens.get(sessionId) ?? []).filter((t) => t !== token), token])
 }
 
-/** Forgets the session's tokens and returns them all: the caller locks each one. */
-export function takeUnlockTokens(sessionId: string): string[] {
-  const all = tokens.get(sessionId) ?? []
-  tokens.delete(sessionId)
-  return all
+/**
+ * Locks every token of a login session, also when one of them fails. Only a locked token is
+ * forgotten, so that another try reaches the rest. Throws the first failure.
+ */
+export async function lockUnlockTokens(sessionId: string, lock: (token: string) => Promise<unknown>) {
+  const results = await Promise.allSettled(
+    (tokens.get(sessionId) ?? []).map(async (token) => {
+      await lock(token)
+      const rest = tokens.get(sessionId)?.filter((t) => t !== token) ?? []
+      if (rest.length) tokens.set(sessionId, rest)
+      else tokens.delete(sessionId)
+    }),
+  )
+  const failed = results.find((r) => r.status === 'rejected')
+  if (failed) throw failed.reason
 }
 
-/** The same for every login session that expired without a logout. */
-export const pruneUnlockTokens = (live: Set<string>) => [...tokens.keys()].filter((id) => !live.has(id)).flatMap(takeUnlockTokens)
+/** The same for every login session that expired or was ended without reaching the helper. */
+export const pruneUnlockTokens = (live: Set<string>, lock: (token: string) => Promise<unknown>) =>
+  Promise.allSettled([...tokens.keys()].filter((id) => !live.has(id)).map((id) => lockUnlockTokens(id, lock)))

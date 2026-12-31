@@ -15,7 +15,7 @@ import { msg } from '~/shared/i18n'
 import { config } from './config'
 import { db, schema } from './db'
 import { deleteSetting, getSetting, setSetting } from './settings'
-import { takeUnlockTokens } from './unlock-sessions'
+import { lockUnlockTokens } from './unlock-sessions'
 
 export const SESSION_COOKIE = 'qd_session'
 /**
@@ -148,7 +148,7 @@ export function listSessions(currentId: string): SessionInfo[] {
 /** Ends login sessions and takes back what they had unlocked. */
 function endSessions(which: SQL) {
   for (const { id } of db().delete(schema.sessions).where(which).returning({ id: schema.sessions.id }).all()) {
-    for (const token of takeUnlockTokens(id)) void import('./privileged').then((p) => p.privileged().lock(token)).catch(() => {})
+    void lockUnlockTokens(id, async (token) => (await import('./privileged')).privileged().lock(token)).catch(() => {})
   }
 }
 
