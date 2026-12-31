@@ -1,79 +1,71 @@
+---
+description: >-
+  Network in Quadeck: interfaces, devices and Wake-on-LAN, ports, firewall, routes and DNS, Caddy reverse proxy and speed test.
+---
+
 # Network
 
-The **Network** page shows the network side of the server: interfaces, listening ports with who
-is behind them, the firewall's view on those ports, routes and DNS. It answers "why can't I reach
-it?" and "what is listening on 8080?" without a terminal. Five tabs: **Interfaces**
-(interfaces, routes and DNS), **Devices** (who else is in the LAN, see [below](#devices)),
-**Ports** and **Firewall** only show; **Speed test** measures the connection (see
-[below](#speed-test)). Next to it in the app's header, **Reverse proxy** edits the Caddyfile (see
-[below](#reverse-proxy)).
+Find out why you can't reach something and what is listening on port 8080, without a terminal. The **Network** page has:
+
+| Tab | What you get |
+|---|---|
+| **Interfaces** | interfaces, routes and DNS |
+| **Devices** | who else is in the LAN ([Devices](#devices)) |
+| **Ports** | what listens, and who is behind it |
+| **Firewall** | what the firewall lets through |
+| **Speed test** | how fast the connection is ([Speed test](#speed-test)) |
+
+**Reverse proxy**, next to it in the header, edits the Caddyfile ([Reverse proxy](#reverse-proxy)).
 
 <img src="screenshot-network.png" alt="Network page: interfaces, listening ports with program, unit or container, firewall verdicts, routes and DNS" width="900">
 
 ## Interfaces
 
-Every interface with its kind (LAN, Wi-Fi, VPN, Thread – the `wpan0` of an OpenThread border router for Matter devices –, bridge, container, loopback, virtual), state,
-IPv4 and IPv6 addresses (DHCP marked), the gateway on it, link speed, MAC, MTU and the bytes
-received and sent since boot. Loopback and container-side veth interfaces are hidden by default;
-a checkbox shows them.
-
-Source: `ip -j -d addr`, `/sys/class/net`; without iproute2, Node's own interface list.
+Each interface with its kind (LAN, Wi-Fi, VPN, Thread such as the `wpan0` of an OpenThread border router for Matter,
+bridge, container, loopback, virtual), state, IPv4/IPv6 addresses (DHCP marked), gateway, link speed, MAC, MTU and
+traffic since boot. A checkbox shows loopback and container veth interfaces.
 
 ## Devices
 
-Every device in the home network: IP and MAC address, name, vendor and the services it
-announces, when it was first and last seen. Give a device your own name and a note, mark it as
-known – or let Quadeck tell you when an unknown one turns up.
+Every device in your home network with IP, MAC, name, vendor, announced services and when it was seen. You can name it,
+add a note, mark it as known, or be told when an unknown one turns up.
 
-- **Scan**: the root helper pings every address of the server's own private IPv4 subnets
-  (10/8, 172.16/12, 192.168/16 on LAN, Wi-Fi, bridge and bond interfaces – never VPN or
-  container networks, never the internet). A subnet wider than /22 is narrowed to the /24 around
-  the server's address, so a scan is at most 1022 pings. `fping` is used when installed (a
-  second), otherwise `ping` 64 at a time. The kernel's neighbour table (`ip neigh`) then has the
-  MAC addresses; devices that block ping still show up there when they answer ARP.
-- **Automatic**: the neighbour table is read every 5 minutes (no traffic at all), a ping sweep
-  runs every 30 minutes (15 min to 6 h, or off – *Scan automatically*). *Scan now* sweeps at once.
-  A device is *online* when it was seen in the last 10 minutes.
-- **Names** from reverse DNS (the router knows the DHCP names, e.g. `laptop.fritz.box`) and from
-  mDNS; **services** from mDNS (`avahi-browse`, package `avahi-utils`): printers, scanners,
-  AirPlay, Chromecast, Spotify Connect, HomeKit, Matter, SSH, SMB, Home Assistant, ESPHome …
-- **Vendor** from the IEEE OUI list the system already has (`hwdata`, `ieee-data` or nmap's
-  list); without one, a short built-in list of common home network vendors (AVM, Raspberry Pi,
-  Espressif, Ubiquiti, Synology, Sonos, Apple …). Phones and laptops use a *random MAC* per Wi-Fi
-  network: no vendor, and a reset makes them a new device.
-- **Details**: your own name and note (also searchable), *Mark as known*, **Check ports** – 17
-  common TCP ports (SSH, DNS, HTTP(S), SMB, AFP, IPP, MQTT, RDP, VNC, Home Assistant, Plex, RAW
-  printing …), only on request and only for addresses in the own subnets – and **Wake up**
-  (Wake-on-LAN: the magic packet to UDP port 9 on the subnet's broadcast address; off in
-  read-only mode). *Forget* removes a device; unnamed devices not seen for 90 days are forgotten
-  by themselves.
-- **New device** notification ([Notifications](notifications.md), off by default): an unknown
-  device that turns up after the first scan. Naming it or marking it as known ends the alert.
+**Scanning**
 
-What Quadeck stores (MAC, IP, names, first/last seen, your notes) stays in its own database.
-Ping, port checks and Wake-on-LAN need no extra rights; the scan runs in the root helper because
-the web app's service may not be allowed to send ICMP.
+- The neighbour table is read every 5 minutes (no traffic); a ping sweep runs every 30 minutes (15 min to 6 h, or off:
+  *Scan automatically*). *Scan now* sweeps at once. *Online* means seen in the last 10 minutes.
+- Only your own private IPv4 subnets (10/8, 172.16/12, 192.168/16 on LAN, Wi-Fi, bridge and bond) are pinged, never VPN,
+  container networks or the internet. Subnets wider than /22 are narrowed to the /24 around the server, so a scan is at most 1022 pings.
+- Devices that block ping still show up if they answer ARP. `fping` makes the sweep faster.
+
+**Per device**
+
+- **Names** from reverse DNS (e.g. `laptop.fritz.box`) and mDNS. **Services** (printers, AirPlay, Chromecast, HomeKit,
+  Matter, SSH, SMB, Home Assistant, ESPHome …) need `avahi-browse` (package `avahi-utils`).
+- **Vendor** from the system's OUI list (`hwdata`, `ieee-data` or nmap), else a short built-in list. Phones and laptops
+  with a *random MAC* per Wi-Fi network show no vendor, and a reset makes them a new device.
+- **Check ports**: 17 common TCP ports, only on request and only in your own subnets.
+- **Wake up** (Wake-on-LAN, UDP port 9 to the broadcast address; off in read-only mode).
+- *Forget* removes a device. Unnamed devices not seen for 90 days are forgotten automatically.
+
+The **New device** [notification](notifications.md) (off by default) fires for an unknown device found after the first
+scan; naming it or marking it as known ends the alert. Everything stored stays in Quadeck's own database.
 
 ## Ports
 
-Everything listening on TCP or UDP (`ss -tulpn`, run by the root helper so process names are
-available), IPv4 and IPv6 sockets of the same program merged into one row:
+Everything listening on TCP or UDP (`ss -tulpn`), IPv4 and IPv6 of one program in one row:
 
-- **Port** and protocol, with a name for well-known ports (SSH, SMB, NFS, DNS, mDNS, HTTP, …);
-- **Reachable**: *all interfaces* (0.0.0.0 or ::), *this machine only* (loopback only) or a
-  specific address;
-- **Program**, with the systemd unit it belongs to (from the process's cgroup; links to the
-  [unit editor](systemd.md)) or the container (from the libpod cgroup, or because Podman published
-  the port). Published container ports usually have no socket of their own in rootful Podman, so
-  they are added from the container list;
-- **Firewall**: see below.
-
-*only reachable from the network* hides the loopback-only rows.
+- **Port** and protocol, with a name for well-known ports.
+- **Reachable**: *all interfaces* (0.0.0.0 or ::), *this machine only* (loopback) or a specific address. *only reachable
+  from the network* hides the loopback rows.
+- **Program**, with its systemd unit (linked to the [unit editor](systemd.md)) or container. Published container ports
+  are included, even without a socket of their own.
+- **Firewall**: the verdict below.
 
 ## Firewall
 
-Quadeck detects **firewalld** (default zone, services resolved to their ports, open ports) and
-**ufw** (allow rules, app profiles). For every port that is reachable from the network it says:
+Quadeck reads **firewalld** (default zone, services, open ports) and **ufw** (allow rules, app profiles) and judges each
+port reachable from the network:
 
 | Verdict | Meaning |
 |---|---|
@@ -82,101 +74,89 @@ Quadeck detects **firewalld** (default zone, services resolved to their ports, o
 | **open (Podman)** | a published container port; Podman adds its own forwarding rules |
 | **unclear** | hand-written nftables rules with a drop policy; Quadeck does not interpret them |
 
-Ports that are listening but blocked are listed in the firewall tab with the command to open
-them (`firewall-cmd --permanent --add-port=… && firewall-cmd --reload` or `ufw allow …`).
-Whether that is what you want is your call; often a blocked port is exactly right.
+For blocked ports the tab shows the command to open them
+(`firewall-cmd --permanent --add-port=… && firewall-cmd --reload` or `ufw allow …`). Often blocked is exactly right.
 
-Without a firewall the card explains what that means at home: everything that listens on all
-interfaces is reachable in the LAN, and from the internet only what the router forwards.
+> [!NOTE]
+> Without a firewall, everything listening on all interfaces is reachable in the LAN, and from the internet whatever the
+> router forwards.
 
 ## Routes and DNS
 
-Hostname, default gateways for IPv4 and IPv6 with the interface, DNS servers (behind
-`systemd-resolved` the real upstream servers from `resolvectl`), search domains, and the full
-routing table on request.
+Hostname, IPv4 and IPv6 default gateways with interface, DNS servers (with `systemd-resolved` the real upstream ones),
+search domains and, on request, the full routing table.
 
 ## Reverse proxy
 
+The page **Reverse proxy** shows the Caddyfile as one row per site block (domain → target and its options).
+
 <img src="screenshot-proxy.png" alt="Reverse proxy: the Caddyfile found through caddy.container, domains with their targets" width="900">
 
-The page **Reverse proxy** edits the Caddyfile: each site block is a row (domain → target, with the
-options it uses). **New domain** and **Edit** open a dialog for that one entry:
+### Adding or editing a domain
 
-- **Domain(s)** (several separated by commas) and **Target** (several separated by spaces: Caddy
-  balances the load).
-  Suggestions are the containers with a published port (`localhost:<port>`).
-- **Only reachable from the home network** – requests from outside private address ranges (LAN,
-  VPN) get 403 (`@outside not remote_ip private_ranges` + `respond @outside 403`).
-- **Password protection** – `basic_auth` with one user. The password is turned into a bcrypt hash
-  on the server; only the hash is written. Editing again keeps it unless a new one is typed.
-- **Compression** – `encode zstd gzip`.
-- **Target uses HTTPS with its own certificate** – for Proxmox, UniFi and the like:
-  `transport http { tls_insecure_skip_verify }`.
-- **Local certificate** – `tls internal`, for names that do not exist on the internet.
-- **Advanced**: further lines inside `reverse_proxy { … }` (e.g. `header_up`) and further lines of
-  the block. Whatever the dialog does not know is kept there as written – nothing gets lost.
+**New domain** or **Edit** opens a dialog:
 
-Blocks that are more than "domain → one target" (several `reverse_proxy` with paths, `file_server`,
-`handle` …) are edited as text (**Edit as text …**) – only that block, not the whole file. Global options, snippets and
-`import` stay as written; **Edit Caddyfile** opens the whole file.
+| Field | What it does |
+|---|---|
+| **Domain(s)** | several separated by commas |
+| **Target** | containers with a published port are suggested (`localhost:<port>`); several separated by spaces are load-balanced |
+| **Only reachable from the home network** | requests from outside private address ranges (LAN, VPN) get 403 (`@outside not remote_ip private_ranges` + `respond @outside 403`) |
+| **Password protection** | `basic_auth`, one user; only the bcrypt hash is written, kept unless you type a new password |
+| **Compression** | `encode zstd gzip` |
+| **Target uses HTTPS with its own certificate** | for Proxmox, UniFi and the like: `transport http { tls_insecure_skip_verify }` |
+| **Local certificate** | `tls internal`, for names that do not exist on the internet |
+| **Advanced** | more lines inside `reverse_proxy { … }` (e.g. `header_up`) and in the block; unknown lines are kept there as written |
 
-**Which file.** The first that applies:
+More complex blocks (several `reverse_proxy` with paths, `file_server`, `handle` …) are edited as text with
+**Edit as text …**, only that block. **Edit Caddyfile** opens the whole file; global options, snippets and `import` stay
+as written.
 
-1. `QUADECK_CADDYFILE` in `/etc/quadeck/quadeck.env` – fixed, cannot be changed in the UI.
-2. A path picked in the UI (*Change path …*), remembered by the root helper.
-3. The Caddy Quadlet (image `caddy`, `caddy-…`): the path inside the container comes from
-   `Exec=… --config …` or the image default `/etc/caddy/Caddyfile` and is mapped to the host
-   through its `Volume=` lines (a mounted file, a mounted directory or a named volume). This works
-   while the container is stopped. If the Caddyfile is not mounted, it lives in the image and
-   changes would be lost – Quadeck shows it read-only and names the `Volume=` line to add.
+### Which file
+
+The page shows which file it uses and why. The first that applies:
+
+1. `QUADECK_CADDYFILE` in `/etc/quadeck/quadeck.env` (fixed, not changeable in the UI).
+2. A path picked in the UI (*Change path …*).
+3. The Caddy Quadlet (image `caddy`, `caddy-…`): the `--config` path from `Exec=`, else `/etc/caddy/Caddyfile`, mapped
+   to the host through its `Volume=` lines; works with the container stopped. If it is not mounted, changes would be
+   lost: it is read-only and Quadeck names the `Volume=` line to add.
 4. `caddy.service` on the host (`--config` of its `ExecStart`).
 5. `/etc/caddy/Caddyfile`, if it exists. Otherwise the page asks for the path.
 
-The page always shows which file is used and where it came from.
+### Saving
 
-**Saving** shows the diff first, then:
+You see the diff first. Writing needs the [unlock](security.md#unlock).
 
-1. Caddy checks the new version – through the admin API (`POST /adapt`) when it is reachable,
-   otherwise with `caddy validate` in a throwaway container of the same image and mounts, or the
-   `caddy` binary on the host. If Caddy rejects it, nothing is written and its message is shown.
-2. The previous version goes to the history (*History*, restorable).
-3. The file is written **in place** (same inode, owner and mode): a Caddyfile mounted as a single
-   file would otherwise still show the old version inside the container.
-4. Caddy reloads without interruption – admin API (`POST /load`), else
-   `podman exec <container> caddy reload`, else `systemctl reload caddy`. If the reload fails, the
-   old file is restored; Caddy keeps running with its previous config. When Caddy is not running,
-   the file is only saved and read at the next start.
+1. Caddy checks the new version (admin API, else `caddy validate` in a throwaway container or the host binary). If it
+   rejects it, nothing is written and you see its message.
+2. The previous version goes to *History* (restorable) and the file is written **in place**, so a single-file mount sees
+   the change.
+3. Caddy reloads without interruption (admin API, else `podman exec <container> caddy reload`, else
+   `systemctl reload caddy`). If that fails, the old file is restored and Caddy keeps its previous config. If Caddy is
+   not running, the file is read at the next start.
 
-A change made elsewhere in the meantime is noticed (hash of the file) instead of being overwritten.
-New domains appear as tiles on the overview right away. Writing needs the
-[unlock](security.md#unlock); `QUADECK_CADDY_ADMIN` (default `http://localhost:2019`) is the admin
-API address.
+A change made elsewhere meanwhile is not overwritten. New domains appear as tiles on the overview. The admin API address
+is `QUADECK_CADDY_ADMIN` (default `http://localhost:2019`).
 
 ## Speed test
 
-The tab **Speed test** measures two things, each with a live gauge (logarithmic up to 10 Gbit/s),
-the steps ping → download → upload and a curve while it runs:
+Two measurements (ping, download, upload) with a live gauge and curve:
 
-- **This device ↔ server** – how fast the Wi-Fi or LAN between the browser and the server is. The
-  browser downloads random test data from the server for six seconds over four connections, then
-  uploads for six seconds; ping and jitter come from ten small requests before. Through a reverse
-  proxy this includes the proxy.
-- **Server ↔ internet** – the server's own connection, measured by the web app against Cloudflare
-  (`speed.cloudflare.com`: `__down` and `__up`), the same way (eight pings, then six seconds each over
-  four connections). The result names the Cloudflare
-  location that answered (e.g. FRA). No root and nothing to install; only one test runs at a time.
+- **This device ↔ server**: your Wi-Fi or LAN, six seconds each way over four connections. Through a reverse proxy it
+  includes the proxy.
+- **Server ↔ internet**: the server's connection, measured the same way against Cloudflare (`speed.cloudflare.com`); the
+  result names the location that answered (e.g. FRA). Nothing to install; one test at a time.
 
-Every result shows Mbit/s and MB/s (Mbit/s ÷ 8): connections are sold in Mbit/s, file sizes are in
-bytes. The last 50 results are kept in a history.
+Results show Mbit/s (as connections are sold) and MB/s (Mbit/s ÷ 8, as file sizes). The last 50 are kept in a history.
 
-**Measure automatically** (off by default): daily or every six hours from a chosen hour (a fixed
-random minute per server). Only the internet test runs on its own – the device test needs a
-browser. Each run downloads at full speed for a few seconds (about 400 MB at 500 Mbit/s), so with a
-data cap daily is the better choice. Manual and automatic results go into a **graph** over 7, 30, 90
-or 365 days (download and upload, ping below); speed results are kept for a year.
+### Automatic measurement
 
-**Notification** – the rule *Internet slow or down* on the [notifications](notifications.md) page,
-off by default. The limit is relative (below a share of the usual download, the average of the
-last 7 days, default 50 %) or a fixed value in Mbit/s. A slow or failed run is measured again 15
-minutes later; only when that one is bad too, the notification goes out, and an all-clear follows
-once a run is fine again.
+**Measure automatically** (off by default) runs the internet test daily or every six hours from a chosen hour. A graph
+shows 7, 30, 90 or 365 days of manual and automatic results; they are kept for a year.
+
+> [!WARNING]
+> Each run downloads at full speed for a few seconds (about 400 MB at 500 Mbit/s). With a data cap, choose daily.
+
+The [notification](notifications.md) rule *Internet slow or down* (off by default) fires below a share of the usual
+download (average of the last 7 days, default 50 %) or below a fixed Mbit/s value. A slow or failed run is repeated 15
+minutes later; only if that is bad too you get the message, and an all-clear once a run is fine.

@@ -1,61 +1,63 @@
+---
+description: >-
+  SSH in Quadeck: authorized keys, hardening with a lock-out guard, login history and connecting a new device.
+---
+
 # SSH
 
-The **SSH** page helps with access to the server: who can get in, with which keys, how the server is
-hardened, and who tried.
+On the **SSH** page you see who can get in to your server and who tried, manage keys and harden logins. Changes need the
+[unlock](security.md#unlock), show a preview first and keep the previous file as `.quadeck-bak`.
 
 <img src="screenshot-ssh.png" alt="SSH page: service state and host fingerprints, keys per user with last use, hardening settings, recent logins" width="900">
 
 ## Access
 
-State of `sshd` (or `ssh` on Debian), the port it listens on, start, restart and enable at boot.
-There is deliberately no stop button: stopping SSH on a headless server locks you out.
+State and port of `sshd` (`ssh` on Debian), with start, restart and **Start at boot**. There is deliberately no stop button:
+stopping SSH on a headless server locks you out.
 
-The **host key fingerprints** (SHA256, as `ssh-keygen -l` prints them) are shown so you can compare
-them when a client asks "are you sure you want to continue connecting?" the first time.
+Compare the **host key fingerprints** (SHA256, as `ssh-keygen -l` prints them) when a client asks "are you sure you want to
+continue connecting?" the first time.
 
 ## Keys per user
 
-For every user with a home directory, `~/.ssh/authorized_keys`: key type, size, comment, SHA256
-fingerprint, and when the key was last used (from the journal's "Accepted publickey" lines).
+For root and every user who can log in, the keys in `~/.ssh/authorized_keys`: type, size, comment, fingerprint and last use
+(within 30 days).
 
-- **Add a public key**: paste the public key line and press **Check and add …**. It is parsed and checked: duplicates and DSA keys are
-  refused, RSA keys below 3072 bits are marked as weak. Keys with options in front of them
-  (`from=`, `command=`, …) are not added through the UI; existing ones are shown with their
-  options. `~/.ssh` and `authorized_keys` are created with `700`/`600` and the right owner when
-  needed.
-- **Remove** a key (by fingerprint).
-- Permission problems that make `sshd` ignore the file (world-writable home, wrong owner) are
-  shown, because they are the usual reason a key "does not work".
+- **Add**: paste the public key line and press **Check and add …**. Duplicates and DSA keys are refused, RSA keys below 3072
+  bits are marked weak. `~/.ssh` and `authorized_keys` get `700`/`600` and the right owner.
+- **Remove** a key.
+- A key "does not work"? Permission problems that make `sshd` ignore the file (world-writable home, wrong owner) are shown.
+
+Keys with options in front (`from=`, `command=`, …) are shown with them, but cannot be added here.
 
 ## Hardening
 
-Password login, root login (`yes`, `prohibit-password`, `no`) and the allowed users are written as
-a drop-in `/etc/ssh/sshd_config.d/01-quadeck.conf`; your `sshd_config` is never edited. Before
-writing, `sshd -t` checks the result; if it refuses, the drop-in is rolled back. After writing,
-`sshd` is reloaded. The page shows the values that are actually in effect from `sshd -T`, not what
-the file says.
+Set password login, root login (`yes`, `prohibit-password`, `no`) and the allowed users. The page shows the values actually
+in effect (`sshd -T`).
+
+Quadeck never edits your `sshd_config`: it writes `/etc/ssh/sshd_config.d/01-quadeck.conf`, so `sshd_config` must include
+`sshd_config.d/*.conf`. `sshd -t` checks the result; if it refuses, the change is rolled back, else `sshd` is reloaded.
 
 ### Lock-out guard
 
-Switching password login off or removing the last working key is allowed only when somebody can
-still log in with a key afterwards: a user who is still allowed, is not root when root login is
-off, has no permission problems, and has at least one key without restricting options. Otherwise
-the change is refused with the reason, and only an explicit confirmation forces it.
+Quadeck refuses, with the reason, to:
+
+- switch password login off, or remove the last working key while it is off, unless somebody can still log in with a key,
+- set allowed users of which none can log in.
+
+"Somebody" means a user who is allowed, is not root if root login is off, has no permission problems and has a key without
+options. Only an explicit confirmation forces the change.
 
 ## Logins
 
-The last successful logins (user, IP, key or password, time) and the failed attempts of the last
-24 hours grouped by IP, both from the journal. A login counts as **connected** (green dot) only
-while its connection is still open: the client address and port from the journal are matched
-against the established connections to sshd's ports (`ss -Htn state established`). Older logins
-are shown with a grey dot.
+From the journal: recent successful logins (user, IP, key or password, time) and failed attempts of the last 24 hours, grouped
+by IP. A green dot means still **connected**; older logins have a grey one.
 
 ## Connect a new device
 
-Ready-made commands with the server's address filled in: `ssh-keygen` for a new key on the client,
-`ssh-copy-id` to install it, and `ssh` to connect. Copy, paste, done.
+Copy the ready-made commands with your server's address: `ssh-keygen` for a new key on the client, `ssh-copy-id` to install
+it (while password login is on; otherwise add the key above), and `ssh` to connect.
 
 ## Without OpenSSH
 
-The page shows an install button with the command for your distribution and enables the service
-after installing.
+The page offers an install button and shows the command for your distribution. Afterwards, start it under **Access**.

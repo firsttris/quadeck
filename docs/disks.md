@@ -1,46 +1,50 @@
+---
+description: >-
+  Disks in Quadeck: SMART verdicts, self-tests, standby, disk usage, an fstab editor with checks and a two-pane file explorer.
+---
+
 # Disks and files
 
-The **Disks** page has three tabs: **SMART** for the health of every drive, **Space** for the
-folders that fill it, and **Mounts**, a configurator for `/etc/fstab`. **Files** in the dock is a small file explorer for the data
-areas.
+See how healthy your drives are, find what fills them, mount new ones and move files around. The **Disks** page has three
+tabs: **SMART** (health), **Space** (which folders use it) and **Mounts** (`/etc/fstab`). **Files** in the dock is a file
+explorer for your data.
 
 <img src="screenshot-disks.png" alt="Disks page: SMART verdict, temperature, hours and sector counters per disk, with advice" width="900">
 
 ## SMART
 
-Quadeck reads every drive with `smartctl --json` from smartmontools: every 30 minutes, on
-**Read now**, and when the page opens if the last reading is older. Sleeping disks are not
-woken up (`-n standby`); their last values stay until they spin up on their own.
+Quadeck reads every drive with `smartctl` (from smartmontools) every 30 minutes, on **Read now**, and when you open the page
+with an older reading. Sleeping disks are not woken; their last values stay until they spin up.
 
 ### Per disk
 
-Model, serial, capacity, type (HDD, SSD, NVMe), temperature, power-on hours, wear level for SSDs,
-reallocated and pending sectors, uncorrectable and CRC errors, the result of the last self-test,
-and a verdict.
+Model, serial, capacity, type (HDD, SSD, NVMe), temperature, power-on hours, SSD wear, reallocated and pending sectors,
+uncorrectable and CRC errors, the last self-test and a verdict.
 
 ### Usage
 
-Each card also shows what is mounted from that disk: partition → mount point → file system, how
-full it is (the bar turns yellow at 85 %, red at 90 % or when it is full within two weeks) and at
-what pace it fills up – "+1.8 TB a month · full in about 4 weeks", with a small line of the last
-30 days. A file system on RAID or LVM over several disks shows on each of them, "shared with sdb".
-A disk without a mounted partition links to **Mounts**; **What uses the space?** leads to the
-[Space](#space) tab.
+Each card shows what is mounted from the disk: partition → mount point → file system, and how full it is.
 
-The fill level comes from `statfs` of the mounted file systems, which only reads the kernel's
-numbers: no disk access, sleeping disks stay asleep. Quadeck keeps one value per file system and
-hour for 400 days; the forecast is a straight line through the last 30 days and appears after two
-days of history. Below about 0.6 % a month the disk counts as "steady", and forecasts beyond ten
-years are not shown. Fragmentation is not shown on purpose: on SSDs it doesn't matter, ext4 and
-XFS keep it low by themselves, and measuring it would read the whole disk (and wake it).
+- The bar turns yellow at 85 %, red at 90 % or when it will be full within two weeks.
+- The trend ("+1.8 TB a month · full in about 4 weeks") uses the last 30 days and appears after two days of history.
+  Below about 0.6 % a month a disk counts as "steady"; forecasts beyond ten years are not shown.
+- A file system on RAID or LVM shows on each of its disks ("shared with sdb").
+
+A disk without a mounted partition links to **Mounts**; **What uses the space?** opens [Space](#space). Reading the fill
+level never wakes a disk. Fragmentation is not shown: it hardly matters on ext4, XFS and SSDs, and measuring it would read
+the whole disk.
 
 ### Temperature sensor
 
-SATA disks report their temperature to the kernel only with the `drivetemp` module. When a disk
-has a SMART temperature but no kernel sensor, the page says so above the disks: with the two
-commands to load the module now and at every boot when `drivetemp` is not loaded, or that the disk
-does not report to the kernel at all (USB enclosures, RAID controllers) when it is. Until then the
-overview shows the SMART value, read every 30 minutes.
+SATA disks report their temperature to the kernel only with the `drivetemp` module. Without it the start page shows the
+SMART value, up to 30 minutes old. The page tells you when that is the case; to load the module now and at every boot:
+
+```sh
+sudo modprobe drivetemp
+echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf
+```
+
+If it is loaded and there is still no sensor, the disk doesn't report one (USB enclosures, RAID controllers).
 
 ### The verdict
 
@@ -52,159 +56,140 @@ The assessment is the one from [snapraid-ui](https://github.com/firsttris/snapra
 | **Warning** | a pre-failure attribute was below its threshold in the past, entries in the drive's error log, reallocated, pending or uncorrectable sectors (attributes 5, 197, 198), reported uncorrectable read errors (187), CRC errors (199) that grew during the last 7 days, media errors on NVMe, wear at 80 % or more, temperature above 50 °C, a failed or aborted last self-test, SMART data not readable |
 | **healthy** | nothing of the above |
 
-Every finding comes with what to do: *replace the disk* (status, sectors, read errors, wear,
-failed test), *check the cable* (CRC errors and a filling error log are usually a cable, a port or
-a power loss, not the disk), *cool it* (temperature), *check access* (SMART not readable). Virtual drives and USB bridges without SMART are
-shown neutrally, not as a problem.
+Every finding says what to do:
 
-**CRC errors** (attribute 199, `UDMA_CRC_Error_Count`) count transfers between controller and disk
-that arrived damaged and were sent again – no data is lost. The counter covers the whole life of
-the disk and never goes back to zero, not after a new cable, a reboot or formatting. So Quadeck
-compares it with its own history: if it grew during the last 7 days, the disk gets a warning
-("5 new CRC errors since …, 14 in total"); an old count that no longer grows is only a grey note
-under the disk. After swapping a cable, the counter staying where it is means the problem is
-solved.
+- **replace the disk**: failing status, sectors, read errors, wear, failed test;
+- **check the cable**: CRC errors or a filling error log, usually a cable, port or power loss, not the disk;
+- **cool it**: temperature;
+- **check access**: SMART not readable.
+
+Virtual drives and USB bridges without SMART are shown neutrally.
+
+<details><summary>Why an old CRC error count is no problem</summary>
+
+CRC errors (attribute 199, `UDMA_CRC_Error_Count`) are transfers between controller and disk that arrived damaged and were
+sent again; no data is lost. The counter never goes back to zero, not even after a new cable or formatting. So only growth
+in the last 7 days is a warning ("5 new CRC errors since …, 14 in total"); an old count is a grey note. If it stays put
+after swapping a cable, the problem is solved.
+
+</details>
 
 ### History
 
-Temperature, the sector and error counters and the wear level are sampled hourly and kept for a
-year (daily maximums for ranges over 30 days). A rising counter is the real warning sign, a single
-reallocated sector that has been there for a year is not. The history opens per disk with 30, 90 or
-365 days.
+Temperature, sector and error counters and wear are sampled hourly and kept for a year (daily maximums above 30 days). Open
+it per disk for 30, 90 or 365 days. A *rising* counter is the warning sign, not one old reallocated sector.
 
 ### Self-tests
 
-**Short test** (a few minutes) and **Long test** (hours, the whole surface) start through the
-helper and need the [unlock](security.md#unlock). Progress and the test log are shown on the disk.
+**Short test** (a few minutes) and **Long test** (hours, the whole surface) need the [unlock](security.md#unlock). The disk
+shows progress and the test log.
 
 ### Energy saving (standby)
 
-Every hard disk card has a **Standby** line: whether the disk is awake or asleep (`hdparm -C`, which
-does not wake it), Quadeck's standby setting, and how often the disk spun up per day over the last
-week. The rate comes from the SMART Start/Stop counter, which is now kept in the history too. SSDs
-and NVMe disks manage their power themselves and have no such line.
+Each hard disk has a **Standby** line: awake or asleep (checking does not wake it), Quadeck's setting, and spin-ups per day
+over the last week. SSDs and NVMe disks manage their power themselves. Without `hdparm` the page offers to install it.
 
-**Energy saving …** opens a dialog per disk:
+**Energy saving …** opens the settings of a disk:
 
-- **Standby after**: never, 10, 20 or 30 minutes, 1 or 2 hours (`hdparm -S`). For data and media
-  disks 20–30 minutes is a good value. A shorter time means more spin-ups, and every spin-up wears
-  the motor and heads. Above 24 spin-ups a day the line turns yellow and the dialog suggests a
-  longer time.
-- **The disk's own power management (APM)** (`hdparm -B`):
-  - *let the disk decide*: the default, nothing is set;
-  - *save power* (127): the disk may park its heads and spin down by itself;
-  - *performance* (254): it never spins down by itself, against constant head parking.
+- **Standby after**: never, 10, 20 or 30 minutes, 1 or 2 hours. 20–30 minutes suits data and media disks. Shorter means more
+  spin-ups, which wear motor and heads; above 24 a day Quadeck warns and suggests a longer time.
+- **The disk's own power management (APM)**:
+  - *Let the disk decide* (default): nothing is set;
+  - *Save power (127)*: the disk may park its heads and spin down by itself;
+  - *Performance (254)*: it never spins down by itself, against constant head parking.
+- **What keeps it awake?** lists programs (with their systemd unit) that have files open on the disk now. Short wake-ups
+  (media scans, logs, indexers) may not show.
 
-  The current APM level is shown when the disk is awake. Reading it while the disk sleeps could
-  wake it.
-- **What keeps it awake?** lists the programs with files open on the disk's mounts right now,
-  with their systemd unit. Whatever wakes a disk only briefly (media scans, logs, indexers) does not
-  always show up there.
-- Not offered: the system disk (`/`, `/boot`, `/var`, `/usr`, `/home`), members of an md RAID (the
-  array decides), and disks without a serial number.
-- USB enclosures often do not pass the standby command on. The dialog then points to `hd-idle`.
+No standby for the system disk (`/`, `/boot`, `/var`, `/usr`, `/home`), md RAID members and disks without a serial number.
+USB enclosures often ignore the command; the dialog then points to `hd-idle`.
 
-Saving needs the unlock. It writes one line per disk into
-`/etc/udev/rules.d/69-quadeck-power.rules`, matched by the **serial number**, never by `/dev/sdX`,
-with a history in `/var/lib/quadeck-helper/power-history`. Then it reloads udev and applies the
-setting right away. The rule runs again whenever the disk appears, after a reboot or replugging.
-**Remove setting** deletes the line and switches the disk's standby timer off (`-S 0`).
+Saving needs the unlock and applies at once, and again after a reboot or replugging. **Remove setting** switches the disk's
+standby timer off. A disk cannot report its standby time, so Quadeck shows its own rule and lists other places that set
+standby (own udev rules with `hdparm -S`, `spindown_time` in `/etc/hdparm.conf`, `hd-idle`) without changing them.
 
-The standby time a disk uses cannot be read back from the disk. Quadeck shows what its own rule
-says, and lists other places that also set standby (own udev rules with `hdparm -S`,
-`spindown_time` in `/etc/hdparm.conf`, `hd-idle`) instead of overwriting them.
+<details><summary>What gets written</summary>
 
-Without hdparm the page offers to install it.
+One line per disk in `/etc/udev/rules.d/69-quadeck-power.rules`, matched by serial number (never `/dev/sdX`), with a history
+in `/var/lib/quadeck-helper/power-history`. Removing the setting also runs `hdparm -S 0`.
+
+</details>
 
 ### On the overview
 
-The storage card shows a SMART dot per disk; the number on **Disks** in the dock counts disks with a finding. Both
-link here. SMART problems also go out as [notifications](notifications.md).
+The storage card shows a SMART dot per disk, and **Disks** in the dock counts disks with a finding. SMART problems also go
+out as [notifications](notifications.md).
 
 ### Without smartmontools
 
-The page shows an install button with the command for your distribution. Without SMART, the
-storage card still shows usage and the file explorer works.
+The page offers to install it, with the command for your distribution. Usage on the storage card and the file explorer work
+without it.
 
 ## Space
 
-**Space** shows which folders use a disk, as rings like in Filelight: the open folder in the middle,
-its subfolders in the first ring, theirs in the next, four levels at once. The wider a segment, the
-more space it uses. A click on a segment opens that folder, also several levels further out; a click
-in the middle goes back up. The list next to it has the same entries by size and works with the
-keyboard and on a phone. In the data areas a button opens the folder in the [file explorer](#file-explorer).
+**Space** draws the folders of a disk as rings, like Filelight: the wider a segment, the more it uses. Click a segment to
+open the folder, the middle to go up. A list by size beside it works with keyboard and phone. In data areas a button opens
+the folder in the [file explorer](#file-explorer).
 
-- **Scan** reads the size of every file with `du`, at idle priority (`nice`, `ionice -c 3`). It runs
-  only when you start it: on big hard disks it can take minutes, and it wakes a sleeping disk. It
-  goes on when you leave the page and can be cancelled.
-- The result is kept until the next scan (`/var/lib/quadeck-helper/space`, readable by root only), so
-  clicking around does not touch the disk. The page says how old it is.
-- Small entries are summed up as "smaller entries".
-- File systems outside the data areas, like the system disk, are shown and scanned only after the
-  [unlock](security.md#unlock).
+- **Scan** runs only when you start it, with `du` at idle priority. On big hard disks it takes minutes and wakes a sleeping
+  disk. It goes on if you leave the page, and you can cancel it.
+- The result is kept until the next scan (in `/var/lib/quadeck-helper/space`, root only); the page shows its age.
+- File systems outside the data areas, such as the system disk, need the [unlock](security.md#unlock).
 
-A scan stays on its file system: other disks mounted inside are left out, folders mounted twice count
-once, and so do hard links. On btrfs the mounted and nested subvolumes belong to it, the snapshots of
-snapper and Timeshift do not. When the folders and the fill level differ by more than 2 %, the page
-says so: metadata, snapshots and deleted files that are still open use space without a folder;
-compressed or shared data (reflinks) counts in full in every folder.
+<details><summary>What is counted, and why the sum can differ from the fill level</summary>
+
+A scan stays on its file system: other disks mounted inside are left out; folders mounted twice and hard links count once.
+On btrfs, subvolumes are included, snapper and Timeshift snapshots are not.
+
+Above 2 % difference the page says so: metadata, snapshots and deleted but still open files use space without a folder;
+compressed or reflinked data counts in full in every folder.
+
+</details>
 
 ## Mounts (fstab)
 
-**Mounts** shows which file systems `/etc/fstab` mounts where and adds, changes and removes
-data disks. A broken fstab can stop the server in emergency mode at boot, so every change passes
-several checks before the file is written.
+See what `/etc/fstab` mounts where, and add, change or remove data disks. A broken fstab can stop the server in emergency
+mode at boot, so every change is [checked](#the-checks) first.
 
 ### The list
 
-- **Configured**: every entry with its mount point, file system, usage, the device behind it
-  (path, label, model), whether it is mounted, and whether it would **stop the boot** when the disk
-  is missing (no `nofail`). Options show their meaning on hover. Shares, NFS exports and Quadlet
-  volumes below a mount point are named, so you see what depends on it.
-- **System entries**: `/`, `/boot`, `/boot/efi`, `/home`, swap, pseudo file systems and subvolumes of
-  the root file system are shown, never changed.
-- **Not configured**: file systems on the machine that are not in the file (RAID members, LUKS
-  containers and swap are left out), with **Add to fstab …**.
+- **Configured**: each entry with mount point, file system, usage, device, whether it is mounted and whether it would
+  **stop the boot** if the disk is missing (no `nofail`). Shares, NFS exports and Quadlet volumes below the mount point are
+  named.
+- **System entries** (`/`, `/boot`, `/boot/efi`, `/home`, swap, pseudo file systems, root subvolumes): view only.
+- **Not configured**: other file systems (without RAID members, LUKS containers and swap), with **Add to fstab …**.
 
 ### Adding and changing
 
-The dialog proposes a mount point (`/mnt/<label>`), names the device by **UUID** (stable when `sdb`
-becomes `sdc`; label and PARTUUID can be chosen) and sets options for a data disk: `nofail` with a
-10-second wait (`x-systemd.device-timeout=10s`), `noatime`, for btrfs `compress=zstd`, for NTFS,
-exFAT and FAT owner and mask (`uid`, `gid`, `umask`, those file systems have no Linux permissions).
-Switches with a sentence each cover automount on first access, read-only and `nodev,nosuid`; any
-other option goes into the free field. The resulting fstab line is shown while you type, and the
-fsck order is set to 2 for ext4 and 0 for file systems that are not checked at boot.
+The dialog shows the resulting fstab line as you type and proposes:
+
+- mount point `/mnt/<label>`;
+- the device by **UUID**, stable when `sdb` becomes `sdc` (label or PARTUUID also possible);
+- `nofail` with a 10-second wait (`x-systemd.device-timeout=10s`) and `noatime`;
+- btrfs: `compress=zstd`; NTFS, exFAT, FAT: `uid`, `gid`, `umask` (they have no Linux permissions);
+- check at boot (fsck): 2 for ext4, 0 for file systems not checked at boot.
+
+Switches cover automount on first access, read-only and `nodev,nosuid`; other options go into the free field.
 
 ### The checks
 
-While typing and again before writing:
+While you type and again before writing:
 
-1. **Form**: absolute mount point, not a system directory (`/etc`, `/usr`, `/var`, `/home`, `/boot`,
-   …), known options for the file system (unknown ones are a hint, the test mount decides), values
-   where an option needs one, no `ro` with `rw`, sensible fsck order.
-2. **Whole file**: no mount point twice; protected lines stay exactly as they are and no new ones
-   appear.
-3. **Host**: the device exists (`lsblk`), carries the file system named in the entry, the driver or
-   mount helper is installed (with the package to install if not), the mount point is not used by
-   something else, and whether the directory is empty.
-4. **`findmnt --verify`** on a copy of the new file.
-5. **systemd's fstab generator** on the old and the new file (`SYSTEMD_FSTAB=<copy>`): entries that
-   end up in `local-fs.target.requires` stop the boot when they fail. A change that adds such an
-   entry needs an explicit confirmation that explains the consequence.
-6. **Test mount**: the device is mounted once with exactly the chosen options in a private temporary
-   directory and unmounted again – before `/etc/fstab` is touched. A wrong option or a damaged file
-   system shows up here.
+1. **Form**: absolute mount point outside system directories (`/etc`, `/usr`, `/var`, `/home`, `/boot` …), options that make
+   sense (unknown ones are only a hint; the test mount decides).
+2. **Whole file**: no mount point twice; protected lines stay unchanged.
+3. **Host**: the device exists and has that file system, the driver or mount helper is installed (else the package is named),
+   the mount point is free, and whether the directory is empty.
+4. `findmnt --verify` on a copy of the new file.
+5. **Boot**: if systemd would now stop the boot when the disk fails, you must confirm that explicitly.
+6. **Test mount** with exactly these options in a temporary directory, before `/etc/fstab` is touched.
 
 ### Writing
 
-The confirmation shows the diff and the steps. Then: create the mount point if needed, write the
-file atomically (previous version as `/etc/fstab.quadeck-bak` and in the history under
-`/var/lib/quadeck-helper/fstab-history`), `systemctl daemon-reload`, and start the mount unit (or
-`reload` it to remount with new options; changing source or mount point unmounts first). If any
-step after writing fails, the previous file is written back and reloaded. Removing an entry
-unmounts it first and refuses when it is busy. **History** shows earlier versions with a diff and
-restores one through the same checks.
+You confirm a diff and the steps. Then Quadeck creates the mount point if needed, writes the file (the previous one stays as
+`/etc/fstab.quadeck-bak` and in `/var/lib/quadeck-helper/fstab-history`), reloads systemd and mounts or remounts.
+
+If a step after writing fails, the previous file is restored. Removing an entry unmounts it first and refuses if it is busy.
+**History** shows earlier versions with a diff and restores one through the same checks.
 
 ### If the server does not boot anyway
 
@@ -218,107 +203,97 @@ reboot
 
 ## File explorer
 
-**Files** in the dock (`/files`) is a small explorer for the data areas, meant for moving a download into the
-media folder or cleaning up, not for administering the system.
+**Files** in the dock (`/files`) is for moving a download into the media folder or cleaning up, not for administering the
+system.
 
 ### Areas
 
-`/mnt`, `/srv`, `/media`, `/home`, `/data` and mounted data file systems outside those, each with
-its free space. `QUADECK_FILE_ROOTS` replaces the list (comma-separated). System directories
-(`/etc`, `/root`, `/boot`, `/usr`, `/var`, `/proc`, `/sys`, `/dev`, `/run`, …) are never reachable,
-and symlinks are resolved before the check, so a link cannot lead out of an area.
+`/mnt`, `/srv`, `/media`, `/home`, `/data` and mounted data file systems elsewhere, each with its free space.
+`QUADECK_FILE_ROOTS` replaces the list (comma-separated). System directories (`/etc`, `/root`, `/boot`, `/usr`, `/var`,
+`/proc`, `/sys`, `/dev`, `/run` …) are never reachable, and symlinks cannot lead out of an area.
 
 ### Working with files
 
-Open folders, path bar, show or hide hidden files, sort by name, date or size. **New folder** and
-**New file** (both owned by the parent folder's owner; a new file is empty and opens in the
-editor right away), **Rename**, **Copy / Cut / Paste**,
-**Delete**, also with Ctrl+C/X/V, F7, Shift+F7, Del and F2. Overwriting asks first; copying a folder into
-itself or deleting an area is refused.
+- Browse with the path bar, show hidden files, sort by name, date or size.
+- **New folder**, **New file** (both get the parent folder's owner), **Rename**, **Copy / Cut / Paste**, **Delete**.
+- Keys: Ctrl+C/X/V, F7, Shift+F7, Del, F2.
+
+Deleting a folder never reaches into a file system mounted inside it.
+
+Every change needs the [unlock](security.md#unlock). Overwriting asks first; copying a folder into itself or deleting an area
+is refused. **There is no trash: deleted is deleted.**
+
+Copy, move, delete, unpack and pack run as [jobs](updates.md#jobs) with live output, so large folders block nothing and
+survive a restart of Quadeck.
 
 ### Two panes
 
-The **Two panes** switch puts two folders side by side, like a two-panel commander (Total or
-Double Commander): each pane has its own area, path and selection. The pane you click or move the
-focus into is the **source** (framed), the other one the **target**; **Copy →** and **Move →**
-between them follow that direction. The same works with the keyboard and the mouse:
+**Two panes** puts two folders side by side, like Total or Double Commander. The pane you click or focus is the **source**
+(framed), the other the **target**; **Copy →** and **Move →** follow that direction.
 
 | Key | Does |
 |---|---|
-| F5 / F6 | copy / move the selection to the other pane (inside the explorer F5 does not reload the page) |
+| F5 / F6 | copy / move the selection to the other pane (F5 does not reload the page here) |
 | F7 | new folder |
 | Shift+F7 | new file |
 | Del / F8 | delete |
 | F2 | rename |
 | drag a row onto the other pane | copy; hold Shift to move |
 
-With one pane, **Copy to …** / **Move to …** in a row's **⋯** menu (or F5/F6) opens the second pane
-as the target. Both folders are in the address (`/files?path=…&right=…`), so a reload or a
-bookmark keeps them, and the browser remembers whether two panes were open. On a phone the panes
-become two tabs, **Left** and **Right**.
-
-Copy, move, delete, unpack and pack run as [jobs](updates.md#jobs) with live output (`cp -a --reflink=auto`,
-`mv`, `rm -r --one-file-system`), so a large folder blocks nothing and a restart of Quadeck does not
-interrupt it. Conflicts and paths outside the areas are refused before the job starts, not in a
-failing job. Every change needs the [unlock](security.md#unlock). There is no trash: deleted is
-deleted.
+With one pane, **Copy to …** / **Move to …** in a row's **⋯** menu (or F5/F6) opens the second one. Both folders are in the
+address (`/files?path=…&right=…`), so you can bookmark them. On a phone the panes are tabs, **Left** and **Right**.
 
 ### Archives
 
-**Unpack …** in the **⋯** menu of an archive (`.zip`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`, `.tar.xz`,
-`.tar.zst`) first reads its contents and shows the number of files, the unpacked size and the free
-space at the target. By default it unpacks into a new folder named after the archive; **Here** and,
-with two panes, **Into the other pane** are the alternatives. Existing entries are kept unless
-**Overwrite existing files** is ticked.
+**Unpack …** in the **⋯** menu (`.zip`, `.tar`, `.tar.gz`/`.tgz`, `.tar.bz2`, `.tar.xz`, `.tar.zst`) first shows file count,
+unpacked size and free space. It unpacks into a new folder named after the archive, or **Here**, or **Into the other pane**.
+Existing files are kept unless you tick **Overwrite existing files**.
 
-Archives can be crafted, so Quadeck checks every entry before anything is written and refuses the
-whole archive when one is dangerous:
+**Pack …** in the toolbar packs the selection as `.zip` or `.tar.gz` next to it, handy to download a folder. `.zip` needs
+`zip`/`unzip`; the dialog offers to install them.
+
+Both run as the **owner of the target folder**, not as root. `unzip` needs that owner to be able to read the archive.
+Owners and permissions stored in the archive are not taken over.
+
+<details><summary>What makes Quadeck refuse an archive</summary>
+
+Every entry is checked before anything is written (and again in the job); one dangerous entry refuses the whole archive:
 
 | Refused | Why |
 |---|---|
 | absolute paths, paths with `../` | they would write outside the target ("zip slip") |
-| symlinks pointing outside the archive (also zip's, read from their content) | later entries could write through them |
+| symlinks pointing outside the archive (also in zips) | later entries could write through them |
 | setuid/setgid bits, device files, FIFOs | they don't belong in a data area |
 | a symlink in the target where the archive writes | unpacking would follow it |
 | more data than free space | a full disk (or a zip bomb) |
 
-The checks run again in the job right before unpacking. `tar` and `unzip` then run as the **owner
-of the target folder** (`setpriv`), not as root, so even an archive that slipped through could only
-write where that owner may; owners and permission bits from the archive are not taken over
-(`--no-same-owner --no-same-permissions`). `tar` reads the archive through a pipe that root opens,
-so this also works when the owner can't read the archive itself; `unzip` needs to read the file.
+Owners and permission bits from the archive are not taken over.
 
-**Pack …** in the toolbar packs the selected entries of a folder as `.zip` or `.tar.gz` next to them
-(also as their owner) – handy to download a whole folder. `.zip` needs `zip`/`unzip`; when they are
-missing, the dialog offers to install them.
+</details>
 
 ### Opening files
 
-A click on a file does what fits it: text opens in Quadeck's editor (below); photos, PDFs, audio
-and videos the browser can play (MP4, WebM, MP3, FLAC …) open in a **new tab**; everything else
-(archives, ISOs, MKV …) is **downloaded**. The **⋯** menu of every file offers the other ways that fit it:
-**Open in the editor**, **Open in a new tab** and **Download**.
+A click does what fits the file; the **⋯** menu offers **Open in the editor**, **Open in a new tab** and **Download** where
+they apply.
 
-Files are streamed, not loaded first, and the browser can ask for parts of them (HTTP range
-requests): a video starts right away and can jump to any point, even with many gigabytes over the
-LAN. Whether a video plays is up to the browser – MP4 with H.264 and WebM everywhere, MKV often only
-in Chrome, HEVC rarely. Quadeck does not convert anything; for that there is Jellyfin.
+| File | A click |
+|---|---|
+| text | opens the editor |
+| photos, PDFs, audio and video the browser can play (MP4, WebM, MP3, FLAC …) | opens a new tab |
+| everything else (archives, ISOs, MKV …) | downloads |
 
-What the browser shows gets headers that keep it from running anything on Quadeck's address
-(`X-Content-Type-Options: nosniff`, a sandboxing `Content-Security-Policy`). HTML and SVG files are
-never shown as pages – they open as text.
+Videos start at once and can jump to any point. Whether one plays is up to the browser: MP4 with H.264 and WebM everywhere,
+MKV often only in Chrome, HEVC rarely. Quadeck converts nothing; use Jellyfin for that. Files cannot run scripts on
+Quadeck's address; HTML and SVG open as text.
 
 ### Text files
 
-A click on a text file opens it in the editor: scripts, patches, notes, configuration (`.sh`,
-`.patch`, `.txt`, `.md`, `.yml`, `.conf`, `.env`, `Dockerfile` …). Files without a known ending
-are checked by their first bytes – no NUL byte and valid UTF-8 means text; anything else (and
-anything over 2 MB) is not opened. Size, owner, mode and the date are shown above the text.
+The editor opens scripts, notes and configuration (`.sh`, `.patch`, `.txt`, `.md`, `.yml`, `.conf`, `.env`, `Dockerfile` …);
+a file with an unknown ending if its start looks like UTF-8 text. Files over 2 MB are not opened.
 
-Reading is free; **Next** shows the diff and **Save** needs the unlock. The file is written next to
-the original and renamed over it, so it is never half written; owner, mode and Windows line endings
-(CRLF) stay as they were. If the file changed since it was opened, saving is refused.
+Reading is free; **Next** shows the diff, **Save** needs the unlock. Owner, mode and Windows line endings (CRLF) are kept,
+and the file is never half written. If it changed since you opened it, saving is refused.
 
-Keys and credentials are only shown (or downloaded) after unlocking: everything in `.ssh`, `.gnupg`, `.docker`,
-`.aws`, `.kube` and similar folders, `.env` files, `id_*` keys, `*.key`, `*.pem`, `.netrc`,
-`.pgpass` and the like.
+> [!NOTE]
+> Keys and credentials are only shown or downloaded after unlocking: everything in `.ssh`, `.gnupg`, `.docker`, `.aws`,
+> `.kube` and similar folders, `.env` files, `id_*` keys, `*.key`, `*.pem`, `.netrc`, `.pgpass` and the like.
