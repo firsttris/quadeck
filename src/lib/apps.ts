@@ -6,21 +6,7 @@ import type { Snapshot } from '~/shared/types'
 
 export type AppId = 'files' | 'units' | 'disks' | 'backups' | 'system' | 'network' | 'terminal' | 'settings'
 export type AppPage =
-  | '/files'
-  | '/shares'
-  | '/units'
-  | '/podman'
-  | '/journal'
-  | '/disks'
-  | '/backups'
-  | '/system'
-  | '/network'
-  | '/proxy'
-  | '/terminal'
-  | '/settings'
-  | '/notifications'
-  | '/users'
-  | '/hardware'
+  '/files' | '/shares' | '/units' | '/podman' | '/journal' | '/disks' | '/backups' | '/system' | '/network' | '/proxy' | '/terminal' | '/settings' | '/notifications' | '/users' | '/hardware'
 
 export interface AppSection {
   to: AppPage
